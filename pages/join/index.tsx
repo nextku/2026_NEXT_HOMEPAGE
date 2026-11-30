@@ -6,6 +6,7 @@ import { useMediaQuery } from "react-responsive";
 import { motion } from "framer-motion";
 import { useRecoilState } from "recoil";
 import * as S from "styles/join/style";
+import { SrOnly } from "styles/ui/srOnly";
 import { joinModalOpen, isLaunched } from "constants/atoms";
 import { RECRUIT_STAGES } from "constants/recruit";
 import { track } from "lib/analytics";
@@ -158,6 +159,7 @@ export default function Join() {
       */}
       {
         <S.Container style={loading ? { visibility: "hidden" } : undefined}>
+          <SrOnly as="h1">고려대 소프트웨어 창업학회 NEXT 지원 안내</SrOnly>
           {!launch && (
             <S.TitleWrapper isMobile={isMobile}>
               <Image

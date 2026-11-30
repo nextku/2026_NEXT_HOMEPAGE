@@ -6,6 +6,7 @@ import { track } from "lib/analytics";
 import { SITE_URL } from "constants/seo";
 import { SITE_TITLE, findTab, tabHref, type Section } from "constants/sections";
 import * as S from "styles/layout/section";
+import { SrOnly } from "styles/ui/srOnly";
 
 /**
  * 탭으로 나뉜 페이지(ABOUT US, ACTIVITIES)의 공통 틀.
@@ -112,6 +113,8 @@ export default function SectionPage({
       </Head>
 
       <S.Container>
+        {/* 이 페이지의 주제. 보이는 제목은 각 탭이 따로 둔다(h2). */}
+        <SrOnly as="h1">{current.title}</SrOnly>
         <S.TabBar aria-label={`${section.name} 하위 메뉴`}>
           <S.TabList ref={listRef}>
             {section.tabs.map((tab) => {

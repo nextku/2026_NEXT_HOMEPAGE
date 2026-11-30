@@ -1,256 +1,93 @@
-import styled, { css, keyframes } from 'styled-components';
-import { squircle, lift } from "styles/surface";
-import { THEME } from 'styles/theme';
+import styled from "styled-components";
 
-export const Container = styled.div<{ isMobile: boolean }>`
-    width: 100%;
-    padding: 6rem 3rem;
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between;
-    align-items: center;
+/**
+ * 커리큘럼 그림 아래의 글.
+ *
+ * 그림 속 글자는 폰 화면에서 3~4px 로 줄어 읽을 수 없고, 검색엔진과 AI 검색은
+ * 그림 안의 글자를 읽지 못한다. 그림에 있는 내용을 같은 순서로 글자로 다시 적는다.
+ * 새로 지은 내용은 없다. 그림(2026curriculum-vertical)을 바꾸면 여기도 고친다.
+ */
+export const Outline = styled.div`
+  max-width: 86rem;
+  margin: clamp(5.6rem, 8vw, 9rem) auto 0;
+  display: grid;
+  gap: clamp(4.4rem, 5vw, 5.6rem) clamp(3.2rem, 4vw, 5.6rem);
 
-    ${(props) =>
-        props.isMobile &&
-        css`
-            padding: 2rem 2rem;
-        `}
-`;
-
-export const MainContainer = styled.div<{ isMobile: boolean }>`
-    width: 80%;
-    margin: 0 auto;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 1rem;
-`;
-
-export const TextWrapper = styled.div<{ isMobile: boolean }>`
-    flex: 1;
-    min-width: 300px;
-    margin-left: 20%;
-    width: 100%;
-    word-break: keep-all;
-    color: #333333;
-    overflow: hidden;
-    position: relative;
-    display: flex;
-    flex-direction: column;
-
-    & p {
-        line-height: 150%;
-    }
-
-    & .main-text {
-        font-size: 2.4rem;
-        color: ${THEME.ORANGE};
-        margin-bottom: 3rem;
-    }
-
-    & .sub-text {
-        font-size: 1.8rem;
-        font-weight: 400;
-        color: #333333;
-    }
-
-    & .test {
-        font-size: 1.5rem;
-        margin-top: 4rem;
-    }
-
-    ${(props) =>
-        props.isMobile &&
-        css`
-            & .main-text {
-                font-size: 2rem;
-                color: ${THEME.ORANGE};
-            }
-
-            & .sub-text {
-                font-size: 1.5rem;
-                font-weight: 400;
-                color: #333333;
-            }
-
-            & .test {
-                font-size: 1.5rem;
-                margin-top: 4rem;
-            }
-
-            & img {
-                width: 100%;
-            }
-            & p {
-                width: 100%;
-            }
-        `}
-`;
-
-export const LottieContainer = styled.div<{ isMobile: boolean }>`
-    width: 100%;
-    display: flex;
-    justify-content: space-between;
-    padding: 6rem 10%;
-    position: relative;
-
-    /* 커리큘럼 이미지도 다른 카드와 같은 모서리·그림자를 쓴다. */
-    & img {
-        ${squircle(24)}
-        ${lift}
-    }
-    /* background: radial-gradient(
-    circle farthest-side at 50% 100%,
-    rgba(255, 255, 255, 0.5),
-    rgba(255, 255, 255, 0)
-  ); */
-    /* background: linear-gradient(); */
-    ${(props) =>
-        props.isMobile &&
-        css`
-            flex-direction: column;
-            align-items: center;
-            padding: 0rem 7rem;
-        `}
-
-    @media screen and (max-width: 530px) {
-        padding: 0;
-    }
-`;
-
-export const ScheduleContainer = styled.div<{ isMobile: boolean }>`
-    width: 100%;
-    display: flex;
-    justify-content: space-between;
-    padding: 6rem 0;
-    position: relative;
-    flex-wrap: wrap;
-
-    @media screen and (max-width: 1281px) {
-        width: 90%;
-        margin: 0 auto;
-    }
-
-    @media screen and (max-width: 1030px) {
-        justify-content: center;
-    }
-
-    ${(props) =>
-        props.isMobile &&
-        css`
-            flex-direction: column;
-            align-items: center;
-        `}
-
-    & > div:first-child > div > p {
-        right: -2rem;
-    }
-
-    @media screen and (max-width: 954px) {
-        flex-direction: column;
-        align-items: center;
-        padding-bottom: 3rem;
-    }
-`;
-
-export const ScheduleWrapper = styled.div<{ isMobile: boolean }>`
-    width: 25%;
-    height: 18rem;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-
-    & h2 {
-        font-size: 3rem;
-        font-weight: 500;
-    }
-    & p {
-        font-size: 1.8rem;
-        line-height: 150%;
-        margin: 1rem;
-    }
-
-    @media screen and (max-width: 1680px) {
-        width: 21%;
-        height: 13rem;
-
-        & h2 {
-            font-size: 2rem;
-            font-weight: 500;
-        }
-        & p {
-            font-size: 1.3rem;
-            line-height: 150%;
-            margin: 1rem;
-        }
-    }
-
-    @media screen and (max-width: 1281px) {
-        width: 34rem;
-        height: 13rem;
-        margin-bottom: 6rem;
-    }
-
-    ${(props) =>
-        props.isMobile &&
-        css`
-            width: 80%;
-            margin-bottom: 6rem;
-        `}
-
-    @media screen and (max-width: 300px) {
-        width: 100%;
-        height: 12rem;
-    }
-`;
-
-export const ScheduleEventBox = styled.div`
-    position: relative;
-    width: 13rem;
-    height: 90%;
-    background-color: ${THEME.ORANGE};
-    font-weight: 700;
-    margin-right: 1.3rem;
-
-    & p {
-        position: absolute;
-        bottom: -2rem;
-        right: -1rem;
-        font-size: 9rem;
-        line-height: 110%;
-        color: #ffffff;
-    }
-
-    @media screen and (max-width: 1680px) {
-        width: 9rem;
-        height: 12rem;
-        margin-bottom: 0rem;
-
-        & p {
-            font-size: 6rem;
-        }
-
-        /* @media screen and (max-width: 1300px) {
-    width: 80%;
-    height: 15rem;
-    margin-bottom: 6rem;
-
-    & p {
-      font-size: 9rem;
-    } */
-    }
-`;
-
-export const ScheduleInfoBox = styled.div`
-    width: 60%;
-    height: 100%;
-    display: flex;
+  /* 그림과 같은 배치: 창업 세션, 가운데 흐름, 개발 세션 */
+  @media (min-width: 60rem) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     align-items: start;
-    justify-content: space-between;
-    flex-direction: column;
+  }
+`;
 
-    & p {
-        color: #5f5f5f;
-    }
+export const Block = styled.section`
+  min-width: 0;
+
+  & h3 {
+    margin: 0 0 0.6rem;
+    font-size: clamp(1.9rem, 2.2vw, 2.3rem);
+    font-weight: 800;
+    letter-spacing: -0.03em;
+    color: #17150f;
+  }
+  & > p {
+    margin: 0 0 2.4rem;
+    font-size: clamp(1.45rem, 1.5vw, 1.55rem);
+    line-height: 1.7;
+    letter-spacing: -0.025em;
+    color: #7d766c;
+    word-break: keep-all;
+  }
+`;
+
+/** 차례가 있는 목록. 번호는 글자보다 연하게 둔다. */
+export const Steps = styled.ol`
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: step;
+  display: grid;
+  gap: 1rem;
+
+  & li {
+    counter-increment: step;
+    display: grid;
+    grid-template-columns: 2.6rem minmax(0, 1fr);
+    font-size: clamp(1.5rem, 1.6vw, 1.6rem);
+    line-height: 1.6;
+    letter-spacing: -0.025em;
+    color: #3f3a33;
+    word-break: keep-all;
+  }
+  & li::before {
+    content: counter(step, decimal-leading-zero);
+    font-size: 1.3rem;
+    font-weight: 600;
+    line-height: 1.85;
+    color: #a09a91;
+    font-variant-numeric: tabular-nums;
+  }
+`;
+
+/** 묶음 이름과 그 안의 기술들. */
+export const Stacks = styled.dl`
+  margin: 0;
+  display: grid;
+  gap: 1.8rem;
+
+  & dt {
+    margin: 0 0 0.3rem;
+    font-size: 1.4rem;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    color: #17150f;
+  }
+  & dd {
+    margin: 0;
+    font-size: clamp(1.5rem, 1.6vw, 1.6rem);
+    line-height: 1.7;
+    letter-spacing: -0.025em;
+    color: #3f3a33;
+    word-break: keep-all;
+  }
 `;

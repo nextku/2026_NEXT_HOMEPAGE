@@ -17,8 +17,9 @@ export default function Terms() {
       <Head>
         <title>이용약관 | 고려대학교 소프트웨어 창업학회 NEXT</title>
         <meta
+          key="description"
           name="description"
-          content="고려대학교 소프트웨어 창업학회 NEXT 웹사이트 이용약관입니다."
+          content="고려대학교 소프트웨어 창업학회 NEXT 웹사이트 이용약관입니다. 사이트 이용 조건과 학회원 계정, 게시물에 관한 사항을 안내합니다."
         />
       </Head>
 

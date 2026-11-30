@@ -54,7 +54,7 @@ export const ABOUT: Section = {
       label: "Achievement",
       title: "알럼나이 창업 성과",
       description:
-        "NEXT 알럼나이가 창업한 스타트업과 투자 유치, 수상 등 학회가 만들어 온 성과.",
+        "고려대 창업학회 NEXT 알럼나이가 창업한 스타트업. Sume, 스페이스점프, 테르밋, 론프라, 아일로, 천명, 메셔, 어보브테크 등과 투자 유치 내용.",
     },
     {
       key: "4",
@@ -86,7 +86,7 @@ export const ACTIVITIES: Section = {
       label: "Curriculum",
       title: "커리큘럼",
       description:
-        "고려대 창업학회 NEXT의 한 학기 커리큘럼. 개발과 창업 경험이 없어도 따라올 수 있게 개발 세션, 창업 세션, 팀 프로젝트, 해커톤, 데모데이 순서로 진행합니다.",
+        "고려대 창업학회 NEXT의 커리큘럼. 개발 세션은 HTML·React부터 백엔드, AI 기능 개발, 에이전틱 코딩까지, 창업 세션은 린스타트업·KPI·팀 빌딩까지 다루고 돈굴돈굴, 해커톤, 프로덕트데이, 데모데이로 이어집니다.",
     },
     {
       key: "5",
@@ -160,7 +160,7 @@ export const PEOPLE: Section = {
       label: `${gen}기`,
       title: `${gen}기 학회원`,
       // 한 기수의 부원이 다음 기수의 운영진이 된다(components/people/Member).
-      description: `고려대 소프트웨어 창업학회 NEXT ${gen}기 학회원과 ${gen + 1}기 운영진의 이름, 전공, 학번.`,
+      description: `고려대학교 소프트웨어 창업학회 NEXT ${gen}기 학회원 명단. ${gen}기로 활동한 학회원과 ${gen + 1}기 운영진의 이름, 전공, 학번을 볼 수 있습니다.`,
     })),
   ],
 };
