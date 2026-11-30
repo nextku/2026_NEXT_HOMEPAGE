@@ -33,7 +33,7 @@ export default function NotFound() {
           </S.Intro>
 
           <S.Actions>
-            <S.Approve type="button" onClick={() => router.push("/home")}>
+            <S.Approve type="button" onClick={() => router.push("/")}>
               홈으로
             </S.Approve>
             <S.Reject type="button" onClick={() => router.push("/activities")}>

@@ -1,0 +1,131 @@
+/**
+ * 탭으로 나뉜 페이지(ABOUT US, ACTIVITIES)의 구성.
+ *
+ * 전에는 탭이 `/activities?key=2` 처럼 쿼리로만 구분됐다. 검색엔진은 쿼리가 다른
+ * 주소를 같은 페이지로 보기 쉬워서 커리큘럼·세션·데모데이가 따로 검색되지
+ * 않았다. 탭마다 주소를 준다(`/activities/session`). 주소가 따로 있어야 제목과
+ * 설명도 따로 붙고, 검색 결과에 하위 링크로 뜰 후보가 된다.
+ *
+ * key 는 옛 쿼리 값이다. 이미 퍼진 `?key=N` 링크를 새 주소로 넘길 때만 쓴다.
+ * slug 가 빈 문자열인 탭이 그 섹션의 첫 화면이다(`/activities`).
+ */
+export type SectionTab = {
+  key: string;
+  slug: string;
+  label: string;
+  /** 브라우저 탭과 검색 결과에 뜨는 제목의 앞부분 */
+  title: string;
+  /** 검색 결과의 설명문. 그 탭에 실제로 있는 내용만 적는다. */
+  description: string;
+};
+
+export type Section = {
+  base: string;
+  /** 헤더 메뉴에 쓰는 이름. 방문 기록의 구분값이기도 하다. */
+  name: string;
+  tabs: SectionTab[];
+};
+
+export const SITE_TITLE = "고려대 소프트웨어 창업학회 NEXT";
+
+export const ABOUT: Section = {
+  base: "/about",
+  name: "ABOUT US",
+  tabs: [
+    {
+      key: "1",
+      slug: "",
+      label: "Greeting",
+      title: "학회 소개와 인사말",
+      description:
+        "고려대학교 소프트웨어 창업학회 NEXT(구 멋쟁이사자처럼 고려대) 소개와 대표 인사말. 고려대 학부생·대학원생·졸업생이 전공과 코딩 경험에 상관없이 모여 IT 창업을 직접 해 보는 창업 동아리입니다.",
+    },
+    {
+      key: "2",
+      slug: "history",
+      label: "History",
+      title: "연혁",
+      description:
+        "2014년 멋쟁이사자처럼 고려대에서 시작해 2018년 NEXT로 출범한 뒤 지금까지, 연도별 연혁과 알럼나이 성과.",
+    },
+    {
+      key: "3",
+      slug: "achievement",
+      label: "Achievement",
+      title: "알럼나이 창업 성과",
+      description:
+        "NEXT 알럼나이가 창업한 스타트업과 투자 유치, 수상 등 학회가 만들어 온 성과.",
+    },
+    {
+      key: "4",
+      slug: "partners",
+      label: "Partners",
+      title: "파트너",
+      description:
+        "NEXT와 함께하는 벤처캐피털, 스타트업, 기관 파트너. 제휴와 후원 문의도 받습니다.",
+    },
+  ],
+};
+
+export const ACTIVITIES: Section = {
+  base: "/activities",
+  name: "ACTIVITIES",
+  tabs: [
+    {
+      key: "1",
+      slug: "",
+      label: "Curriculum",
+      title: "커리큘럼",
+      description:
+        "고려대 창업학회 NEXT의 한 학기 커리큘럼. 개발과 창업 경험이 없어도 따라올 수 있게 개발 세션, 창업 세션, 팀 프로젝트, 해커톤, 데모데이 순서로 진행합니다.",
+    },
+    {
+      key: "5",
+      slug: "why-next",
+      label: "Why NEXT",
+      title: "왜 NEXT 인가",
+      description:
+        "고려대에서 창업을 시작하려는 사람에게 NEXT가 주는 것. 정해진 커리큘럼, 직접 만드는 개발 세션, 실전 프로젝트, 현업 연사, 알럼나이.",
+    },
+    {
+      key: "2",
+      slug: "session",
+      label: "Session",
+      title: "개발 세션과 창업 세션",
+      description:
+        "매주 수요일 개발 세션과 토요일 창업 세션. 코딩이 처음인 비전공자도 HTML·CSS·JavaScript·React·Next.js부터 배우고, 서비스 기획과 창업 실전으로 이어갑니다.",
+    },
+    {
+      key: "3",
+      slug: "project",
+      label: "Project",
+      title: "프로젝트",
+      description:
+        "배운 것을 팀으로 직접 만들어 보는 NEXT의 프로젝트. 린스타트업, 해커톤, 프로덕트데이.",
+    },
+    {
+      key: "4",
+      slug: "demoday",
+      label: "Demoday",
+      title: "데모데이",
+      description:
+        "한 기수의 마지막 무대, 고려대 창업학회 NEXT 데모데이. 팀이 만든 서비스를 벤처캐피털 심사위원 앞에서 발표합니다.",
+    },
+    {
+      key: "6",
+      slug: "archive",
+      label: "Archive",
+      title: "15기 활동 기록과 연사 강연",
+      description:
+        "NEXT 15기가 2026년 2학기에 한 활동. 돈굴돈굴, 린스타트업 스프린트, 연세대 VERY와의 연합 해커톤, 기업과제, 연사 강연, 데모데이 준비.",
+    },
+  ],
+};
+
+export const SECTIONS = [ABOUT, ACTIVITIES];
+
+export const tabHref = (section: Section, slug: string) =>
+  slug ? `${section.base}/${slug}` : section.base;
+
+export const findTab = (section: Section, slug: string) =>
+  section.tabs.find((tab) => tab.slug === slug) ?? section.tabs[0];

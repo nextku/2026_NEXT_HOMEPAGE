@@ -7,7 +7,16 @@ module.exports = {
     priority: 0.7, // 기본 우선순위 (홈페이지는 자동으로 1.0으로 설정됨)
     // 로그인해야 볼 수 있는 화면은 색인 대상이 아니다. 각 페이지의 noindex 와
     // 짝을 맞춰 sitemap 에서도 뺀다.
-    exclude: ["/login", "/members", "/admin"],
+    // /home 은 / 로 넘어가는 옛 주소, 나머지는 검색으로 들어올 화면이 아니다.
+    exclude: [
+        "/login",
+        "/members",
+        "/members/*",
+        "/admin",
+        "/reset-password",
+        "/home",
+        "/404",
+    ],
     robotsTxtOptions: {
         policies: [
             { userAgent: "*", allow: "/" },

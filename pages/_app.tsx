@@ -13,6 +13,7 @@ import Head from "next/head";
 import Header from "components/header";
 import Script from "next/script";
 import NProgress from "nprogress";
+import { canonicalOf } from "constants/seo";
 import "nprogress/nprogress.css";
 
 const defaultTitle = "NEXT - 고려대 | 고려대학교 소프트웨어 창업학회";
@@ -91,23 +92,35 @@ export default function App({
    * 붙어서 화면에서 따로 센다.
    */
   useEffect(() => startPresence(), []);
+
+  // 서버에서 HTML 을 만들 때도 값이 있어야 하므로 effect 가 아니라 여기서 계산한다.
+  const canonical = canonicalOf(router.asPath);
+
   return (
     <SessionProvider session={pageProps.session}>
       <RecoilRoot>
         <ChakraProvider>
           <GlobalStyle>
             <Head>
-              // 추후 동적으로 meta tag 업데이트 가능
+              {/*
+                대표 주소. 지금 보고 있는 경로로 만든다(쿼리는 뗀다).
+                key 가 있어서 페이지가 같은 key 로 덮어쓸 수 있다.
+              */}
+              <link key="canonical" rel="canonical" href={canonical} />
               {/* Open Graph (Facebook, LinkedIn, etc.) */}
               <meta property="og:type" content="website" />
-              <meta property="og:url" content="https://www.next-ku.com/" />
+              <meta property="og:site_name" content="NEXT" />
+              <meta property="og:locale" content="ko_KR" />
+              <meta key="og:url" property="og:url" content={canonical} />
               <meta
+                key="og:title"
                 property="og:title"
                 content="고려대 소프트웨어 창업 학회 | NEXT"
               />
               <meta
+                key="og:description"
                 property="og:description"
-                content="고려대 소프트웨어 창업 학회 | NEXT에서 개발자 & 스타트업 창업의 허브 🚀 혁신적인 아이디어를 현실로 만들어 보세요."
+                content="고려대학교 소프트웨어 창업학회 NEXT(구 멋쟁이사자처럼 고려대). 개발과 창업을 함께 배우는 고려대 창업 동아리로, 학부생·대학원생·졸업생 누구나 전공과 코딩 경험에 상관없이 지원할 수 있습니다."
               />
               <meta
                 property="og:image"
@@ -118,18 +131,19 @@ export default function App({
               {/* Twitter Meta Tags */}
               <meta name="twitter:card" content="summary_large_image" />
               <meta
+                key="twitter:title"
                 name="twitter:title"
                 content="고려대 소프트웨어 창업 학회 | NEXT"
               />
               <meta
+                key="twitter:description"
                 name="twitter:description"
-                content="고려대 소프트웨어 창업 학회 | NEXT에서 개발자 & 스타트업 창업의 허브 🚀 혁신적인 아이디어를 현실로 만들어 보세요."
+                content="고려대학교 소프트웨어 창업학회 NEXT(구 멋쟁이사자처럼 고려대). 개발과 창업을 함께 배우는 고려대 창업 동아리로, 학부생·대학원생·졸업생 누구나 전공과 코딩 경험에 상관없이 지원할 수 있습니다."
               />
               <meta
                 name="twitter:image"
                 content="https://next-recruit.s3.ap-northeast-2.amazonaws.com/assets/mail-main.png"
               />
-              <meta name="twitter:url" content="https://www.next-ku.com/" />
               {/* SEO Meta Tags */}
               <meta
                 name="keywords"
@@ -143,7 +157,7 @@ export default function App({
               <meta
                 key="description"
                 name="description"
-                content="고려대 소프트웨어 창업 학회 | NEXT에서 개발자 & 스타트업 창업의 허브 🚀 혁신적인 아이디어를 현실로 만들어 보세요."
+                content="고려대학교 소프트웨어 창업학회 NEXT(구 멋쟁이사자처럼 고려대). 개발과 창업을 함께 배우는 고려대 창업 동아리로, 학부생·대학원생·졸업생 누구나 전공과 코딩 경험에 상관없이 지원할 수 있습니다."
               />
             </Head>
             <Header></Header>

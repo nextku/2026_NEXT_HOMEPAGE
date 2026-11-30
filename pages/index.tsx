@@ -1,20 +1,9 @@
-import React, { useState, useEffect, useRef } from "react";
-import { useMediaQuery } from "react-responsive";
-
-export default function Home() {
-  const [loading, setLoading] = useState(true);
-  const isDesktop = useMediaQuery({ minDeviceWidth: 1000 });
-  const isMobile = useMediaQuery({ maxWidth: 1000 });
-
-  return (
-    <div>
-      {/* <Head>
-                <meta name="description" content="고려대학교 소프트웨어창업학회 NEXT" />
-                <meta name="description" content="🚀Acclerate Your Potential! NEXT" />
-                <link rel="icon" href="/favicon.svg" />
-            </Head> */}
-      <h2>헤더 반응 테스트용. 사라질 페이지. /home에서 시작할 예정</h2>
-      <div style={{ width: "100%", height: "300vh", background: "grey" }}></div>
-    </div>
-  );
-}
+/**
+ * 홈은 도메인 루트(/)에서 바로 열린다.
+ *
+ * 전에는 여기가 빈 시험용 페이지였고 / 가 /home 으로 넘어갔다. 검색엔진은
+ * 도메인 루트를 그 사이트의 첫 화면으로 보는데, 루트가 다른 주소로 넘어가면
+ * 대표 주소가 둘로 갈린다. 화면은 pages/home 의 것을 그대로 쓰고,
+ * /home 으로 들어온 요청은 next.config.js 에서 이곳으로 넘긴다.
+ */
+export { default } from "./home";

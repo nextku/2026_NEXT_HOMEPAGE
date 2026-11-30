@@ -28,8 +28,19 @@ export const NavBarContainer = styled.div<{
   box-sizing: border-box;
   transition: background-color 0.4s ease;
 
+  /*
+   * 이 메뉴는 서버에서도 그린다(검색엔진이 메뉴 링크를 따라갈 수 있게).
+   * 좁은 화면은 브라우저에서 햄버거 메뉴로 바뀌는데, 바뀌기 전 잠깐 이 메뉴가
+   * 비치지 않도록 가려 둔다. 기준 폭은 components/header 의 isMobile 과 같다.
+   */
+  @media (max-width: 820px) {
+    display: none;
+  }
+
   ${(props) =>
-      props.pathname === "/home" || props.pathname === "/join"
+      props.pathname === "/" ||
+      props.pathname === "/home" ||
+      props.pathname === "/join"
         ? css`
             background: linear-gradient(
               to bottom,
@@ -51,7 +62,9 @@ export const NavBarContainer = styled.div<{
       props.scroll &&
       css`
         background: ${
-              props.pathname === "/home" || props.pathname === "/join"
+              props.pathname === "/" ||
+      props.pathname === "/home" ||
+      props.pathname === "/join"
                 ? "rgba(0, 0, 0, 0.9)"
                 : "rgba(255, 255, 255, 0.94)"
             };
