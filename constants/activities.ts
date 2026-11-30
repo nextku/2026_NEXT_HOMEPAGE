@@ -4,4 +4,5 @@ export const ACTIVITY_ITEMS = {
   SESSION: "Session",
   PROJECT: "Project",
   DEMODAY: "Demoday",
+  ARCHIVE: "Archive",
 };

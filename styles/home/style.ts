@@ -589,6 +589,94 @@ export const MainTextLionWrapper = styled.div`
   }
 `;
 
+/**
+ * 히어로 맨 아래의 링크 — 이번 기수 활동 기록으로 간다.
+ *
+ * 처음에는 워드마크 바로 아래에 밑줄 친 작은 글자와 화살표, 앞에 오렌지 사선을
+ * 붙여 두었다. 태그라인 · 로고 · 부제 · 작은 CTA 로 쌓이는, 어디서나 보는
+ * 랜딩 페이지 구성이 됐고 사선은 뜻 없는 장식으로 읽혔다.
+ *
+ * 가운데 묶음은 그대로 두고 왼쪽 아래로 내린다. 아래 섹션들의 제목('What We Do',
+ * 'This Season')이 왼쪽 정렬의 굵은 흰 글자이므로 같은 축, 같은 문법으로 둔다.
+ * 히어로의 끝이자 본문의 첫 줄이다. 아이콘도 밑줄도 판도 두지 않는다.
+ */
+export const HeroFoot = styled.div`
+  position: absolute;
+  z-index: 2;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  /* 아래 섹션과 같은 좌우 여백 */
+  padding: 0 clamp(2.4rem, 8vw, 10rem)
+    max(clamp(2.8rem, 6vh, 5.6rem), env(safe-area-inset-bottom));
+  /*
+   * 사진 아래쪽은 불꽃이라 밝다. 그 위에 흰 글자를 그냥 두면 읽히지 않는다.
+   * 아래로 갈수록 어두워지게 깔아 글자를 받치고, 검은 다음 섹션으로 이어지게 한다.
+   */
+  padding-top: clamp(9rem, 20vh, 16rem);
+  background: linear-gradient(
+    to top,
+    rgba(0, 0, 0, 0.82) 0%,
+    rgba(0, 0, 0, 0.5) 42%,
+    rgba(0, 0, 0, 0) 100%
+  );
+  pointer-events: none;
+  opacity: 0;
+  animation: ${fadeIn} 1.6s 1.4s forwards;
+
+  @media (prefers-reduced-motion: reduce) {
+    opacity: 1;
+    animation: none;
+  }
+`;
+
+export const HeroLink = styled.a`
+  pointer-events: auto;
+  display: block;
+  width: fit-content;
+  max-width: 132rem;
+  color: ${THEME.WHITE};
+
+  /* 큰 화면에서 본문 폭(132rem)이 가운데로 모일 때 같이 따라간다 */
+  @media (min-width: 152rem) {
+    margin-left: calc((100% - 132rem) / 2);
+  }
+
+  & small {
+    display: block;
+    margin-bottom: 0.6rem;
+    font-size: 1.4rem;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    color: rgba(255, 255, 255, 0.62);
+    font-variant-numeric: tabular-nums;
+  }
+  & strong {
+    display: inline-flex;
+    align-items: center;
+    gap: 1rem;
+    font-size: clamp(2.2rem, 2.8vw, 3rem);
+    font-weight: 800;
+    letter-spacing: -0.035em;
+    line-height: 1.25;
+  }
+  & svg {
+    width: 0.9em;
+    height: 0.9em;
+    transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  @media (any-hover: hover) {
+    &:hover svg {
+      transform: translateX(6px);
+    }
+  }
+  &:focus-visible {
+    outline: 2px solid ${THEME.ORANGE};
+    outline-offset: 6px;
+  }
+`;
+
 export const HomeTwoTextWrapper = styled.span`
   & img {
     width: 380px;
