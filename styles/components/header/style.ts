@@ -258,6 +258,12 @@ export const MenuContainer = styled(motion.div)<{ isOpen: boolean }>`
   justify-content: space-between;
   padding: 10rem 0 max(3.2rem, env(safe-area-inset-bottom));
   box-sizing: border-box;
+  /*
+   * 하위 메뉴를 펼치면 작은 화면에서는 메뉴가 화면보다 길어진다. 넘치는 만큼
+   * 이 안에서 넘겨 볼 수 있게 한다. 없으면 아래 항목이 연락처와 겹친다.
+   */
+  overflow-y: auto;
+  overscroll-behavior: contain;
 `;
 export const MenuWrapper = styled(motion.div)`
   width: 100%;
@@ -324,6 +330,8 @@ export const SubMenuContainer = styled.div<{ subMenu: any }>`
   width: 100%;
 `;
 export const SubMenu = styled.div`
+  /* 링크(a)로 그린다. 한 줄을 통째로 누를 수 있게 블록으로 둔다. */
+  display: block;
   color: white;
   padding: 1.2rem 4rem;
   background-color: #151515;

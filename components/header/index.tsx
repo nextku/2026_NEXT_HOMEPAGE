@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { URLS, isHomePath } from "constants/urls";
+import { SECTIONS, tabHref } from "constants/sections";
 import { useScrollLock } from "lib/useScrollLock";
 import * as S from "styles/components/header/style";
 import LogoImg from "public/assets/logo.png";
@@ -22,6 +23,14 @@ const Links = [
 const NavBar = () => {
   const router = useRouter();
   const pathname = router.pathname;
+  /*
+   * 탭이 있는 페이지의 pathname 은 "/about/[[...tab]]" 처럼 나온다. 메뉴의 주소
+   * ("/about")와 그대로 비교하면 하위 탭 어디에서도 메뉴에 표시가 붙지 않는다.
+   * 첫 마디만 떼어 비교한다.
+   */
+  const top = `/${pathname.split("/")[1] ?? ""}`;
+  const isCurrent = (path: string) =>
+    path === URLS.HOME ? isHomePath(pathname) : top === path;
   const [isOpen, setIsOpen] = useState(false);
   // 전체 화면 메뉴도 모달이다. 열려 있는 동안 뒤 페이지는 움직이지 않는다.
   useScrollLock(isOpen);
@@ -106,174 +115,76 @@ const NavBar = () => {
               >
                 <S.MenuContainer isOpen={isOpen}>
                   <S.MenuWrapper>
-                    {Links.map(({ name, path }) => (
-                      <>
-                        <S.Menu
-                          onClick={() => {
-                            if (name === "ABOUT US" || name === "ACTIVITIES") {
-                              if (subMenu === path) {
-                                setSubMenu("");
+                    {Links.map(({ name, path }) => {
+                      // 하위 탭이 있는 메뉴는 누르면 탭 목록이 펼쳐진다.
+                      const section = SECTIONS.find((s) => s.base === path);
+
+                      return (
+                        <React.Fragment key={name}>
+                          <S.Menu
+                            onClick={() => {
+                              if (section) {
+                                setSubMenu(subMenu === path ? "" : path);
                               } else {
-                                setSubMenu(path);
+                                router.push(path);
+                                setSubMenu("");
+                                setIsOpen((prev) => !prev);
                               }
-                            } else {
-                              router.push(path);
-                              setSubMenu("");
-                              setIsOpen((prev) => !prev);
-                            }
-                          }}
-                          selected={pathname === path ? true : false}
-                          key={name}
-                        >
-                          {name}
-                        </S.Menu>
-                        {path === "/about" && (
-                          <AnimatePresence>
-                            {subMenu === "/about" && (
-                              <motion.div
-                                initial={{ height: 0 }}
-                                animate={{ height: "auto" }}
-                                exit={{ height: 0, transition: { delay: 0.5 } }}
-                              >
-                                <S.SubMenuContainer
-                                  id="/about"
-                                  subMenu={subMenu}
+                            }}
+                            selected={isCurrent(path)}
+                          >
+                            {name}
+                          </S.Menu>
+                          {section && (
+                            <AnimatePresence>
+                              {subMenu === path && (
+                                <motion.div
+                                  initial={{ height: 0 }}
+                                  animate={{ height: "auto" }}
+                                  exit={{
+                                    height: 0,
+                                    transition: { delay: 0.5 },
+                                  }}
                                 >
-                                  <motion.div
-                                    initial={{ opacity: 0 }}
-                                    animate={{ opacity: 1 }}
-                                    exit={{ opacity: 0 }}
+                                  <S.SubMenuContainer
+                                    id={path}
+                                    subMenu={subMenu}
                                   >
-                                    {/* <S.SubMenu
-                                                                            onClick={() => {
-                                                                                router.push({
-                                                                                    pathname: path,
-                                                                                    query: { key: '1' },
-                                                                                });
-                                                                                setIsOpen((prev) => !prev);
-                                                                            }}
-                                                                        >
-                                                                            Introductions
-                                                                        </S.SubMenu> */}
-                                    <S.SubMenu
-                                      onClick={() => {
-                                        router.push({
-                                          pathname: path,
-                                          query: { key: "1" },
-                                        });
-                                        setIsOpen((prev) => !prev);
-                                      }}
+                                    <motion.div
+                                      initial={{ opacity: 0 }}
+                                      animate={{ opacity: 1 }}
+                                      exit={{ opacity: 0 }}
                                     >
-                                      Greeting
-                                    </S.SubMenu>
-                                    <S.SubMenu
-                                      onClick={() => {
-                                        router.push({
-                                          pathname: path,
-                                          query: { key: "2" },
-                                        });
-                                        setIsOpen((prev) => !prev);
-                                      }}
-                                    >
-                                      History
-                                    </S.SubMenu>
-                                    <S.SubMenu
-                                      onClick={() => {
-                                        router.push({
-                                          pathname: path,
-                                          query: { key: "3" },
-                                        });
-                                        setIsOpen((prev) => !prev);
-                                      }}
-                                    >
-                                      Achievement
-                                    </S.SubMenu>
-                                    <S.SubMenu
-                                      onClick={() => {
-                                        router.push({
-                                          pathname: path,
-                                          query: { key: "4" },
-                                        });
-                                        setIsOpen((prev) => !prev);
-                                      }}
-                                    >
-                                      Partners
-                                    </S.SubMenu>
-                                  </motion.div>
-                                </S.SubMenuContainer>
-                              </motion.div>
-                            )}
-                          </AnimatePresence>
-                        )}
-                        {path === "/activities" && (
-                          <AnimatePresence>
-                            {subMenu === "/activities" && (
-                              <motion.div
-                                initial={{ height: 0 }}
-                                animate={{ height: "auto" }}
-                                exit={{ height: 0, transition: { delay: 0.5 } }}
-                              >
-                                <S.SubMenuContainer
-                                  id="/activities"
-                                  subMenu={subMenu}
-                                >
-                                  <motion.div
-                                    initial={{ opacity: 0 }}
-                                    animate={{ opacity: 1 }}
-                                    exit={{ opacity: 0 }}
-                                  >
-                                    <S.SubMenu
-                                      onClick={() => {
-                                        router.push({
-                                          pathname: path,
-                                          query: { key: "1" },
-                                        });
-                                        setIsOpen((prev) => !prev);
-                                      }}
-                                    >
-                                      Curriculum
-                                    </S.SubMenu>
-                                    <S.SubMenu
-                                      onClick={() => {
-                                        router.push({
-                                          pathname: path,
-                                          query: { key: "2" },
-                                        });
-                                        setIsOpen((prev) => !prev);
-                                      }}
-                                    >
-                                      Session
-                                    </S.SubMenu>
-                                    <S.SubMenu
-                                      onClick={() => {
-                                        router.push({
-                                          pathname: path,
-                                          query: { key: "3" },
-                                        });
-                                        setIsOpen((prev) => !prev);
-                                      }}
-                                    >
-                                      Project
-                                    </S.SubMenu>
-                                    <S.SubMenu
-                                      onClick={() => {
-                                        router.push({
-                                          pathname: path,
-                                          query: { key: "4" },
-                                        });
-                                        setIsOpen((prev) => !prev);
-                                      }}
-                                    >
-                                      Demoday
-                                    </S.SubMenu>
-                                  </motion.div>
-                                </S.SubMenuContainer>
-                              </motion.div>
-                            )}
-                          </AnimatePresence>
-                        )}
-                      </>
-                    ))}
+                                      {/*
+                                        탭 목록은 constants/sections.ts 에서 온다.
+                                        전에는 여기에 네 개씩 따로 적어 두어서 새로
+                                        생긴 탭(FAQ, Why NEXT, Archive)이 빠져 있었고,
+                                        주소도 옛 쿼리(?key=N)였다.
+                                      */}
+                                      {section.tabs.map((tab) => (
+                                        <Link
+                                          key={tab.slug}
+                                          href={tabHref(section, tab.slug)}
+                                          passHref
+                                          legacyBehavior
+                                        >
+                                          <S.SubMenu
+                                            as="a"
+                                            onClick={() => setIsOpen(false)}
+                                          >
+                                            {tab.label}
+                                          </S.SubMenu>
+                                        </Link>
+                                      ))}
+                                    </motion.div>
+                                  </S.SubMenuContainer>
+                                </motion.div>
+                              )}
+                            </AnimatePresence>
+                          )}
+                        </React.Fragment>
+                      );
+                    })}
                   </S.MenuWrapper>
                   <S.NoticeContainer>
                     <S.NoticeSocials>
@@ -372,7 +283,7 @@ const NavBar = () => {
                   aria-label="학회원 로그인"
                   title="학회원"
                   isWhite={isHomePath(pathname) || pathname === URLS.JOIN_US}
-                  selected={pathname === path}
+                  selected={isCurrent(path)}
                   onClick={() => router.push(path)}
                 >
                   <svg
@@ -393,11 +304,7 @@ const NavBar = () => {
                   <S.StyledNav
                     as="a"
                     isWhite={isHomePath(pathname) || pathname === URLS.JOIN_US}
-                    selected={
-                      path === URLS.HOME
-                        ? isHomePath(pathname)
-                        : pathname === path
-                    }
+                    selected={isCurrent(path)}
                     key={name}
                   >
                     {name}
