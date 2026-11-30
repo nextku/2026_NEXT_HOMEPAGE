@@ -10,6 +10,7 @@ import * as S from "styles/home/style";
 import { Partners } from "constants/partners";
 import { RECRUIT, isRecruiting } from "constants/recruit";
 import { SEASON } from "constants/season";
+import { ORGANIZATION_LD, WEBSITE_LD } from "constants/seo";
 import Sticky from "components/sticky";
 import SeasonStrip from "components/home/SeasonStrip";
 import { useScrollLock } from "lib/useScrollLock";
@@ -122,6 +123,20 @@ export default function Main() {
           content="YdrWjel7OcCUGNmuvaV86uwaB_ZEqJsOqOoV-rKi6vA"
         />
         {/*
+          학회와 사이트에 대한 구조화 데이터. 화면에는 안 보이고 검색엔진이 읽는다.
+          첫 화면에 한 번만 둔다. 내용은 constants/seo.ts.
+        */}
+        <script
+          key="ld-organization"
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(ORGANIZATION_LD) }}
+        />
+        <script
+          key="ld-website"
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(WEBSITE_LD) }}
+        />
+        {/*
           모집 팝업의 워드마크를 미리 받아둔다.
 
           팝업은 hydration 이 끝난 뒤에 열리는데, 그때 처음 요청하면 로고 자리가
@@ -227,7 +242,7 @@ export default function Main() {
           </S.MainWrapper>
           {/* 이번 기수 활동 기록(ACTIVITIES 의 Archive 탭)으로 바로 간다. */}
           <S.HeroFoot>
-            <Link href="/activities?key=6" passHref legacyBehavior>
+            <Link href="/activities/archive" passHref legacyBehavior>
               <S.HeroLink>
                 <small>{SEASON.term}</small>
                 <strong>
@@ -334,7 +349,7 @@ export default function Main() {
               marginTop: "6rem",
             }}
           >
-            <S.MoreBtn onClick={() => router.push("activities")}>
+            <S.MoreBtn onClick={() => router.push("/activities")}>
               <span>Activities 자세히 보기</span>
               <svg
                 viewBox="0 0 24 24"

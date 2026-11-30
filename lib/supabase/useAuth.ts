@@ -354,7 +354,7 @@ export async function signOut(to?: unknown) {
    * 그대로 주소에 넣으면 "[object Object]" 로 이동해 404 가 났다.
    * 호출부를 고쳤지만, 이런 실수 하나가 로그아웃을 막는 일은 없어야 한다.
    */
-  const target = typeof to === "string" && to.startsWith("/") ? to : "/home";
+  const target = typeof to === "string" && to.startsWith("/") ? to : "/";
   window.location.href = target;
 }
 

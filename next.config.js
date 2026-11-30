@@ -19,27 +19,62 @@ const nextConfig = {
          * 탭 키는 pages/about, pages/activities 의 items 와 같아야 한다.
          */
         const gone = [
-            ["/about/components/greeting", "/about?key=1"],
-            ["/about/components/history", "/about?key=2"],
-            ["/about/components/achievement", "/about?key=3"],
-            ["/about/components/partners", "/about?key=4"],
+            ["/about/components/greeting", "/about"],
+            ["/about/components/history", "/about/history"],
+            ["/about/components/achievement", "/about/achievement"],
+            ["/about/components/partners", "/about/partners"],
             // introduction 탭은 지금 없다. 성격이 가장 가까운 인사말로 보낸다.
-            ["/about/components/introduction", "/about?key=1"],
-            ["/activities/components/curriculum", "/activities?key=1"],
-            ["/activities/components/whynext", "/activities?key=5"],
-            ["/activities/components/session", "/activities?key=2"],
-            ["/activities/components/project", "/activities?key=3"],
-            ["/activities/components/demoday", "/activities?key=4"],
+            ["/about/components/introduction", "/about"],
+            ["/activities/components/curriculum", "/activities"],
+            ["/activities/components/whynext", "/activities/why-next"],
+            ["/activities/components/session", "/activities/session"],
+            ["/activities/components/project", "/activities/project"],
+            ["/activities/components/demoday", "/activities/demoday"],
+        ];
+
+        /*
+         * 탭이 쿼리(?key=N)였던 때의 주소를 탭별 주소로 넘긴다. 이미 공유된
+         * 링크와 검색엔진에 잡힌 주소가 있어서다. 대응은 constants/sections.ts 의
+         * key 와 같아야 한다.
+         *
+         * 첫 탭(key=1)은 여기 넣지 않는다. 리다이렉트는 쿼리를 그대로 달고
+         * 넘어가므로 "/about?key=1 → /about?key=1" 이 되어 끝없이 돈다. 첫 탭은
+         * 주소가 그대로라 넘길 필요가 없고, 남은 쿼리는 화면에서 지운다
+         * (components/layout/SectionPage).
+         */
+        const legacyTabs = [
+            ["/about", "2", "/about/history"],
+            ["/about", "3", "/about/achievement"],
+            ["/about", "4", "/about/partners"],
+            ["/activities", "5", "/activities/why-next"],
+            ["/activities", "2", "/activities/session"],
+            ["/activities", "3", "/activities/project"],
+            ["/activities", "4", "/activities/demoday"],
+            ["/activities", "6", "/activities/archive"],
         ];
 
         return [
-            {
-                source: "/",
-                destination: "/home",
-                permanent: true, // 301 리디렉션 (속도 & SEO 최적화)
-            },
+            /*
+             * 홈은 도메인 루트(/)에서 바로 열린다. 전에는 / 를 /home 으로 영구
+             * 리다이렉트했는데, 대표 주소가 스스로 다른 곳으로 넘어가는 꼴이라 없앴다.
+             *
+             * /home 을 / 로 되돌려 보내는 리다이렉트는 아직 넣지 않는다. 영구
+             * 리다이렉트는 브라우저에 저장된다. 최근에 방문한 사람의 브라우저에는
+             * "/ → /home" 이 남아 있어서(운영 서버가 그 응답에 max-age=86400 을
+             * 붙여 보냈다), 여기에 "/home → /" 을 더하면 그 사람은 두 주소 사이를
+             * 끝없이 오간다.
+             * 그래서 당분간 /home 도 같은 화면을 그대로 보여주고, 대표 주소만
+             * / 로 선언한다(constants/seo.ts 의 canonicalOf). 저장된 리다이렉트가
+             * 다 지워질 만큼 시간이 지난 뒤에 /home → / 을 추가한다.
+             */
             ...gone.map(([source, destination]) => ({
                 source,
+                destination,
+                permanent: true,
+            })),
+            ...legacyTabs.map(([source, key, destination]) => ({
+                source,
+                has: [{ type: "query", key: "key", value: key }],
                 destination,
                 permanent: true,
             })),
@@ -71,10 +106,12 @@ const nextConfig = {
                 source: "/_next/static/:path*",
                 headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }],
             },
-            {
-                source: "/",
-                headers: [{ key: "Cache-Control", value: "public, max-age=86400, must-revalidate" }],
-            },
+            /*
+             * "/" 에 붙어 있던 Cache-Control(max-age=86400)은 뺐다. "/" 가 /home 으로
+             * 넘기는 응답이던 때의 설정이다. 이제 "/" 는 홈 화면 자체라서, 하루 동안
+             * 저장되면 다음 배포 뒤에도 옛 HTML 이 뜨고 그 HTML 이 가리키는 스크립트는
+             * 이미 없다. 기본값(매번 서버에 확인)에 맡긴다.
+             */
         ];
     },
 };

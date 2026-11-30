@@ -50,7 +50,13 @@ export default function Join() {
   /* 로켓 점화 연출 중인지. 연출이 끝나갈 때쯤 안내를 띄운다. */
   const [igniting, setIgniting] = useState(false);
 
-  const isMobile = useMediaQuery({ maxWidth: 1000 });
+  /*
+   * 화면 폭은 브라우저에서만 알 수 있다. 서버가 그린 것과 브라우저의 첫 그림이
+   * 같아야 하므로 처음에는 넓은 화면으로 그리고, 화면에 붙은 뒤(loading 이
+   * 풀린 뒤) 실제 폭을 반영한다. 그 사이 한 프레임은 아래에서 가려 둔다.
+   */
+  const matchesMobile = useMediaQuery({ maxWidth: 1000 });
+  const isMobile = !loading && matchesMobile;
 
   const config = {
     autoRotate: 1,
@@ -132,11 +138,26 @@ export default function Join() {
   return (
     <div>
       <Head>
-        <title>고려대 소프트웨어 창업 학회 | NEXT : JOIN</title>
+        <title>지원 안내 | 고려대 소프트웨어 창업학회 NEXT</title>
+        <meta
+          key="description"
+          name="description"
+          content="고려대학교 소프트웨어 창업학회 NEXT 지원 안내. 고려대 학부생·대학원생·졸업생 누구나, 전공과 개발 경험에 상관없이 지원할 수 있습니다. 모집 일정과 선발 절차, 학회비를 안내합니다."
+        />
+        <meta
+          key="og:title"
+          property="og:title"
+          content="지원 안내 | 고려대 소프트웨어 창업학회 NEXT"
+        />
         <link rel="icon" href="/favicon.svg" />
       </Head>
-      {!loading && (
-        <S.Container>
+      {/*
+        전에는 화면에 붙기 전까지 아무것도 그리지 않아 서버가 보낸 HTML 이 비어
+        있었다. 모집 일정과 학회비 같은 안내가 검색에 잡히지 않는 이유였다.
+        이제 서버에서도 그리고, 폭이 반영되기 전 한 프레임만 보이지 않게 둔다.
+      */}
+      {
+        <S.Container style={loading ? { visibility: "hidden" } : undefined}>
           {!launch && (
             <S.TitleWrapper isMobile={isMobile}>
               <Image
@@ -466,7 +487,7 @@ export default function Join() {
             </S.Planet>
           </S.SpaceContainer>
         </S.Container>
-      )}
+      }
     </div>
   );
 }
