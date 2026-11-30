@@ -12,6 +12,7 @@ const VIEWS: Record<string, React.ComponentType> = {
   history: dynamic(() => import("components/about/history")),
   achievement: dynamic(() => import("components/about/achievement")),
   partners: dynamic(() => import("components/about/partners")),
+  faq: dynamic(() => import("components/about/faq")),
 };
 
 export default function About({ slug }: { slug: string }) {
