@@ -46,7 +46,7 @@ export const ABOUT: Section = {
       label: "History",
       title: "연혁",
       description:
-        "2014년 멋쟁이사자처럼 고려대에서 시작해 2018년 NEXT로 출범한 뒤 지금까지, 연도별 연혁과 알럼나이 성과.",
+        "2013년 멋쟁이사자처럼 고려대에서 시작해 2018년 NEXT로 출범한 뒤 지금까지, 연도별 연혁과 알럼나이 성과.",
     },
     {
       key: "3",
