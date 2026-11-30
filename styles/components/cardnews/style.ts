@@ -56,11 +56,16 @@ export const ThumbnailImgDiv = styled.div`
   }
 `;
 
-/** 이 카드가 인스타그램으로 나간다는 표시. 평소에는 숨어 있다가 커서를 올리면 나타난다. */
+/**
+ * 이 카드가 어디로 나가는지 알리는 표시. 평소에는 숨어 있다가 커서를 올리면 나타난다.
+ *
+ * 오른쪽 위에 둔다. 썸네일마다 회사 로고가 아래쪽 구석에 있어서, 아래에 두면
+ * 손가락으로 쓰는 기기(항상 보임)에서 이 표시가 로고를 덮었다.
+ */
 export const InstaHint = styled.span`
   position: absolute;
   right: 1rem;
-  bottom: 1rem;
+  top: 1rem;
   z-index: 2;
   display: inline-flex;
   align-items: center;
@@ -75,7 +80,8 @@ export const InstaHint = styled.span`
   white-space: nowrap;
 
   opacity: 0;
-  transform: translateY(6px);
+  /* 위쪽 구석에서 내려오며 나타난다 */
+  transform: translateY(-6px);
   transition:
     opacity 0.22s ease,
     transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
