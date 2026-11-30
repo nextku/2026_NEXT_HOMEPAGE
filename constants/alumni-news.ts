@@ -55,6 +55,34 @@ export const ALUMNI_NEWS_INFORMATION: ALUMNI_NEWS_INFORMATION_TYPE[] = [
         link: 'company',
     },
     {
+        // 인터뷰는 없다. 카드를 누르면 테르밋의 서비스(크리에이지) 홈페이지로 간다.
+        // 사진은 본인 프로필 사진에 회사 로고를 붙여 만든 것이다.
+        gen: GENERATIONS.NINE,
+        thumbnailImgSrc: '/images/alumni/cardnews/김지성.jpg',
+        comment: 'AI 커머스 스타트업 테르밋(Thermit) 대표',
+        url: 'https://creazy.app',
+        name: '김지성',
+        link: 'company',
+    },
+    {
+        // 인터뷰는 없다. 카드를 누르면 바카티오 홈페이지로 간다. 9기로 활동했고 10기 운영진을 했다.
+        gen: GENERATIONS.NINE,
+        thumbnailImgSrc: '/images/alumni/cardnews/서인재.jpg',
+        comment: '숙박 솔루션 스타트업 바카티오(Vacatio) 창립 멤버',
+        url: 'https://vacatio.us',
+        name: '서인재',
+        link: 'company',
+    },
+    {
+        // 인터뷰는 없다. 카드를 누르면 대봉유통 홈페이지로 간다.
+        gen: GENERATIONS.TEN,
+        thumbnailImgSrc: '/images/alumni/cardnews/백민기.jpg',
+        comment: '농산물 중개 플랫폼 대봉유통 CTO',
+        url: 'https://www.daebong.net',
+        name: '백민기',
+        link: 'company',
+    },
+    {
         gen: GENERATIONS.SIX,
         thumbnailImgSrc: '/images/alumni/cardnews/유현재.png',
         comment: '미래를 함께 설계하는 최고의 인재풀',

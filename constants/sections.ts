@@ -54,7 +54,7 @@ export const ABOUT: Section = {
       label: "Achievement",
       title: "알럼나이 창업 성과",
       description:
-        "고려대 창업학회 NEXT 알럼나이가 창업한 스타트업. Sume, 스페이스점프, 테르밋, 론프라, 아일로, 천명, 메셔, 어보브테크 등과 투자 유치 내용.",
+        "고려대 창업학회 NEXT 알럼나이가 창업한 스타트업. Sume, 바카티오, 테르밋, 스페이스점프, 론프라, 아일로, 천명, 메셔, 어보브테크, 대봉유통 등과 투자 유치 내용.",
     },
     {
       key: "4",
@@ -86,7 +86,7 @@ export const ACTIVITIES: Section = {
       label: "Curriculum",
       title: "커리큘럼",
       description:
-        "고려대 창업학회 NEXT의 커리큘럼. 개발 세션은 HTML·React부터 백엔드, AI 기능 개발, 에이전틱 코딩까지, 창업 세션은 린스타트업·KPI·팀 빌딩까지 다루고 돈굴돈굴, 해커톤, 프로덕트데이, 데모데이로 이어집니다.",
+        "고려대 창업학회 NEXT의 커리큘럼. 개발 세션은 HTML·React부터 백엔드, AI 기능 개발, 에이전틱 코딩까지, 창업 세션은 린스타트업·KPI·팀 빌딩까지 다루고 돈굴돈굴, 해커톤, 기업과제, 데모데이로 이어집니다.",
     },
     {
       key: "5",

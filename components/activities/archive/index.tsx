@@ -26,14 +26,22 @@ import {
  */
 
 const MONTHS = groupByMonth();
+/** 데모데이를 준비하는 기간. 목차와 본문의 달 표시에 같이 쓴다. */
+const DEMODAY_PERIOD = "12월 - 1월";
 
-/** 목차. 달별 기록 뒤에 '지금' 과 연사가 온다. id 는 화면의 `archive-{id}` 와 짝이다. */
+/**
+ * 목차. 달별 기록 뒤에 데모데이 준비 기간과 연사가 온다. id 는 화면의 `archive-{id}` 와 짝이다.
+ * 데모데이 묶음은 '지금' 대신 기간으로 적는다. 다른 묶음이 전부 달 이름이라 같은 문법으로 맞춘다.
+ */
 const INDEX: { group: string; items: { id: string; label: string }[] }[] = [
   ...MONTHS.map(({ month, entries }) => ({
     group: month,
     items: entries.map((e) => ({ id: e.id, label: e.short ?? e.title })),
   })),
-  { group: "지금", items: [{ id: "now", label: "데모데이 출항(Ship)" }] },
+  {
+    group: DEMODAY_PERIOD,
+    items: [{ id: "now", label: "데모데이 출항(Ship)" }],
+  },
   {
     group: "연사",
     items: [
@@ -317,8 +325,8 @@ export default function Archive() {
               </S.Month>
             ))}
 
-            <S.Month aria-label="지금">
-              <S.MonthLabel>지금</S.MonthLabel>
+            <S.Month aria-label={DEMODAY_PERIOD}>
+              <S.MonthLabel>{DEMODAY_PERIOD}</S.MonthLabel>
               <S.Ship id={anchor("now")}>
                 <S.ShipArt>
                   <Image
