@@ -55,6 +55,16 @@ export const ALUMNI_NEWS_INFORMATION: ALUMNI_NEWS_INFORMATION_TYPE[] = [
         link: 'company',
     },
     {
+        // 인터뷰는 없다. 카드를 누르면 테르밋의 서비스(크리에이지) 홈페이지로 간다.
+        // 사진은 본인 프로필 사진에 회사 로고를 붙여 만든 것이다.
+        gen: GENERATIONS.NINE,
+        thumbnailImgSrc: '/images/alumni/cardnews/김지성.jpg',
+        comment: 'AI 커머스 스타트업 테르밋(Thermit) 대표',
+        url: 'https://creazy.app',
+        name: '김지성',
+        link: 'company',
+    },
+    {
         gen: GENERATIONS.SIX,
         thumbnailImgSrc: '/images/alumni/cardnews/유현재.png',
         comment: '미래를 함께 설계하는 최고의 인재풀',
