@@ -341,7 +341,7 @@ export default function Archive() {
                       </div>
                     ))}
                   </dl>
-                  <Link href="/activities?key=4">
+                  <Link href="/activities/demoday">
                     <span>데모데이 소개 보기</span>
                     <Arrow />
                   </Link>

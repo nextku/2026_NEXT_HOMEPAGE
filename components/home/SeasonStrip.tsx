@@ -18,7 +18,7 @@ import {
  * 자세한 내용은 ACTIVITIES 의 Archive 탭에 있고, 띠 전체가 그 탭으로 가는 링크다.
  */
 
-const ARCHIVE_HREF = "/activities?key=6";
+const ARCHIVE_HREF = "/activities/archive";
 
 /** "9.19 – 9.20" 같은 문자열의 시작일을 정렬용 숫자로 바꾼다. */
 function startOf(when: string) {
