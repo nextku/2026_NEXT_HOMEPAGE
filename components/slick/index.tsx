@@ -49,12 +49,12 @@ function Slick() {
     return (
         <S.MainContainer>
             <Slider {...settings}>
-                {AlumniList.map(({ name, src }) => (
+                {AlumniList.map(({ name, label, src }) => (
                     <S.ElementWrapper key={name} data-aos="fade">
                         <S.ImageWrapper>
                             <Image
                                 src={src}
-                                alt={name}
+                                alt={label}
                                 width={200}
                                 height={200}
                                 priority={true} // LCP 최적화

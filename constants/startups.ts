@@ -20,24 +20,28 @@ import lucktime from "public/images/startups/lucktime.png";
 import loanfra from "public/images/startups/loanfra.svg";
 import sume from "public/images/startups/sume.png";
 
+/*
+ * name 은 파일을 가리키는 이름이고 label 은 로고 아래에 적히는 이름이다.
+ * 아이콘만 있는 로고가 여럿이라 이름을 글자로 함께 적는다.
+ */
 export const Startups = [
-    { name: "sume", src: sume },
-    { name: "ailo", src: ailo },
-    { name: "chunmyung", src: chunmyung },
-    { name: "taling", src: taling },
-    { name: "abovetech", src: abovetech },
-    { name: "mesher", src: mesher },
-    { name: "loanfra", src: loanfra },
-    { name: "hau", src: hau },
-    { name: "jocoding", src: jocoding },
-    { name: "mask", src: mask },
-    { name: "sugang", src: sugang },
-    { name: "corona", src: corona },
-    { name: "lucktime", src: lucktime },
-    { name: "yeongoring", src: yeongoring },
-    { name: "zd", src: zd },
-    { name: "timebomb", src: timebomb },
-    { name: "petmorning", src: petmorning },
+    { name: "sume", label: "Sume", src: sume },
+    { name: "ailo", label: "아일로", src: ailo },
+    { name: "chunmyung", label: "천명", src: chunmyung },
+    { name: "taling", label: "탈잉", src: taling },
+    { name: "abovetech", label: "어보브테크", src: abovetech },
+    { name: "mesher", label: "메셔", src: mesher },
+    { name: "loanfra", label: "론프라", src: loanfra },
+    { name: "hau", label: "하우", src: hau },
+    { name: "jocoding", label: "조코딩", src: jocoding },
+    { name: "mask", label: "마스크 알리미", src: mask },
+    { name: "sugang", label: "수강신청 알리미", src: sugang },
+    { name: "corona", label: "코로나 알리미", src: corona },
+    { name: "lucktime", label: "lucktime", src: lucktime },
+    { name: "yeongoring", label: "연고링", src: yeongoring },
+    { name: "zd", label: "지디벤처스(ZDVC)", src: zd },
+    { name: "timebomb", label: "Timebomb", src: timebomb },
+    { name: "petmorning", label: "펫모닝", src: petmorning },
     // { name: "donkey", src: donkey },
     // { name: "dreamary", src: dreamary },
     // { name: "gochin", src: gochin },
