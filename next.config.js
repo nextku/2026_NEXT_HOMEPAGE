@@ -58,13 +58,15 @@ const nextConfig = {
              * 홈은 도메인 루트(/)에서 바로 열린다. 전에는 / 를 /home 으로 영구
              * 리다이렉트했는데, 대표 주소가 스스로 다른 곳으로 넘어가는 꼴이라 없앴다.
              *
-             * 옛 주소 /home 은 / 로 넘긴다. 이 줄은 일부러 늦게 넣었다. 영구
-             * 리다이렉트는 브라우저에 저장되는데, "/ → /home" 을 하루 동안 저장하라고
-             * 내보내던 때(2026-12-01 01:45 KST 까지)의 방문자에게 "/home → /" 을 같이
-             * 주면 두 주소 사이를 끝없이 오간다. 그 저장 기간이 끝난
-             * 2026-12-02 02:00 KST 이후에만 배포해야 한다.
+             * 옛 주소 /home 은 홈으로 넘긴다. 다만 목적지를 "/" 가 아니라
+             * "/?from=home" 으로 둔다. 영구 리다이렉트는 브라우저에 저장되는데,
+             * 2026-12-01 까지 방문한 브라우저에는 "/ → /home" 이 하루 동안 남아 있다.
+             * 여기서 "/home → /" 을 주면 그 브라우저는 두 주소 사이를 끝없이 오간다.
+             * "/?from=home" 은 저장된 것과 다른 주소라 서버까지 와서 홈을 받는다.
+             * 홈은 열린 뒤 주소에서 이 꼬리표를 지운다(pages/home 의 useEffect).
+             * 대표 주소는 꼬리표와 무관하게 "/" 다(constants/seo.ts 의 canonicalOf).
              */
-            { source: "/home", destination: "/", permanent: true },
+            { source: "/home", destination: "/?from=home", permanent: true },
             ...gone.map(([source, destination]) => ({
                 source,
                 destination,

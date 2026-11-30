@@ -75,6 +75,17 @@ export default function Main() {
     if (isRecruiting()) setRecruitPopupOpen(true);
   }, []);
 
+  /*
+   * 옛 주소 /home 으로 들어오면 "/?from=home" 으로 넘어온다(next.config.js).
+   * 그 꼬리표는 리다이렉트가 맞물려 도는 것을 막으려고 붙인 것이라 화면에는
+   * 필요 없다. 페이지를 다시 받지 않고 주소 표시만 "/" 로 바꾼다.
+   */
+  useEffect(() => {
+    if (router.query.from !== "home") return;
+    router.replace("/", undefined, { shallow: true });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [router.query.from]);
+
   useEffect(() => {
     import("aos").then((AOS) => {
       AOS.default.init();
