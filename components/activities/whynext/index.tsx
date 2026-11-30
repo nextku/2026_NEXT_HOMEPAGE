@@ -1,6 +1,7 @@
-import React, { useEffect, useRef, useState } from "react";
+import React from "react";
 import Image from "next/image";
 import * as S from "styles/activities/components/whynext/style";
+import { useRevealed } from "lib/useRevealed";
 
 /**
  * Why NEXT — 왜 NEXT 에 들어와야 하는지를 설명하는 포스터 연작.
@@ -8,9 +9,9 @@ import * as S from "styles/activities/components/whynext/style";
  * 포스터는 이미 완성된 디자인이므로 위에 아무것도 더하지 않는다.
  * 이 컴포넌트가 하는 일은 순서를 정하고, 스크롤에 맞춰 한 장씩 드러내는 것뿐이다.
  *
- * 등장 처리는 IntersectionObserver 로 직접 한다. docs/reference.md 의
- * in-view 컴포넌트는 framer-motion 의 useInView 를 쓰는데 그 훅은 v9 부터라
- * 이 저장소(8.5.4)에서는 동작하지 않는다.
+ * 등장 처리는 lib/useRevealed 의 IntersectionObserver 훅으로 한다.
+ * docs/reference.md 의 in-view 컴포넌트는 framer-motion 의 useInView 를 쓰는데
+ * 그 훅은 v9 부터라 이 저장소(8.5.4)에서는 동작하지 않는다.
  */
 
 /*
@@ -58,39 +59,6 @@ const POSTERS = [
   src: `/images/why-next/Why NEXT ${p.n}.jpg`,
   alt: `NEXT 를 선택해야 하는 이유 ${p.n}`,
 }));
-
-function useRevealed<T extends HTMLElement>() {
-  const ref = useRef<T | null>(null);
-  const [shown, setShown] = useState(false);
-
-  useEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-
-    // 관찰이 불가능한 환경에서는 그냥 보여준다. 모션은 강조일 뿐 존재 조건이 아니다.
-    if (typeof IntersectionObserver === "undefined") {
-      setShown(true);
-      return;
-    }
-
-    const io = new IntersectionObserver(
-      (entries) => {
-        entries.forEach((entry) => {
-          if (!entry.isIntersecting) return;
-          setShown(true);
-          io.unobserve(entry.target);
-        });
-      },
-      // 화면 아래에서 조금 일찍 시작해야 스크롤을 따라잡는 느낌이 난다.
-      { rootMargin: "0px 0px -14% 0px", threshold: 0.05 },
-    );
-
-    io.observe(el);
-    return () => io.disconnect();
-  }, []);
-
-  return { ref, shown };
-}
 
 function Poster({
   src,
