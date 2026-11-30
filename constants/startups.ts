@@ -19,6 +19,11 @@ import abovetech from "public/images/startups/abovetech.png";
 import lucktime from "public/images/startups/lucktime.png";
 import loanfra from "public/images/startups/loanfra.svg";
 import sume from "public/images/startups/sume.png";
+import vacatio from "public/images/startups/vacatio.png";
+import daebong from "public/images/startups/daebong.png";
+// 아래 둘은 파트너 로고로 이미 받아 둔 파일을 같이 쓴다.
+import thermit from "public/images/partners/thermit.svg";
+import spacejump from "public/images/partners/spacejump.png";
 
 /*
  * name 은 파일을 가리키는 이름이고 label 은 로고 아래에 적히는 이름이다.
@@ -26,12 +31,16 @@ import sume from "public/images/startups/sume.png";
  */
 export const Startups = [
     { name: "sume", label: "Sume", src: sume },
+    { name: "vacatio", label: "바카티오", src: vacatio },
+    { name: "thermit", label: "테르밋", src: thermit },
+    { name: "spacejump", label: "스페이스점프", src: spacejump },
     { name: "ailo", label: "아일로", src: ailo },
     { name: "chunmyung", label: "천명", src: chunmyung },
     { name: "taling", label: "탈잉", src: taling },
     { name: "abovetech", label: "어보브테크", src: abovetech },
     { name: "mesher", label: "메셔", src: mesher },
     { name: "loanfra", label: "론프라", src: loanfra },
+    { name: "daebong", label: "대봉유통", src: daebong },
     { name: "hau", label: "하우", src: hau },
     { name: "jocoding", label: "조코딩", src: jocoding },
     { name: "mask", label: "마스크 알리미", src: mask },
