@@ -41,8 +41,13 @@ export const ORGANIZATION_LD = {
   logo: `${SITE_URL}/assets/blackLogo.png`,
   description:
     "고려대학교 소프트웨어 창업학회(창업 동아리). 고려대 학부생·대학원생·졸업생이 전공과 개발 경험에 상관없이 모여 소프트웨어·IT 창업을 직접 해 봅니다.",
-  // 2014년 멋쟁이사자처럼 고려대 2기로 시작해 2018년 NEXT 로 출범했다.
-  foundingDate: "2014",
+  /*
+   * 학회가 공식으로 쓰는 시작 연도는 2013년이다(링크드인 페이지와 같다).
+   * 연혁 표(constants/about.ts)의 첫 줄은 2014년 고려대 2기 시작이고, 2018년에
+   * NEXT 로 출범했다. 바깥에 적힌 연도와 다르면 검색엔진이 값을 섞어 쓰므로
+   * 사이트 안팎에서 같은 연도를 쓴다.
+   */
+  foundingDate: "2013",
   email: "nextku.contact@gmail.com",
   parentOrganization: {
     "@type": "CollegeOrUniversity",
