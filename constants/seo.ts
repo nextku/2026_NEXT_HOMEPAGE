@@ -49,6 +49,14 @@ export const ORGANIZATION_LD = {
    */
   foundingDate: "2013",
   email: "nextku.contact@gmail.com",
+  // 제휴·후원 문의가 가는 곳. 화면의 문의 자리(/about/partners#contact)와 같다.
+  contactPoint: {
+    "@type": "ContactPoint",
+    contactType: "제휴·후원 문의",
+    email: "nextku.contact@gmail.com",
+    url: `${SITE_URL}/about/partners`,
+    availableLanguage: ["ko", "en"],
+  },
   parentOrganization: {
     "@type": "CollegeOrUniversity",
     name: "고려대학교",

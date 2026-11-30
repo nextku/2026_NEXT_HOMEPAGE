@@ -22,6 +22,7 @@ export default function Privacy() {
       <Head>
         <title>개인정보처리방침 | 고려대학교 소프트웨어 창업학회 NEXT</title>
         <meta
+          key="description"
           name="description"
           content="고려대학교 소프트웨어 창업학회 NEXT가 수집하는 개인정보의 항목과 이용 목적, 보관 기간을 안내합니다."
         />
