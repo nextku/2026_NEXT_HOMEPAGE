@@ -50,8 +50,11 @@ export default class MyDocument extends Document {
             href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css"
           />
 
-          {/* Canonical URL */}
-          <link rel="canonical" href="https://www.next-ku.com/" />
+          {/*
+            canonical 은 여기 두지 않는다. _document 는 모든 페이지가 같이 쓰므로
+            여기에 적으면 전 페이지가 홈을 대표 주소로 선언하게 된다(실제로 그랬다).
+            페이지마다 다른 값이어야 해서 _app.tsx 에서 경로로 만든다.
+          */}
 
           {/* Google Site Verification */}
           <meta

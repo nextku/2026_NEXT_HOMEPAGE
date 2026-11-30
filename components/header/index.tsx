@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import Image from "next/image";
-import { URLS } from "constants/urls";
+import Link from "next/link";
+import { URLS, isHomePath } from "constants/urls";
 import { useScrollLock } from "lib/useScrollLock";
 import * as S from "styles/components/header/style";
 import LogoImg from "public/assets/logo.png";
@@ -28,9 +29,7 @@ const NavBar = () => {
   const [fullscreen, setFullscreen] = useState<number>();
   const [subMenu, setSubMenu] = useState("");
   const logoSrc =
-    pathname === URLS.HOME || pathname === URLS.JOIN_US
-      ? LogoImg
-      : BlackLogoImg;
+    isHomePath(pathname) || pathname === URLS.JOIN_US ? LogoImg : BlackLogoImg;
   const updateScroll = () => {
     setScrollPosition(window.scrollY || document.documentElement.scrollTop);
   };
@@ -61,7 +60,12 @@ const NavBar = () => {
       },
     },
   };
-  if (isMobile) {
+  /*
+   * 좁은 화면용 메뉴는 브라우저에서 화면 높이를 잰 뒤(fullscreen)에만 그린다.
+   * 그 전까지는 서버가 그린 것과 똑같이 아래의 넓은 화면용 메뉴를 그린다.
+   * 서버와 브라우저의 첫 그림이 다르면 hydration 이 어긋난다.
+   */
+  if (isMobile && fullscreen) {
     return (
       <>
         {fullscreen && (
@@ -74,7 +78,7 @@ const NavBar = () => {
                   width={80}
                   height={25}
                   priority
-                  onClick={() => router.push("home")}
+                  onClick={() => router.push(URLS.HOME)}
                   style={{ cursor: "pointer" }}
                 />
                 <S.HamburgerContainer
@@ -82,7 +86,7 @@ const NavBar = () => {
                     setIsOpen((prev) => !prev);
                   }}
                   click={isOpen}
-                  isWhite={pathname === URLS.HOME}
+                  isWhite={isHomePath(pathname)}
                 >
                   <span></span>
                   <span></span>
@@ -334,23 +338,31 @@ const NavBar = () => {
       </>
     );
   }
+  /*
+   * 넓은 화면용 메뉴. 서버에서도 그려서 메뉴가 HTML 에 <a href> 로 들어간다.
+   * 검색엔진은 클릭 이벤트를 따라가지 못하고 링크만 따라간다.
+   */
   return (
     <>
-      {fullscreen && (
+      {
         <S.NavBarContainer
           scroll={scrollPosition > 60 ? true : false}
           // scroll={scrollPosition > fullscreen * 0.2 ? true : false}
           pathname={pathname}
         >
-          <Image
-            src={logoSrc}
-            alt="NEXT 로고"
-            width={120}
-            height={30}
-            priority
-            onClick={() => router.push("home")}
-            style={{ cursor: "pointer" }}
-          />
+          <Link
+            href={URLS.HOME}
+            aria-label="NEXT 홈"
+            style={{ display: "flex" }}
+          >
+            <Image
+              src={logoSrc}
+              alt="NEXT 로고"
+              width={120}
+              height={30}
+              priority
+            />
+          </Link>
           <S.NavLinkWrapper>
             {Links.map(({ name, path, icon }) =>
               icon ? (
@@ -359,7 +371,7 @@ const NavBar = () => {
                   type="button"
                   aria-label="학회원 로그인"
                   title="학회원"
-                  isWhite={pathname === URLS.HOME || pathname === URLS.JOIN_US}
+                  isWhite={isHomePath(pathname) || pathname === URLS.JOIN_US}
                   selected={pathname === path}
                   onClick={() => router.push(path)}
                 >
@@ -377,21 +389,25 @@ const NavBar = () => {
                   </svg>
                 </S.NavIcon>
               ) : (
-                <S.StyledNav
-                  isWhite={pathname === URLS.HOME || pathname === URLS.JOIN_US}
-                  onClick={() => {
-                    router.push(path);
-                  }}
-                  selected={pathname === path ? true : false}
-                  key={name}
-                >
-                  {name}
-                </S.StyledNav>
+                <Link href={path} key={name} passHref legacyBehavior>
+                  <S.StyledNav
+                    as="a"
+                    isWhite={isHomePath(pathname) || pathname === URLS.JOIN_US}
+                    selected={
+                      path === URLS.HOME
+                        ? isHomePath(pathname)
+                        : pathname === path
+                    }
+                    key={name}
+                  >
+                    {name}
+                  </S.StyledNav>
+                </Link>
               ),
             )}
           </S.NavLinkWrapper>
         </S.NavBarContainer>
-      )}
+      }
     </>
   );
 };
