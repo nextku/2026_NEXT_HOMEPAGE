@@ -14,7 +14,7 @@ export default function History() {
   return (
     <A.SectionTimeline className="mount">
       <A.Intro>
-        <h2>2014년부터 지금까지</h2>
+        <h2>2013년부터 지금까지</h2>
         <p>
           멋쟁이사자처럼 고려대 지부에서 시작해 소프트웨어 창업학회가 됐습니다.
         </p>
