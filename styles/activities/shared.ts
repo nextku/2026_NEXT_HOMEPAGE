@@ -649,6 +649,22 @@ export const LogoGrid = styled.div`
   }
 `;
 
+/** 로고와 그 아래 이름. 이름은 로고보다 눈에 띄지 않게 작고 연하게 둔다. */
+export const LogoFigure = styled.figure`
+  margin: 0;
+
+  & figcaption {
+    margin-top: 1.2rem;
+    font-size: 1.35rem;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    line-height: 1.4;
+    text-align: center;
+    color: #8d877f;
+    word-break: keep-all;
+  }
+`;
+
 export const LogoCell = styled.div`
   /*
    * 배경을 깔면 흰 바탕이 박힌 로고 파일이 '박스 안의 박스' 가 된다.

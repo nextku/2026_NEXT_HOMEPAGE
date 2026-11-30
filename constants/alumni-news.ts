@@ -45,6 +45,16 @@ export const ALUMNI_NEWS_INFORMATION: ALUMNI_NEWS_INFORMATION_TYPE[] = [
         name: '조동근',
     },
     {
+        // 인터뷰는 없다. 카드를 누르면 회사 홈페이지로 간다.
+        // 사진은 10기 명단의 프로필 사진에 회사 로고를 붙여 만든 것이다. 본인에게 받은 사진이 생기면 파일만 바꾼다.
+        gen: GENERATIONS.TEN,
+        thumbnailImgSrc: '/images/alumni/cardnews/김하경.jpg',
+        comment: '초기 스타트업 투자사 지디벤처스(ZDVC) 대표',
+        url: 'https://zd.vc',
+        name: '김하경',
+        link: 'company',
+    },
+    {
         gen: GENERATIONS.SIX,
         thumbnailImgSrc: '/images/alumni/cardnews/유현재.png',
         comment: '미래를 함께 설계하는 최고의 인재풀',

@@ -60,9 +60,9 @@ export const ABOUT: Section = {
       key: "4",
       slug: "partners",
       label: "Partners",
-      title: "파트너",
+      title: "파트너와 제휴·후원 문의",
       description:
-        "NEXT와 함께하는 벤처캐피털, 스타트업, 기관 파트너. 제휴와 후원 문의도 받습니다.",
+        "고려대 창업학회 NEXT와 함께하는 벤처캐피털, 스타트업, 기관 파트너. 기업과제, 연사 강연, 해커톤, 데모데이 심사로 함께할 수 있습니다. 제휴·후원 문의는 nextku.contact@gmail.com.",
     },
     {
       // 탭이 쿼리였던 때에는 없던 탭이라 넘겨줄 옛 주소가 없다.
@@ -131,6 +131,41 @@ export const ACTIVITIES: Section = {
   ],
 };
 
+/**
+ * PEOPLE — 알럼나이 인터뷰와 기수별 학회원.
+ *
+ * 기수 탭의 slug 는 기수 숫자다(/people/14). 새 기수 명단을 constants/people.ts 에
+ * 넣으면 여기에도 숫자를 하나 더한다. 명단 파일에서 기수를 뽑아 오지 않는 이유는
+ * 이 파일이 헤더에도 실리기 때문이다. 명단을 끌어오면 모든 페이지가 그만큼 무거워진다.
+ *
+ * 탭이 쿼리였던 적이 없어 넘겨줄 옛 주소는 없다. key 는 순번만 맞춘다.
+ */
+const PEOPLE_GENERATIONS = [10, 11, 12, 13, 14];
+
+export const PEOPLE: Section = {
+  base: "/people",
+  name: "PEOPLE",
+  tabs: [
+    {
+      key: "1",
+      slug: "",
+      label: "Alumni",
+      title: "알럼나이 인터뷰",
+      description:
+        "고려대 창업학회 NEXT 알럼나이 인터뷰. 2기부터 13기까지, 창업했거나 현업에서 일하는 알럼나이가 말하는 NEXT.",
+    },
+    ...PEOPLE_GENERATIONS.map((gen, i) => ({
+      key: String(i + 2),
+      slug: String(gen),
+      label: `${gen}기`,
+      title: `${gen}기 학회원`,
+      // 한 기수의 부원이 다음 기수의 운영진이 된다(components/people/Member).
+      description: `고려대 소프트웨어 창업학회 NEXT ${gen}기 학회원과 ${gen + 1}기 운영진의 이름, 전공, 학번.`,
+    })),
+  ],
+};
+
+/** 헤더의 좁은 화면 메뉴에서 하위 항목을 펼치는 섹션. */
 export const SECTIONS = [ABOUT, ACTIVITIES];
 
 export const tabHref = (section: Section, slug: string) =>
