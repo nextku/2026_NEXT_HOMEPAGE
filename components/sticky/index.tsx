@@ -1,6 +1,7 @@
 import React, { useEffect } from "react";
 import AOS from "aos";
 import Image from "next/image";
+import Link from "next/link";
 import "aos/dist/aos.css";
 import * as S from "styles/components/sticky/style";
 import { useMediaQuery } from "react-responsive";
@@ -10,11 +11,9 @@ import { Fade } from "react-awesome-reveal";
 import Slick from "components/slick/index";
 // 밝은 면으로 바뀌어 흰 로고는 배경에 묻힌다. 검정 버전을 쓴다.
 import Logo from "public/assets/new_logo(bl).svg";
-import { useRouter } from "next/router";
 export default function Sticky() {
     const isDesktop = useMediaQuery({ minDeviceWidth: 820 });
     const isMobile = useMediaQuery({ maxWidth: 820 });
-    const router = useRouter();
 
     useEffect(() => {
         AOS.init();
@@ -58,13 +57,12 @@ export default function Sticky() {
                         marginTop: "6rem",
                     }}
                 >
-                    <S.MoreBtn
-                        isMobile={isMobile}
-                        onClick={() => router.push("people")}
-                        // data-aos="fade"
-                    >
-                        + More Info
-                    </S.MoreBtn>
+                    {/* 누르는 동작만 있던 것을 실제 링크로. 검색엔진은 링크만 따라간다. */}
+                    <Link href="/people" passHref legacyBehavior>
+                        <S.MoreBtn as="a" isMobile={isMobile}>
+                            + More Info
+                        </S.MoreBtn>
+                    </Link>
                 </div>
             </S.StickyContent>
             <S.Sticky isMobile={isMobile}>
