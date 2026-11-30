@@ -13,8 +13,31 @@
  */
 export type Faq = { q: string; a: string };
 
-export const FAQ_GROUPS: { title: string; items: Faq[] }[] = [
+/** id 는 옆 목차와 주소(#faq-id)에 쓴다. 바꾸면 밖에서 걸어 둔 링크가 끊긴다. */
+export type FaqGroup = { id: string; title: string; items: Faq[] };
+
+export const FAQ_GROUPS: FaqGroup[] = [
   {
+    /*
+     * 학회가 무엇인지 묻는 질문. 지원자보다 검색과 AI 검색을 위한 묶음이다 —
+     * "고려대 NEXT 가 뭐야", "NEXT 출신 스타트업" 같은 물음에 그대로 답이 된다.
+     * 연도와 회사 이름은 연혁(constants/about.ts)에 있는 것만 적는다.
+     */
+    id: "about",
+    title: "학회 소개",
+    items: [
+      {
+        q: "NEXT는 어떤 학회인가요?",
+        a: "고려대학교 소프트웨어 창업학회입니다. 2013년 멋쟁이사자처럼 고려대에서 시작해 2018년 NEXT로 출범했습니다. 한 기수가 6개월 동안 개발과 창업을 함께 배우고, 팀으로 서비스를 만들어 데모데이에서 발표합니다. 2026년 2학기 현재 15기가 활동하고 있습니다.",
+      },
+      {
+        q: "NEXT 출신이 만든 회사에는 어떤 곳이 있나요?",
+        a: "Sume, 스페이스점프, 테르밋, 론프라, 아일로, 천명, 메셔, 어보브테크 등이 있습니다. 천명과 바카티오는 시리즈A 투자를 받았고 스페이스점프, 론프라, 아일로는 중소벤처기업부 TIPS에 선정됐습니다. 목록은 [Achievement](/about/achievement), 연도별 내용은 [연혁](/about/history)에 있습니다.",
+      },
+    ],
+  },
+  {
+    id: "eligibility",
     title: "지원 자격",
     items: [
       {
@@ -36,6 +59,7 @@ export const FAQ_GROUPS: { title: string; items: Faq[] }[] = [
     ],
   },
   {
+    id: "activity",
     title: "활동",
     items: [
       {
@@ -61,6 +85,7 @@ export const FAQ_GROUPS: { title: string; items: Faq[] }[] = [
     ],
   },
   {
+    id: "selection",
     title: "선발",
     items: [
       {
@@ -82,6 +107,7 @@ export const FAQ_GROUPS: { title: string; items: Faq[] }[] = [
     ],
   },
   {
+    id: "cost",
     title: "비용",
     items: [
       {
@@ -95,6 +121,7 @@ export const FAQ_GROUPS: { title: string; items: Faq[] }[] = [
     ],
   },
   {
+    id: "partnership",
     title: "제휴와 후원",
     items: [
       {
