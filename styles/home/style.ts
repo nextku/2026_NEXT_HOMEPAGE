@@ -729,6 +729,31 @@ export const Section1 = styled.div`
     }
   }
 `;
+/**
+ * 소개 문장 아래의 한 줄. 시작 연도와 지금 기수.
+ * 위 문장이 주인공이라 이 줄은 작고 연하게 둔다.
+ */
+export const Origin = styled.p`
+  /*
+   * Section1 이 안쪽의 모든 p 에 크기와 여백을 주고 있다(div:last-child p).
+   * 그 규칙보다 앞서야 하므로 선택자를 세 번 겹친다.
+   */
+  &&& {
+    margin-top: 3.2rem;
+    font-size: 1.7rem;
+    line-height: 1.7;
+    letter-spacing: -0.02em;
+    color: rgba(255, 255, 255, 0.62);
+    word-break: keep-all;
+  }
+
+  @media (max-width: 820px) {
+    &&& {
+      font-size: 1.6rem;
+    }
+  }
+`;
+
 export const Section2 = styled.div`
   /*
    * #1b1b1b 은 검정(#000)과 차이가 작아 '띠를 깔다 만' 것처럼 보였다.

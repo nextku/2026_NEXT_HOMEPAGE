@@ -299,7 +299,7 @@ export default function Main() {
               data-aos="fade"
             >
               고려대학교 소프트웨어 창업학회
-              <S.NextInlineLogo src={Logo.src} alt="" />는
+              <S.NextInlineLogo src={Logo.src} alt="NEXT" />는
             </p>
             <p style={{ marginTop: "10rem" }} data-aos="fade">
               다양한 전공과 경험을 가진 사람들이 모여
@@ -308,6 +308,15 @@ export default function Main() {
               <br />
               세상의 여러 문제를 해결해 나가는 학회입니다
             </p>
+            {/*
+              언제 시작했고 지금 몇 기인지를 글자로 적는다. 검색 결과와 AI 답변은
+              이런 문장을 그대로 가져다 쓴다. 연도는 ABOUT 의 연혁·인사말과 같다.
+            */}
+            <S.Origin data-aos="fade">
+              2013년 멋쟁이사자처럼 고려대에서 시작해 2018년 NEXT로
+              출범했습니다. {SEASON.term} 현재 {SEASON.generation}기가 활동하고
+              있습니다.
+            </S.Origin>
           </div>
         </S.Section1>
         <Sticky></Sticky>
@@ -349,20 +358,22 @@ export default function Main() {
               marginTop: "6rem",
             }}
           >
-            <S.MoreBtn onClick={() => router.push("/activities")}>
-              <span>Activities 자세히 보기</span>
-              <svg
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2.2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                aria-hidden="true"
-              >
-                <path d="M5 12h13M12.5 6l6 6-6 6" />
-              </svg>
-            </S.MoreBtn>
+            <Link href="/activities" passHref legacyBehavior>
+              <S.MoreBtn as="a">
+                <span>Activities 자세히 보기</span>
+                <svg
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2.2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M5 12h13M12.5 6l6 6-6 6" />
+                </svg>
+              </S.MoreBtn>
+            </Link>
           </div>
         </S.Section2>
         <SeasonStrip />
@@ -392,10 +403,10 @@ export default function Main() {
             </p>
           </S.TextWrapper>
           <S.PartnerContainer>
-            {Partners.map(({ name, src }) => (
+            {Partners.map(({ name, label, src }) => (
               <div key={name} data-aos="fade">
                 <Image
-                  alt={name}
+                  alt={label}
                   src={src}
                   width={200}
                   height={100}
@@ -404,6 +415,32 @@ export default function Main() {
               </div>
             ))}
           </S.PartnerContainer>
+          <div
+            style={{
+              width: "100%",
+              maxWidth: "116rem",
+              display: "flex",
+              justifyContent: "flex-end",
+              marginTop: "3.2rem",
+            }}
+          >
+            <Link href="/about/partners#contact" passHref legacyBehavior>
+              <S.MoreBtn as="a">
+                <span>제휴·후원 문의</span>
+                <svg
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2.2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M5 12h13M12.5 6l6 6-6 6" />
+                </svg>
+              </S.MoreBtn>
+            </Link>
+          </div>
         </S.Section2>
       </S.Container>
       <S.Footer>
