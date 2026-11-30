@@ -24,7 +24,10 @@ export default function Greeting() {
     <A.SectionNarrow className="mount">
       <A.Intro>
         <h2>안녕하세요, NEXT입니다</h2>
-        <p>고려대학교 유일의 소프트웨어 창업학회.</p>
+        <p>
+          고려대학교 유일의 소프트웨어 창업학회. 2013년 멋쟁이사자처럼
+          고려대에서 시작해 2018년 NEXT로 출범했습니다.
+        </p>
       </A.Intro>
 
       <A.LeadPhoto>

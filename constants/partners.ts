@@ -25,29 +25,37 @@ import thermit from "public/images/partners/thermit.svg";
 import spacejump from "public/images/partners/spacejump.png";
 import sume from "public/images/partners/sume.png";
 
+/*
+ * name 은 파일을 가리키는 이름이고 label 은 화면과 검색엔진에 읽히는 이름이다.
+ * 로고는 그림이라 글자로 읽히지 않는다. label 이 그 그림의 대체 글이 된다.
+ */
 export const Partners = [
-  { name: "bass", src: bass },
+  { name: "bass", label: "베이스벤처스", src: bass },
   // { name: 'codeit', src: codeit },
-  { name: "futureplay", src: futureplay },
-  { name: "mashup", src: mashup },
-  { name: "dcamp", src: dcamp },
+  { name: "futureplay", label: "퓨처플레이", src: futureplay },
+  { name: "mashup", label: "매쉬업벤처스", src: mashup },
+  { name: "dcamp", label: "디캠프", src: dcamp },
   // { name: 'aihub', src: aihub },
-  { name: "abovetech", src: abovetech },
-  { name: "mesher", src: mesher },
-  { name: "nonce", src: nonce },
-  { name: "desker", src: desker },
+  { name: "abovetech", label: "어보브테크", src: abovetech },
+  { name: "mesher", label: "메셔", src: mesher },
+  { name: "nonce", label: "논스(nonce)", src: nonce },
+  { name: "desker", label: "데스커", src: desker },
   // { name: 'dunamu', src: dunamu },
   // { name: 'fastventures', src: fastventures },
   // { name: "zd", src: zd },
   // { name: "eo", src: eo },
-  { name: "strongventures", src: strongventures },
-  { name: "zuzu", src: zuzu },
-  { name: "lattice", src: lattice },
-  { name: "thermit", src: thermit },
-  { name: "spacejump", src: spacejump },
-  { name: "sume", src: sume },
-  { name: "startupStation", src: startupStation },
-  { name: "crimson", src: crimson },
-  { name: "koreaIndustry", src: koreaindustry },
-  { name: "campusTown", src: campustown },
+  { name: "strongventures", label: "스트롱벤처스", src: strongventures },
+  { name: "zuzu", label: "ZUZU", src: zuzu },
+  { name: "lattice", label: "래티스", src: lattice },
+  { name: "thermit", label: "테르밋", src: thermit },
+  { name: "spacejump", label: "스페이스점프", src: spacejump },
+  { name: "sume", label: "Sume", src: sume },
+  {
+    name: "startupStation",
+    label: "고려대 경영대학 스타트업 스테이션",
+    src: startupStation,
+  },
+  { name: "crimson", label: "고려대학교 크림슨창업지원단", src: crimson },
+  { name: "koreaIndustry", label: "고려대학교 산학협력단", src: koreaindustry },
+  { name: "campusTown", label: "고려대 안암동 캠퍼스타운", src: campustown },
 ];

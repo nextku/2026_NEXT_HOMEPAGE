@@ -8,4 +8,9 @@ export interface ALUMNI_NEWS_INFORMATION_TYPE {
     comment: string;
     url: string;
     name: string;
+    /**
+     * 인터뷰가 없는 알럼나이에게만 적는다. 이때 url 은 인스타그램 게시물이 아니라
+     * 그 사람의 회사 홈페이지이고, comment 는 한 말이 아니라 하는 일이다.
+     */
+    link?: 'company';
 }
