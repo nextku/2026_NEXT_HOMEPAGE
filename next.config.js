@@ -66,6 +66,11 @@ const nextConfig = {
              * 그래서 당분간 /home 도 같은 화면을 그대로 보여주고, 대표 주소만
              * / 로 선언한다(constants/seo.ts 의 canonicalOf). 저장된 리다이렉트가
              * 다 지워질 만큼 시간이 지난 뒤에 /home → / 을 추가한다.
+             *
+             * "/ → /home" 을 마지막으로 내보낸 것은 2026-12-01 01:45(한국 시간)쯤
+             * 까지다. 저장 기간이 하루이므로 2026-12-02 02:00 이후에 배포되는
+             * 변경부터 /home → / 을 넣어도 된다. 그때 next-sitemap.config.js 의
+             * exclude 에 있는 "/home" 은 그대로 둔다.
              */
             ...gone.map(([source, destination]) => ({
                 source,
