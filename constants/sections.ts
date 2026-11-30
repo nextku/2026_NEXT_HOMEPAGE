@@ -60,9 +60,9 @@ export const ABOUT: Section = {
       key: "4",
       slug: "partners",
       label: "Partners",
-      title: "파트너",
+      title: "파트너와 제휴·후원 문의",
       description:
-        "NEXT와 함께하는 벤처캐피털, 스타트업, 기관 파트너. 제휴와 후원 문의도 받습니다.",
+        "고려대 창업학회 NEXT와 함께하는 벤처캐피털, 스타트업, 기관 파트너. 기업과제, 연사 강연, 해커톤, 데모데이 심사로 함께할 수 있습니다. 제휴·후원 문의는 nextku.contact@gmail.com.",
     },
     {
       // 탭이 쿼리였던 때에는 없던 탭이라 넘겨줄 옛 주소가 없다.

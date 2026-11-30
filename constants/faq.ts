@@ -99,7 +99,7 @@ export const FAQ_GROUPS: { title: string; items: Faq[] }[] = [
     items: [
       {
         q: "제휴나 후원 문의는 어디로 하나요?",
-        a: "nextku.contact@gmail.com 으로 보내 주세요. 함께하고 있는 곳은 [파트너](/about/partners)에서 볼 수 있습니다.",
+        a: "nextku.contact@gmail.com 으로 보내 주세요. 함께하고 있는 곳과 함께 하는 일은 [파트너](/about/partners)에, 문의 방법은 [제휴·후원 문의](/about/partners#contact)에 있습니다.",
       },
     ],
   },
