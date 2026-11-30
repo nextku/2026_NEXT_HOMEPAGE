@@ -27,8 +27,12 @@ const Demoday = dynamic(() => import("components/activities/demoday"), {
 const WhyNext = dynamic(() => import("components/activities/whynext"), {
   ssr: false,
 });
+const Archive = dynamic(() => import("components/activities/archive"), {
+  ssr: false,
+});
 
-const { CURRICULUM, SESSION, PROJECT, DEMODAY, WHY_NEXT } = ACTIVITY_ITEMS;
+const { CURRICULUM, SESSION, PROJECT, DEMODAY, WHY_NEXT, ARCHIVE } =
+  ACTIVITY_ITEMS;
 
 /* 어느 탭이 실제로 읽히는지 운영진 화면에서 보기 위한 키-이름 대응. */
 const TAB_LABELS: Record<string, string> = {
@@ -37,6 +41,7 @@ const TAB_LABELS: Record<string, string> = {
   "2": SESSION,
   "3": PROJECT,
   "4": DEMODAY,
+  "6": ARCHIVE,
 };
 
 export default function Activities() {
@@ -114,6 +119,12 @@ export default function Activities() {
                 label: DEMODAY,
                 key: "4",
                 children: <Demoday />,
+              },
+              {
+                /* 이번 기수가 실제로 한 일. 내용은 constants/season.ts 에 있다. */
+                label: ARCHIVE,
+                key: "6",
+                children: <Archive />,
               },
             ]}
           />
