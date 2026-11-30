@@ -2,13 +2,16 @@ import Head from "next/head";
 import React, { useState, useEffect } from "react";
 import Image from "next/image";
 import dynamic from "next/dynamic";
+import Link from "next/link";
 import { useRouter } from "next/router";
 
 // Style & Component & Constants
 import * as S from "styles/home/style";
 import { Partners } from "constants/partners";
 import { RECRUIT, isRecruiting } from "constants/recruit";
+import { SEASON } from "constants/season";
 import Sticky from "components/sticky";
+import SeasonStrip from "components/home/SeasonStrip";
 import { useScrollLock } from "lib/useScrollLock";
 
 // 히어로 워드마크는 canvas 기반이라 서버에서 그릴 수 없다.
@@ -222,6 +225,28 @@ export default function Main() {
               <h2>고려대학교</h2>
             </S.MainTextLionWrapper>
           </S.MainWrapper>
+          {/* 이번 기수 활동 기록(ACTIVITIES 의 Archive 탭)으로 바로 간다. */}
+          <S.HeroFoot>
+            <Link href="/activities?key=6" passHref legacyBehavior>
+              <S.HeroLink>
+                <small>{SEASON.term}</small>
+                <strong>
+                  {SEASON.generation}기 활동 보기
+                  <svg
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2.4"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path d="M5 12h13M12.5 6l6 6-6 6" />
+                  </svg>
+                </strong>
+              </S.HeroLink>
+            </Link>
+          </S.HeroFoot>
           {/* 배경 이미지 최적화 */}
           {/*
               모바일에서 contain 이면 사진이 화면을 못 채워 위아래에 검정 띠가 남고
@@ -325,6 +350,7 @@ export default function Main() {
             </S.MoreBtn>
           </div>
         </S.Section2>
+        <SeasonStrip />
         <S.Section2 style={{ background: "black" }}>
           <S.TextWrapper data-aos="fade">
             <span>
