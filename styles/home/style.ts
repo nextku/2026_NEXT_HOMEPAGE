@@ -622,7 +622,11 @@ export const HeroFoot = styled.div`
   );
   pointer-events: none;
   opacity: 0;
-  animation: ${fadeIn} 1.6s 1.4s forwards;
+  /*
+   * 전에는 1.4초를 기다렸다가 1.6초에 걸쳐 나타나서, 다 보이기까지 3초가 걸렸다.
+   * 그 사이에 화면을 내려 버리면 이 링크를 못 본다. 바로 나타나게 한다.
+   */
+  animation: ${fadeIn} 0.6s 0.15s forwards;
 
   @media (prefers-reduced-motion: reduce) {
     opacity: 1;
