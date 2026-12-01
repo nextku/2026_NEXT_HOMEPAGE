@@ -70,7 +70,12 @@ const GlobalStyleWrapper = createGlobalStyle`
    * 전역 outline: none 은 키보드 사용자를 사이트에서 쫓아낸다.
    * 마우스 클릭 때는 안 보이고 키보드 이동 때만 보이는 :focus-visible 로 되살린다.
    */
-  :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+  /*
+   * 학회원 공간(.dd) 안은 뺀다. 거기는 자기 초점 규칙이 있고(styles/demoday/base.ts),
+   * 여기의 border-radius 가 알약 모양 단추와 둥근 입력칸을 초점 받는 동안 네모로 바꿨다.
+   * :where 로 감싸 특이도는 그대로 둔다.
+   */
+  :where(a, button, input, select, textarea, summary, [tabindex]):where(:not(.dd *)):focus-visible {
     outline: 2px solid #F7941E;
     outline-offset: 2px;
     border-radius: 2px;
@@ -136,8 +141,13 @@ const GlobalStyleWrapper = createGlobalStyle`
       }
   }
 
-  a:hover,
-  a:active {
+  /*
+   * 학회원 작업 공간(.dd) 안의 링크는 뺀다. 그 안에서는 줄 전체가 링크인 목록이
+   * 많아서, 올리기만 해도 줄이 통째로 주황이 되었다. 이 규칙은 태그에 직접 걸려
+   * 있어 안쪽 컴포넌트의 색을 이기므로, 안에서 덮지 않고 여기서 범위를 줄인다.
+   */
+  a:not(.dd a):hover,
+  a:not(.dd a):active {
     color: ${THEME.ORANGE};
   }
 

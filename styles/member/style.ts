@@ -432,6 +432,13 @@ export const Submit = styled.button`
   }
 `;
 
+export const OrLine = styled.p`
+  margin: 1.8rem 0;
+  text-align: center;
+  font-size: 1.3rem;
+  color: #8a8478;
+`;
+
 export const FileInput = styled.input`
   font-size: 1.4rem;
   letter-spacing: -0.02em;

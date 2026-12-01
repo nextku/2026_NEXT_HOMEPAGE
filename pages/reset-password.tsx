@@ -2,10 +2,12 @@ import Head from "next/head";
 import { useRouter } from "next/router";
 import React, { useEffect, useState } from "react";
 
-import PasswordFields from "components/member/PasswordFields";
+import AuthShell from "components/members/AuthShell";
+import PasswordFields from "components/members/PasswordFields";
 import { createClient } from "lib/supabase/client";
 import { updatePassword, useAuth } from "lib/supabase/useAuth";
-import * as S from "styles/member/style";
+import * as A from "styles/members/auth";
+import * as U from "styles/members/ui";
 
 /**
  * 새 비밀번호 정하기.
@@ -46,7 +48,9 @@ export default function ResetPassword() {
         // 검증이 끝난 뒤에 지운다. 먼저 지우면 읽을 것이 없어진다.
         window.history.replaceState(null, "", url.pathname);
         setExchanging(false);
-      });
+      })
+      // 연결이 끊겨 던져졌을 때도 화면을 풀어 준다. 세션이 없으면 아래에서 "링크가 만료됐다" 로 안내한다.
+      .catch(() => setExchanging(false));
   }, []);
 
   const submit = async (e: React.FormEvent) => {
@@ -67,74 +71,40 @@ export default function ResetPassword() {
     setBusy(false);
   };
 
-  const body = () => {
-    if (loading || exchanging) return null;
+  /*
+     네 가지 상태가 있고 저마다 제목과 할 일이 하나씩이다.
+       reading - 주소의 토큰을 확인하는 중. 자리 표시만 둔다(예전에는 빈 화면이었다).
+       closed  - 이 브라우저에서는 열 수 없는 링크. 코드로 바꾸는 길을 알려준다.
+       form    - 새 비밀번호를 적는다.
+       done    - 끝났다. 게시판으로 간다.
+  */
+  const state = loading || exchanging ? "reading" : !session ? "closed" : done ? "done" : "form";
 
-    if (!session) {
-      return (
-        <>
-          <S.Intro>
-            <h1>이 링크로는 열 수 없습니다</h1>
-            <p>
-              재설정 링크는 요청한 그 브라우저에서만 열립니다. 컴퓨터에서
-              요청하고 휴대폰 메일 앱에서 열면 이 화면이 나옵니다.
-            </p>
-            <p>
-              메일에 함께 적힌 <b>여섯 자리 코드</b>를 쓰면 어느 기기에서든 바꿀
-              수 있습니다.
-            </p>
-          </S.Intro>
-          <S.Actions>
-            <S.Approve type="button" onClick={() => router.replace("/login")}>
-              코드로 비밀번호 바꾸기
-            </S.Approve>
-          </S.Actions>
-        </>
-      );
-    }
-
-    if (done) {
-      return (
-        <>
-          <S.Intro>
-            <h1>비밀번호를 바꿨습니다</h1>
-            <p>새 비밀번호로 계속 이용하시면 됩니다.</p>
-          </S.Intro>
-          <S.Actions>
-            <S.Approve type="button" onClick={() => router.replace("/members")}>
-              학회원 라운지로
-            </S.Approve>
-          </S.Actions>
-        </>
-      );
-    }
-
-    return (
+  const intro =
+    state === "reading" ? (
       <>
-        <S.Intro>
-          <h1>새 비밀번호</h1>
-          <p>앞으로 이 비밀번호로 로그인합니다.</p>
-        </S.Intro>
-
-        <S.AuthCard as="form" onSubmit={submit}>
-          <PasswordFields
-            email={session?.user?.email ?? undefined}
-            password={password}
-            onPassword={setPassword}
-            again={again}
-            onAgain={setAgain}
-            onValidChange={setPwValid}
-          />
-
-          {error && <S.Notice $bad>{error}</S.Notice>}
-
-          <S.Submit type="submit" disabled={busy || !pwValid}>
-            {busy ? "저장 중" : "비밀번호 바꾸기"}
-          </S.Submit>
-        </S.AuthCard>
+        <U.Line $w="72%" $h={44} />
+        <U.Line $w="88%" $h={15} />
+      </>
+    ) : state === "closed" ? (
+      <>
+        <A.Title>이 링크로는 열 수 없습니다</A.Title>
+        <A.Lead>
+          재설정 링크는 요청한 그 브라우저에서만 열립니다. 컴퓨터에서 요청하고
+          휴대폰 메일 앱에서 열면 이 화면이 나옵니다.
+        </A.Lead>
+      </>
+    ) : state === "done" ? (
+      <>
+        <A.Title>비밀번호를 바꿨습니다</A.Title>
+        <A.Lead>새 비밀번호로 계속 이용하시면 됩니다.</A.Lead>
+      </>
+    ) : (
+      <>
+        <A.Title>새 비밀번호</A.Title>
+        <A.Lead>앞으로 이 비밀번호로 로그인합니다.</A.Lead>
       </>
     );
-  };
 
   return (
     <>
@@ -142,9 +112,60 @@ export default function ResetPassword() {
         <title>비밀번호 재설정 | 고려대학교 소프트웨어 창업학회 NEXT</title>
         <meta name="robots" content="noindex" />
       </Head>
-      <S.PageCenter>
-        <S.Narrow>{body()}</S.Narrow>
-      </S.PageCenter>
+      <AuthShell introKey={state} intro={intro}>
+        {state === "reading" && (
+          <div aria-busy="true" style={{ display: "grid", gap: 14 }}>
+            <U.Line $w="100%" $h={48} />
+            <U.Line $w="100%" $h={48} />
+            <U.Line $w="100%" $h={46} style={{ borderRadius: 999 }} />
+          </div>
+        )}
+
+        {state === "closed" && (
+          <>
+            <U.Notice>
+              메일에 함께 적힌 <b>여섯 자리 코드</b>를 쓰면 어느 기기에서든 바꿀 수
+              있습니다.
+            </U.Notice>
+            <A.Actions>
+              <U.Go type="button" onClick={() => router.replace("/login")}>
+                코드로 비밀번호 바꾸기
+              </U.Go>
+            </A.Actions>
+          </>
+        )}
+
+        {state === "done" && (
+          <A.Actions>
+            <U.Go type="button" onClick={() => router.replace("/members")}>
+              게시판으로
+            </U.Go>
+          </A.Actions>
+        )}
+
+        {state === "form" && (
+          <A.Form onSubmit={submit}>
+            <PasswordFields
+              email={session?.user?.email ?? undefined}
+              password={password}
+              onPassword={setPassword}
+              again={again}
+              onAgain={setAgain}
+              onValidChange={setPwValid}
+            />
+
+            {error && (
+              <U.Notice $bad role="alert">
+                {error}
+              </U.Notice>
+            )}
+
+            <U.Go type="submit" $block disabled={busy || !pwValid}>
+              {busy ? "저장 중" : "비밀번호 바꾸기"}
+            </U.Go>
+          </A.Form>
+        )}
+      </AuthShell>
     </>
   );
 }

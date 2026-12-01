@@ -1,28 +1,43 @@
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 
+import GenerationPick from "components/members/GenerationPick";
+import Steps from "components/members/Steps";
+import Suggest from "components/members/Suggest";
 import { DEPARTMENT } from "constants/people";
-import { GENERATIONS } from "constants/member";
 import { createClient } from "lib/supabase/client";
 import { signOut, type Profile } from "lib/supabase/useAuth";
-import * as S from "styles/member/style";
+import { squircle } from "styles/demoday/base";
+import * as U from "styles/members/ui";
+import styled from "styled-components";
 
 /**
  * 승인 전 화면들.
  *
- * 신청서, 대기, 거절. 라운지 본체와 성격이 달라 한 파일에 두면 그 파일이
+ * 신청서, 대기, 거절. 게시판 본체와 성격이 달라 한 파일에 두면 그 파일이
  * "가입 절차 + 게시판" 두 가지를 동시에 설명하게 된다.
+ *
+ * 세 화면 모두 한 가지만 말한다: 지금 어느 걸음인지, 다음에 무슨 일이 일어나는지,
+ * 지금 할 일이 있는지. 맨 위의 걸음 줄(Steps)은 로그인 화면의 가입과 같은 것이다.
  */
 
 const DEPARTMENTS = Object.values(DEPARTMENT);
+
+/** "오후 3:07". 방금 확인한 것인지 아까 확인한 것인지 알 수 있어야 한다. */
+function clock() {
+  return new Date().toLocaleTimeString("ko-KR", { hour: "numeric", minute: "2-digit" });
+}
 
 /* ─── 신청서 ──────────────────────────────────────────────────────────── */
 
 export function Application({
   profile,
   onDone,
+  onCancel,
 }: {
   profile: Profile;
   onDone: () => void;
+  /** 대기 중에 고치러 들어온 경우에만 있다. 그만두고 대기 화면으로 돌아간다. */
+  onCancel?: () => void;
 }) {
   const [name, setName] = useState(profile.name);
   const [generation, setGeneration] = useState(
@@ -32,9 +47,17 @@ export function Application({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
+  // 한 번 냈던 것을 고치는 중인가. 제목과 단추의 말이 달라진다.
+  const again = !!onCancel || profile.status === "rejected";
+
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (busy) return;
+    // 기수는 직접 그린 칸이라 브라우저가 "필수" 를 대신 말해주지 않는다.
+    if (!generation) {
+      setError("기수를 골라 주세요.");
+      return;
+    }
     setBusy(true);
     setError("");
 
@@ -55,117 +78,229 @@ export function Application({
   };
 
   return (
-    <S.Narrow>
-      <S.Intro>
-        <h1>학회원 확인</h1>
-        <p>
-          로그인은 이 주소의 주인이라는 것까지만 확인합니다. 기수와 학과를
-          적어주시면 운영진이 명단과 대조한 뒤 승인합니다.
-        </p>
-      </S.Intro>
+    <U.Narrow>
+      <Head>
+        <Steps at={1} />
+        <U.Title>{again ? "신청 내용 고치기" : "학회원 확인"}</U.Title>
+        <U.Lead>기수와 학과를 적어 주시면 운영진이 명단과 대조한 뒤 승인합니다.</U.Lead>
+      </Head>
 
-      <S.FormCard onSubmit={submit}>
-        <S.Field>
+      <U.Form onSubmit={submit}>
+        <U.Field>
           <span>이름</span>
-          <S.Input
+          <U.Input
             value={name}
             onChange={(e) => setName(e.target.value)}
             placeholder="김넥스트"
+            autoComplete="name"
             maxLength={20}
             required
           />
-          <small>명단에 있는 이름 그대로 적어주세요.</small>
-        </S.Field>
+          <small>명단에 있는 이름 그대로 적어 주세요.</small>
+        </U.Field>
 
-        <S.FieldRow>
-          <S.Field>
-            <span>기수</span>
-            <S.Select
-              value={generation}
-              onChange={(e) => setGeneration(e.target.value)}
-              required
-            >
-              <option value="" disabled>
-                선택
-              </option>
-              {GENERATIONS.map((g) => (
-                <option key={g} value={g}>
-                  {g}기
-                </option>
-              ))}
-            </S.Select>
-          </S.Field>
+        <U.FieldBox>
+          <span id="apply-generation">기수</span>
+          <GenerationPick
+            labelledBy="apply-generation"
+            value={generation}
+            onChange={(v) => {
+              setGeneration(v);
+              if (error) setError("");
+            }}
+          />
+        </U.FieldBox>
 
-          <S.Field>
-            <span>학과</span>
-            <S.Input
-              list="ku-departments"
-              value={department}
-              onChange={(e) => setDepartment(e.target.value)}
-              placeholder="컴퓨터학과"
-              maxLength={30}
-              required
-            />
-            <datalist id="ku-departments">
-              {DEPARTMENTS.map((d) => (
-                <option key={d} value={d} />
-              ))}
-            </datalist>
-          </S.Field>
-        </S.FieldRow>
+        <U.FieldBox>
+          <span>학과</span>
+          <Suggest
+            label="학과"
+            value={department}
+            onChange={setDepartment}
+            options={DEPARTMENTS}
+            placeholder="컴퓨터학과"
+            maxLength={30}
+            required
+          />
+        </U.FieldBox>
 
-        <S.Notice>
-          로그인 계정 {profile.email} 로 승인 결과를 안내합니다.
-        </S.Notice>
+        {error && (
+          <U.Notice $bad role="alert">
+            {error}
+          </U.Notice>
+        )}
 
-        {error && <S.Notice $bad>{error}</S.Notice>}
-
-        <S.Submit type="submit" disabled={busy}>
-          {busy ? "제출 중" : "승인 신청"}
-        </S.Submit>
-      </S.FormCard>
-
-      <S.Foot>
-        <S.SignOut type="button" onClick={() => signOut()}>
-          다른 계정으로 로그인
-        </S.SignOut>
-      </S.Foot>
-    </S.Narrow>
+        <Submit>
+          <U.Go type="submit" disabled={busy} $block>
+            {busy ? "제출 중" : again ? "다시 제출" : "승인 신청"}
+          </U.Go>
+          {/* 어느 계정으로 내는지는 내는 단추 바로 아래에 둔다. 다른 계정이었다면 여기서 바꾼다. */}
+          <Account>
+            <span>{profile.email} 계정으로 신청합니다.</span>
+            {onCancel ? (
+              <U.Quiet type="button" onClick={onCancel}>
+                그만두기
+              </U.Quiet>
+            ) : (
+              <U.Quiet type="button" onClick={() => signOut()}>
+                다른 계정으로 로그인
+              </U.Quiet>
+            )}
+          </Account>
+        </Submit>
+      </U.Form>
+    </U.Narrow>
   );
 }
 
-/* ─── 대기 · 거절 ─────────────────────────────────────────────────────── */
+/* 걸음 줄, 제목, 설명. header 라서 화면이 열릴 때 차례로 올라온다(작업 공간 공통). */
+const Head = styled.header`
+  display: grid;
+  gap: 12px;
+  margin-bottom: 30px;
 
-export function Waiting({ profile }: { profile: Profile }) {
+  > p {
+    margin-top: 0;
+  }
+`;
+
+const Submit = styled.div`
+  display: grid;
+  gap: 10px;
+  margin-top: 6px;
+`;
+
+const Account = styled.div`
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 2px 12px;
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: var(--ink-3);
+
+  > span {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+`;
+
+/* ─── 대기 ────────────────────────────────────────────────────────────── */
+
+export function Waiting({
+  profile,
+  onCheck,
+  onRewrite,
+}: {
+  profile: Profile;
+  /** 승인됐는지 다시 읽는다. 승인됐다면 이 화면이 게시판으로 바뀐다. */
+  onCheck: () => void;
+  onRewrite: () => void;
+}) {
+  const [checking, setChecking] = useState(false);
+  const [checkedAt, setCheckedAt] = useState("");
+  const last = useRef(0);
+
+  const check = () => {
+    last.current = Date.now();
+    setChecking(true);
+    onCheck();
+  };
+
+  /*
+     다시 읽은 프로필이 돌아오면(같은 값이라도 새로 받은 것이다) 확인이 끝난 것이다.
+     승인됐다면 이 화면은 이미 사라졌으므로, 여기까지 왔다는 것은 아직이라는 뜻이다.
+  */
+  useEffect(() => {
+    if (!checking) return;
+    setChecking(false);
+    setCheckedAt(clock());
+    // checking 은 넣지 않는다. 누른 순간이 아니라 프로필이 새로 온 순간에만 돌아야 한다.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [profile]);
+
+  /*
+     다른 일을 하다 이 탭으로 돌아오면 묻지 않아도 한 번 확인한다. 기다리는 사람이
+     할 일은 "다시 들어와 보는 것" 뿐이어야 한다. 너무 잦지 않게 30초에 한 번까지만.
+  */
+  useEffect(() => {
+    const onShow = () => {
+      if (document.visibilityState !== "visible") return;
+      if (Date.now() - last.current < 30_000) return;
+      last.current = Date.now();
+      setChecking(true);
+      onCheck();
+    };
+    document.addEventListener("visibilitychange", onShow);
+    return () => document.removeEventListener("visibilitychange", onShow);
+  }, [onCheck]);
+
   return (
-    <S.Narrow>
-      <S.Intro>
-        <h1>승인을 기다리는 중입니다</h1>
-      </S.Intro>
+    <U.Narrow>
+      <Head>
+        <Steps at={2} />
+      </Head>
 
-      <S.WaitCard>
-        <S.WaitDots>
-          <i />
-          <i />
-          <i />
-        </S.WaitDots>
-        <h2>
-          {profile.generation}기 {profile.name}
-        </h2>
-        <p>
-          {profile.department} · 운영진이 명단과 대조하고 있습니다. 확인되면 이
-          화면이 학회원 라운지로 바뀝니다.
-        </p>
-      </S.WaitCard>
+      <U.InkField>
+        <div>
+          <h2>운영진 승인을 기다리고 있습니다</h2>
+          <p>
+            운영진이 아래 내용을 명단과 대조한 뒤 승인합니다. 사람이 직접 확인하는
+            일이라 바로 끝나지 않을 수 있습니다. 승인되면 이 화면이 게시판으로 바뀝니다.
+          </p>
+        </div>
+        <U.InkFacts>
+          <div>
+            <dt>이름</dt>
+            <dd>
+              {profile.generation}기 {profile.name}
+            </dd>
+          </div>
+          {profile.department && (
+            <div>
+              <dt>학과</dt>
+              <dd>{profile.department}</dd>
+            </div>
+          )}
+          <div>
+            <dt>계정</dt>
+            <dd>{profile.email}</dd>
+          </div>
+        </U.InkFacts>
+      </U.InkField>
 
-      <S.Foot>
-        <S.SignOut type="button" onClick={() => signOut()}>
+      <Below>
+        <U.Actions>
+          <U.Plain type="button" onClick={check} disabled={checking}>
+            {checking ? "확인 중" : "승인됐는지 확인"}
+          </U.Plain>
+          <U.Plain type="button" onClick={onRewrite}>
+            신청 내용 고치기
+          </U.Plain>
+        </U.Actions>
+        {/* 눌렀는데 화면이 그대로면 고장으로 읽힌다. 확인했고 아직이라는 것을 그 자리에서 말한다. */}
+        {checkedAt && !checking && (
+          <U.Said key={checkedAt} role="status">
+            아직 승인 전입니다 · {checkedAt} 확인
+          </U.Said>
+        )}
+        <U.Quiet type="button" onClick={() => signOut()}>
           로그아웃
-        </S.SignOut>
-      </S.Foot>
-    </S.Narrow>
+        </U.Quiet>
+      </Below>
+    </U.Narrow>
   );
 }
+
+const Below = styled.div`
+  display: grid;
+  justify-items: start;
+  gap: 10px;
+  margin-top: 16px;
+`;
+
+/* ─── 거절 ────────────────────────────────────────────────────────────── */
 
 export function Rejected({
   profile,
@@ -175,23 +310,78 @@ export function Rejected({
   onRewrite: () => void;
 }) {
   return (
-    <S.Narrow>
-      <S.Intro>
-        <h1>승인되지 않았습니다</h1>
-        <p>
-          {profile.reject_note ||
-            "명단에서 확인되지 않았습니다. 적어주신 내용을 다시 확인해 주세요."}
-        </p>
-      </S.Intro>
+    <U.Narrow>
+      <Head>
+        <Steps at={1} />
+        <U.Title>승인되지 않았습니다</U.Title>
+        <U.Lead>
+          {profile.reject_note
+            ? "운영진이 아래와 같이 남겼습니다. 내용을 고쳐 다시 내면 다시 확인합니다."
+            : "명단에서 확인되지 않았습니다. 기수와 이름을 고쳐 다시 내면 다시 확인합니다."}
+        </U.Lead>
+      </Head>
 
-      <S.Actions>
-        <S.Approve type="button" onClick={onRewrite}>
-          다시 작성하기
-        </S.Approve>
-        <S.Reject type="button" onClick={() => signOut()}>
+      {profile.reject_note && <Reason>{profile.reject_note}</Reason>}
+
+      {/* 무엇을 냈는지 다시 보여준다. 틀린 곳은 대개 여기서 바로 보인다. */}
+      <Sent>
+        <div>
+          <dt>낸 내용</dt>
+          <dd>
+            {profile.generation ? `${profile.generation}기 ` : ""}
+            {profile.name}
+            {profile.department ? ` · ${profile.department}` : ""}
+          </dd>
+        </div>
+        <div>
+          <dt>계정</dt>
+          <dd>{profile.email}</dd>
+        </div>
+      </Sent>
+
+      <U.Actions style={{ marginTop: 26 }}>
+        <U.Go type="button" onClick={onRewrite}>
+          고쳐서 다시 내기
+        </U.Go>
+        <U.Quiet type="button" onClick={() => signOut()}>
           로그아웃
-        </S.Reject>
-      </S.Actions>
-    </S.Narrow>
+        </U.Quiet>
+      </U.Actions>
+    </U.Narrow>
   );
 }
+
+/* 운영진이 남긴 말. 이 화면에서 가장 먼저 읽어야 하는 글이라 본문보다 크게 둔다. */
+const Reason = styled.blockquote`
+  margin: 0 0 22px;
+  padding: 18px 20px;
+  background: var(--sunken);
+  font-size: 16.5px;
+  font-weight: 600;
+  line-height: 1.6;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+  ${squircle(18)}
+`;
+
+const Sent = styled.dl`
+  border-top: 1px solid var(--line-strong);
+
+  > div {
+    display: grid;
+    grid-template-columns: 64px minmax(0, 1fr);
+    align-items: baseline;
+    gap: 10px;
+    padding: 13px 0;
+    border-bottom: 1px solid var(--line);
+    font-size: 15px;
+  }
+  dt {
+    font-size: 13.5px;
+    color: var(--ink-3);
+  }
+  dd {
+    font-weight: 600;
+    overflow-wrap: anywhere;
+  }
+`;

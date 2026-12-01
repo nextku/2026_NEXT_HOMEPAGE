@@ -1,22 +1,28 @@
+import { ArrowRight } from "@phosphor-icons/react/dist/csr/ArrowRight";
+import { PencilSimple } from "@phosphor-icons/react/dist/csr/PencilSimple";
 import Head from "next/head";
+import Link from "next/link";
 import { useRouter } from "next/router";
 import React, { useEffect, useMemo, useState } from "react";
 
 import { Application, Rejected, Waiting } from "components/member/AuthStates";
 import MyProfile from "components/member/MyProfile";
+import MembersLayout, { announceChange } from "components/members/Shell";
+import Swap from "components/members/Swap";
+import { deadlineText, rememberBoard } from "components/members/postText";
+import { useEnter } from "components/members/useEnter";
 import {
   authorText,
   fetchBoards,
-  fetchPendingCount,
   fetchPosts,
   whenText,
   type Board,
   type PostListItem,
 } from "lib/community";
-import { memberLabel, needsApplication } from "lib/memberLabel";
+import { needsApplication } from "lib/memberLabel";
 import { signOut, useAuth } from "lib/supabase/useAuth";
-import * as C from "styles/community/style";
-import * as S from "styles/member/style";
+import * as B from "styles/members/board";
+import * as U from "styles/members/ui";
 
 /**
  * 학회원 게시판.
@@ -24,49 +30,48 @@ import * as S from "styles/member/style";
  * 승인 전에는 절차를 안내하고, 승인된 뒤에는 게시판이 열린다. 한 주소가 두
  * 얼굴을 갖는 이유는 사용자가 하는 일이 "학회원 공간에 들어간다" 하나이기
  * 때문이다. 주소를 나누면 승인 직후 어디로 가야 하는지 다시 알려줘야 한다.
+ *
+ * 내 정보도 이 주소에 있다(?view=me). 내비게이션의 이름 메뉴와 아래 탭 바가
+ * 어느 화면에서든 그리로 보낼 수 있어야 해서 상태가 아니라 주소에 둔다.
  */
 export default function Members() {
   const router = useRouter();
-  const {
-    session,
-    profile,
-    profileError,
-    loading,
-    isApproved,
-    isAdmin,
-    refresh,
-  } = useAuth();
+  const { session, profile, profileError, loading, isApproved, isAdmin, refresh } = useAuth();
   const [rewriting, setRewriting] = useState(false);
-  const [showProfile, setShowProfile] = useState(false);
+  const showProfile = router.query.view === "me";
 
   useEffect(() => {
     if (!loading && !session) router.replace("/login");
   }, [loading, session, router]);
 
+  // 프로필이 바뀌면 이 화면과 내비게이션이 함께 다시 읽는다.
+  const reload = () => {
+    refresh();
+    announceChange();
+  };
+
   const body = () => {
-    if (loading || !session) return null;
+    if (loading || !session) return <Skeleton />;
 
     if (!profile) {
       return (
-        <S.Narrow>
-          <S.Intro>
-            <h1>다시 로그인해 주세요</h1>
-            <p>
-              로그인 정보가 더 이상 유효하지 않습니다. 계정을 다시 만들었거나
-              오래된 로그인이 남아 있는 경우입니다.
-            </p>
-          </S.Intro>
+        <U.Narrow>
+          <U.Title>다시 로그인해 주세요</U.Title>
+          <U.Lead>
+            로그인 정보가 더 이상 유효하지 않습니다. 계정을 다시 만들었거나 오래된
+            로그인이 남아 있는 경우입니다.
+          </U.Lead>
           {profileError && (
-            <S.Notice $bad style={{ marginBottom: "1.6rem" }}>
+            <U.Notice $bad style={{ marginTop: 20 }}>
               {profileError}
-            </S.Notice>
+            </U.Notice>
           )}
-          <S.Actions>
-            <S.Approve type="button" onClick={() => signOut("/login")}>
+          <U.Actions style={{ marginTop: 28 }}>
+            <U.Go type="button" onClick={() => signOut("/login")}>
               다시 로그인
-            </S.Approve>
-          </S.Actions>
-        </S.Narrow>
+            </U.Go>
+          </U.Actions>
+        </U.Narrow>
       );
     }
 
@@ -74,92 +79,60 @@ export default function Members() {
       return (
         <Application
           profile={profile}
+          // 대기 중에 고치러 들어온 경우에는 그만두고 돌아갈 수 있어야 한다.
+          onCancel={rewriting && !needsApplication(profile) ? () => setRewriting(false) : undefined}
           onDone={() => {
             setRewriting(false);
-            refresh();
+            reload();
           }}
         />
       );
     }
-    if (profile.status === "pending") return <Waiting profile={profile} />;
+    if (profile.status === "pending") {
+      return <Waiting profile={profile} onCheck={reload} onRewrite={() => setRewriting(true)} />;
+    }
     if (profile.status === "rejected") {
-      return (
-        <Rejected profile={profile} onRewrite={() => setRewriting(true)} />
-      );
+      return <Rejected profile={profile} onRewrite={() => setRewriting(true)} />;
     }
 
     if (showProfile) {
-      return (
-        <C.Wrap>
-          <C.Head>
-            <div>
-              <h1>내 정보</h1>
-              <p>{profile.email}</p>
-            </div>
-            <C.Ghost type="button" onClick={() => setShowProfile(false)}>
-              게시판으로
-            </C.Ghost>
-          </C.Head>
-          <MyProfile profile={profile} onSaved={refresh} />
-        </C.Wrap>
-      );
+      // 메일로 가입한 사람만 비밀번호가 있다. 구글로만 들어온 계정에는 바꿀 것이 없다.
+      const providers = (session.user.app_metadata?.providers ?? []) as unknown;
+      const hasPassword =
+        !Array.isArray(providers) || providers.length === 0 || providers.includes("email");
+      return <MyProfile profile={profile} hasPassword={hasPassword} onSaved={reload} />;
     }
 
-    return (
-      <Community
-        name={profile.name}
-        label={memberLabel(profile)}
-        isApproved={isApproved}
-        isAdmin={isAdmin}
-        onProfile={() => setShowProfile(true)}
-      />
-    );
+    return <Community isApproved={isApproved} isAdmin={isAdmin} />;
   };
 
   return (
     <>
       <Head>
-        <title>학회원 게시판 | 고려대학교 소프트웨어 창업학회 NEXT</title>
+        <title>{showProfile ? "내 정보" : "학회원 게시판"} | 고려대학교 소프트웨어 창업학회 NEXT</title>
         <meta name="robots" content="noindex" />
       </Head>
-      <S.Page>{body()}</S.Page>
+      {body()}
     </>
   );
 }
 
+Members.getLayout = (page: React.ReactElement) => <MembersLayout>{page}</MembersLayout>;
+
 /* ─── 게시판 ──────────────────────────────────────────────────────────── */
 
-function Community({
-  name,
-  label,
-  isApproved,
-  isAdmin,
-  onProfile,
-}: {
-  name: string;
-  label: string;
-  isApproved: boolean;
-  isAdmin: boolean;
-  onProfile: () => void;
-}) {
+function Community({ isApproved, isAdmin }: { isApproved: boolean; isAdmin: boolean }) {
   const router = useRouter();
   const boardSlug = (router.query.board as string) || null;
 
   const [boards, setBoards] = useState<Board[]>([]);
   const [posts, setPosts] = useState<PostListItem[] | null>(null);
   const [busy, setBusy] = useState(false);
-  const [pending, setPending] = useState(0);
 
   useEffect(() => {
     if (!isApproved) return;
     fetchBoards().then(setBoards);
   }, [isApproved]);
-
-  // 승인 대기 인원. 운영진 자리에 함께 띄운다.
-  useEffect(() => {
-    if (!isAdmin) return;
-    fetchPendingCount().then(setPending);
-  }, [isAdmin]);
 
   /*
    * 판을 바꿔도 이전 목록을 지우지 않는다.
@@ -193,6 +166,11 @@ function Community({
     };
   }, [isApproved, boardSlug]);
 
+  // 글을 읽고 돌아올 때 고른 판이 풀리지 않게, 보던 주소를 적어 둔다.
+  useEffect(() => {
+    rememberBoard(boardSlug ? `/members?board=${boardSlug}` : "/members");
+  }, [boardSlug]);
+
   const current = useMemo(
     () => boards.find((b) => b.slug === boardSlug) ?? null,
     [boards, boardSlug],
@@ -200,144 +178,118 @@ function Community({
 
   // 공지처럼 운영진만 쓰는 판에서는 글쓰기 버튼을 보여주지 않는다.
   const canWrite = !current || current.write_role === "member" || isAdmin;
+  const writeHref = boardSlug ? `/members/write?board=${boardSlug}` : "/members/write";
 
   const go = (slug: string | null) =>
     router.push(slug ? `/members?board=${slug}` : "/members", undefined, {
       shallow: true,
     });
 
+  const enter = useEnter(posts !== null && posts.length > 0);
+  const picks = [{ slug: null as string | null, name: "전체" }, ...boards];
+
   return (
-    <C.Wrap>
-      <C.Shell>
-        <C.Side>
-          <C.SideNav>
-            <C.SideLink type="button" $on={!boardSlug} onClick={() => go(null)}>
-              전체
-            </C.SideLink>
-            {boards.map((b) => (
-              <C.SideLink
-                key={b.id}
+    <U.Frame>
+      {/*
+         머리에는 지금 보는 판의 이름과 글쓰기만 둔다. 예전에는 "판을 골라 좁혀 볼
+         수 있습니다" 같은 화면 설명이 한 줄 있었는데, 휴대폰에서는 그 줄과 단추가
+         목록을 반 화면 아래로 밀었다. 설명은 판에 적어 둔 것이 있을 때만 보인다.
+      */}
+      <U.Head>
+        <U.Title>{current ? current.name : "게시판"}</U.Title>
+        {/* 글쓰기는 지금 보고 있는 판에 하는 일이라 그 제목 옆에 둔다. 이 화면의 주된 행동은 이것 하나다. */}
+        {canWrite && (
+          <Link href={writeHref} passHref legacyBehavior>
+            <U.Go as="a">
+              <PencilSimple size={18} weight="bold" />
+              글쓰기
+            </U.Go>
+          </Link>
+        )}
+        {current?.description && <U.Lead>{current.description}</U.Lead>}
+      </U.Head>
+
+      {/* 옆 단이 설 수 없는 폭에서 판을 고르는 줄. 넓은 화면에서는 숨는다. */}
+      <U.Chips $rail role="tablist" aria-label="판">
+        {picks.map((b) => (
+          <U.Chip
+            key={b.slug ?? "all"}
+            type="button"
+            role="tab"
+            aria-selected={boardSlug === b.slug}
+            $on={boardSlug === b.slug}
+            onClick={() => go(b.slug)}
+          >
+            {b.name}
+          </U.Chip>
+        ))}
+      </U.Chips>
+
+      <U.Shelf>
+        <U.Split>
+          {/*
+             넓은 화면의 판 목록. 본문보다 조용하다 - 글자뿐이고 지금 판만 눌린 면이다.
+             목록을 훑는 눈은 가운데 단에 머물고, 판을 바꿀 때만 왼쪽으로 간다.
+          */}
+          <U.Rail aria-label="판">
+            {picks.map((b) => (
+              <U.RailItem
+                key={b.slug ?? "all"}
                 type="button"
                 $on={boardSlug === b.slug}
+                aria-current={boardSlug === b.slug ? "true" : undefined}
                 onClick={() => go(b.slug)}
               >
                 {b.name}
-              </C.SideLink>
+              </U.RailItem>
             ))}
-          </C.SideNav>
+          </U.Rail>
 
-          <C.Me>
-            <C.MeName>
-              <strong>{name}</strong>
-              {/*
-                 공용 계정처럼 이름과 직책이 같은 값인 경우가 있다("관리자").
-                 그대로 두면 같은 낱말이 두 줄로 겹쳐 나온다.
-              */}
-              {label && label !== name && <span>{label}</span>}
-            </C.MeName>
-            <C.MeLinks>
-              <C.MeLink type="button" onClick={onProfile}>
-                내 정보
-              </C.MeLink>
-              <C.MeLink type="button" onClick={() => signOut()}>
-                로그아웃
-              </C.MeLink>
-            </C.MeLinks>
-          </C.Me>
-        </C.Side>
-
-        <div>
-          <C.Head>
-            <div>
-              <h1>{current ? current.name : "전체 글"}</h1>
-              <p>
-                {current?.description ??
-                  "학회원이 남긴 글을 모두 모았습니다. 판을 골라 좁혀 보세요."}
-              </p>
-            </div>
-            {/*
-               누르는 것은 여기 모은다. 글쓰기는 지금 보고 있는 판에 하는 일이라
-               그 제목 옆이 맞고, 운영진도 눌러서 가는 곳이라 같은 줄에 둔다.
-               왼쪽 목록은 판을 고르는 자리로만 남긴다.
-            */}
-            <C.Row>
-              {isAdmin && (
-                <C.AdminButton
-                  type="button"
-                  onClick={() => router.push("/admin")}
-                >
-                  운영진
-                  {pending > 0 && <C.Badge>{pending}</C.Badge>}
-                </C.AdminButton>
+          <Swap ready={posts !== null} skeleton={<ListSkeleton />}>
+            <B.Feed $busy={busy} aria-busy={busy} {...enter}>
+              {posts && posts.length === 0 ? (
+                <B.Blank>
+                  <p>{current ? `${current.name}에 아직 글이 없습니다.` : "아직 글이 없습니다."}</p>
+                  {canWrite && (
+                    <Link href={writeHref} passHref legacyBehavior>
+                      <U.Plain as="a">첫 글 쓰기</U.Plain>
+                    </Link>
+                  )}
+                </B.Blank>
+              ) : (
+                (posts ?? []).map((p) => <PostRow key={p.id} post={p} showBoard={!boardSlug} />)
               )}
-              {canWrite && (
-                <C.Primary
-                  type="button"
-                  onClick={() =>
-                    router.push(
-                      boardSlug
-                        ? `/members/write?board=${boardSlug}`
-                        : "/members/write",
-                    )
-                  }
-                >
-                  글쓰기
-                </C.Primary>
-              )}
-            </C.Row>
-          </C.Head>
-
-          <C.Feed $busy={busy}>
-            {posts === null ? null : posts.length === 0 ? (
-              <C.Empty>
-                아직 글이 없습니다.
-                {canWrite && " 첫 글을 남겨보세요."}
-              </C.Empty>
-            ) : (
-              <C.List>
-                {posts.map((p) => (
-                  <PostRow key={p.id} post={p} showBoard={!boardSlug} />
-                ))}
-              </C.List>
-            )}
-          </C.Feed>
-        </div>
-      </C.Shell>
-    </C.Wrap>
+            </B.Feed>
+          </Swap>
+        </U.Split>
+      </U.Shelf>
+    </U.Frame>
   );
 }
 
-function PostRow({
-  post,
-  showBoard,
-}: {
-  post: PostListItem;
-  showBoard: boolean;
-}) {
-  const router = useRouter();
+function PostRow({ post, showBoard }: { post: PostListItem; showBoard: boolean }) {
+  const due = post.deadline ? deadlineText(post.deadline) : null;
+  const over = [showBoard ? post.board_name : null, post.company].filter(Boolean);
 
   return (
-    <C.Item>
-      <C.ItemLink
-        href={`/members/${post.id}`}
-        onClick={(e) => {
-          // 새 탭으로 열고 싶은 사람을 막지 않는다.
-          if (e.metaKey || e.ctrlKey || e.shiftKey) return;
-          e.preventDefault();
-          router.push(`/members/${post.id}`);
-        }}
-      >
-        <C.ItemMain>
-          <C.ItemTop>
-            {post.pinned && <C.Pin>고정</C.Pin>}
-            {showBoard && <C.BoardChip>{post.board_name}</C.BoardChip>}
-            {post.company && <C.BoardChip>{post.company}</C.BoardChip>}
-          </C.ItemTop>
+    <Link href={`/members/${post.id}`} passHref legacyBehavior>
+      <B.Item>
+        <B.ItemText>
+          {(post.pinned || over.length > 0 || due) && (
+            <B.ItemOver>
+              {post.pinned && <b>고정</b>}
+              {over.map((t) => (
+                <span key={t}>{t}</span>
+              ))}
+              {/* 아직 낼 수 있는 마감은 굵게, 지난 것은 옅게. */}
+              {due && (due.over ? <span>{due.text}</span> : <b>{due.text}</b>)}
+            </B.ItemOver>
+          )}
 
-          <C.ItemTitle>{post.title}</C.ItemTitle>
-          {post.excerpt && <C.ItemExcerpt>{post.excerpt}</C.ItemExcerpt>}
+          <h2>{post.title}</h2>
+          {post.excerpt && <p>{post.excerpt}</p>}
 
-          <C.ItemMeta>
+          <B.Meta>
             <b>
               {authorText(
                 post.author_name,
@@ -349,17 +301,62 @@ function PostRow({
             <span>{whenText(post.created_at)}</span>
             {post.comment_count > 0 && <span>댓글 {post.comment_count}</span>}
             {post.like_count > 0 && <span>좋아요 {post.like_count}</span>}
-            {post.view_count > 0 && <span>조회 {post.view_count}</span>}
-            {post.deadline && <span>마감 {post.deadline}</span>}
-          </C.ItemMeta>
-        </C.ItemMain>
+          </B.Meta>
+        </B.ItemText>
 
-        {post.cover_url && (
-          <C.Thumb>
+        {/*
+           줄의 끝에는 사진이 있으면 사진, 없으면 올렸을 때 나타나는 화살표가 온다.
+           둘을 다 두면 사진이 줄의 오른쪽 끝에서 화살표 폭만큼 안으로 들어와,
+           사진이 있는 줄과 없는 줄의 끝선이 어긋난다.
+        */}
+        {post.cover_url ? (
+          <B.Thumb>
             <img src={post.cover_url} alt="" loading="lazy" />
-          </C.Thumb>
+          </B.Thumb>
+        ) : (
+          <B.ItemGo data-go aria-hidden>
+            <ArrowRight size={18} />
+          </B.ItemGo>
         )}
-      </C.ItemLink>
-    </C.Item>
+      </B.Item>
+    </Link>
+  );
+}
+
+/* ─── 읽는 중 ─────────────────────────────────────────────────────────── */
+
+/** 목록과 같은 조판의 자리 표시. 판 이름 줄, 제목 줄, 요약 줄, 이름 줄. */
+function ListSkeleton() {
+  return (
+    <B.Feed>
+      {[0, 1, 2, 3, 4].map((i) => (
+        <div key={i} style={{ padding: "20px 0 21px", borderBottom: "1px solid var(--line)" }}>
+          <U.Line $w="54px" $h={12} />
+          <U.Line $w={`${58 - i * 6}%`} $h={18} style={{ marginTop: 10 }} />
+          <U.Line $w={`${84 - i * 5}%`} $h={13} style={{ marginTop: 11 }} />
+          <U.Line $w="150px" $h={12} style={{ marginTop: 13 }} />
+        </div>
+      ))}
+    </B.Feed>
+  );
+}
+
+function Skeleton() {
+  return (
+    <U.Frame aria-busy="true">
+      <U.Head>
+        <U.Line $w="170px" $h={44} />
+      </U.Head>
+      <U.Shelf>
+        <U.Split>
+          <U.Rail as="div" aria-hidden>
+            {[52, 40, 40, 74, 62].map((w, i) => (
+              <U.Line key={i} $w={`${w}px`} $h={14} style={{ margin: "12px 0" }} />
+            ))}
+          </U.Rail>
+          <ListSkeleton />
+        </U.Split>
+      </U.Shelf>
+    </U.Frame>
   );
 }

@@ -3,7 +3,7 @@ import type { JSONContent } from "@tiptap/react";
 import React from "react";
 
 import { editorExtensions } from "lib/editor";
-import * as S from "styles/community/style";
+import * as S from "styles/members/editor";
 
 /**
  * 읽기 화면의 본문.

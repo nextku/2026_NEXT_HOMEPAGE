@@ -1,7 +1,8 @@
 import React, { useEffect, useState } from "react";
 
+import { CountUp } from "components/demoday/ui/Motion";
 import { createClient } from "lib/supabase/client";
-import * as S from "styles/member/style";
+import * as S from "styles/members/admin";
 
 /**
  * 지금 보고 있는 사람.
@@ -49,8 +50,11 @@ export default function LiveNow() {
 
   return (
     <S.LiveBar>
-      <S.LiveDot $on={live.visitors > 0} aria-hidden="true" />
-      <S.LiveCount>{live.visitors}</S.LiveCount>
+      {/* 켜진 점을 두지 않는다. 숫자가 0 이 아닌 것으로 충분히 말한다. */}
+      {/* 지금 수는 "결과" 인 숫자다. 바뀌면 그 값까지 세어 간다(DESIGN.md 10). */}
+      <S.LiveCount>
+        <CountUp value={live.visitors} durationMs={500} />
+      </S.LiveCount>
       <S.LiveLabel>
         명이 지금 보고 있습니다
         {live.internal > 0 && ` · 학회원 ${live.internal}명은 뺐습니다`}

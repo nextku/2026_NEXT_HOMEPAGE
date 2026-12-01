@@ -1,3 +1,18 @@
+import { CheckSquare } from "@phosphor-icons/react/dist/csr/CheckSquare";
+import { Code } from "@phosphor-icons/react/dist/csr/Code";
+import { CodeBlock } from "@phosphor-icons/react/dist/csr/CodeBlock";
+import { ImageSquare } from "@phosphor-icons/react/dist/csr/ImageSquare";
+import { LinkSimple } from "@phosphor-icons/react/dist/csr/LinkSimple";
+import { ListBullets } from "@phosphor-icons/react/dist/csr/ListBullets";
+import { ListNumbers } from "@phosphor-icons/react/dist/csr/ListNumbers";
+import { Minus } from "@phosphor-icons/react/dist/csr/Minus";
+import { Quotes } from "@phosphor-icons/react/dist/csr/Quotes";
+import { TextB } from "@phosphor-icons/react/dist/csr/TextB";
+import { TextHOne } from "@phosphor-icons/react/dist/csr/TextHOne";
+import { TextHThree } from "@phosphor-icons/react/dist/csr/TextHThree";
+import { TextHTwo } from "@phosphor-icons/react/dist/csr/TextHTwo";
+import { TextItalic } from "@phosphor-icons/react/dist/csr/TextItalic";
+import { TextStrikethrough } from "@phosphor-icons/react/dist/csr/TextStrikethrough";
 import {
   BubbleMenu,
   EditorContent,
@@ -14,26 +29,9 @@ import {
   markdownToHtml,
   uploadImage,
 } from "lib/editor";
-import AskText from "components/ui/AskText";
-import * as S from "styles/community/style";
+import AskText from "components/members/AskText";
+import * as S from "styles/members/editor";
 
-import {
-  IconBold,
-  IconBulletList,
-  IconCode,
-  IconCodeBlock,
-  IconDivider,
-  IconH1,
-  IconH2,
-  IconH3,
-  IconImage,
-  IconItalic,
-  IconLink,
-  IconOrderedList,
-  IconQuote,
-  IconStrike,
-  IconTaskList,
-} from "./icons";
 import {
   SlashCommand,
   filterSlashItems,
@@ -41,6 +39,28 @@ import {
   type SlashItem,
 } from "./SlashCommand";
 import SlashMenu, { type SlashMenuHandle } from "./SlashMenu";
+
+/*
+ * 도구 아이콘. 작업 공간의 다른 화면과 같은 묶음(Phosphor)을 쓴다. 예전에는 직접
+ * 그린 것을 썼는데, 데모데이 편집기와 선 굵기와 모양이 달라 두 편집기가 서로
+ * 다른 물건처럼 보였다.
+ */
+const I = { size: 18 } as const;
+const IconH1 = () => <TextHOne {...I} />;
+const IconH2 = () => <TextHTwo {...I} />;
+const IconH3 = () => <TextHThree {...I} />;
+const IconBold = () => <TextB {...I} weight="bold" />;
+const IconItalic = () => <TextItalic {...I} />;
+const IconStrike = () => <TextStrikethrough {...I} />;
+const IconCode = () => <Code {...I} />;
+const IconLink = () => <LinkSimple {...I} />;
+const IconBulletList = () => <ListBullets {...I} />;
+const IconOrderedList = () => <ListNumbers {...I} />;
+const IconTaskList = () => <CheckSquare {...I} />;
+const IconQuote = () => <Quotes {...I} />;
+const IconCodeBlock = () => <CodeBlock {...I} />;
+const IconDivider = () => <Minus {...I} />;
+const IconImage = () => <ImageSquare {...I} />;
 
 /**
  * 글 편집기.
@@ -195,8 +215,10 @@ export default function PostEditor({
     <S.Tool
       type="button"
       $on={active}
+      // 누를 때 글의 선택이 풀리지 않게 한다. 풀리면 굵게가 엉뚱한 자리에 걸린다.
+      onMouseDown={(e) => e.preventDefault()}
       onClick={run}
-      title={label}
+      // title 은 쓰지 않는다. 운영체제가 그리는 말풍선이 뜬다(DESIGN.md: 직접 그린 것만).
       aria-label={label}
       aria-pressed={active}
     >
@@ -302,7 +324,7 @@ export default function PostEditor({
             type="button"
             onClick={pickFile}
             disabled={uploading}
-            title="사진 넣기"
+            aria-label={uploading ? `사진 ${queue.done}/${queue.total} 올리는 중` : "사진 넣기"}
           >
             <IconImage />
             {uploading
@@ -324,7 +346,14 @@ export default function PostEditor({
       </S.Toolbar>
 
       {/* 글을 끌어 선택했을 때만 뜬다. 손이 이미 그 자리에 있으니 가장 가깝다. */}
-      <BubbleMenu editor={editor} tippyOptions={{ duration: 120 }}>
+      {/*
+        선택한 글 아래에 띄운다. 위에는 도구 막대가 붙어 따라오고 있어서, 첫 줄을
+        선택하면 둘이 겹쳤다.
+      */}
+      <BubbleMenu
+        editor={editor}
+        tippyOptions={{ duration: 120, maxWidth: "none", placement: "bottom", offset: [0, 10] }}
+      >
         <S.Bubble>
           {tool("굵게", on("bold"), () =>
             editor.chain().focus().toggleBold().run(),
@@ -352,18 +381,14 @@ export default function PostEditor({
 
       {error && <S.EditorError>{error}</S.EditorError>}
 
+      {/*
+        글쇠 안내는 한 줄만 남긴다. '#', '-', '>' 는 위 도구 막대가 이미 보여주는
+        것이라 세 번 말할 까닭이 없다. 빈 칸의 안내가 사라진 뒤에도 남아야 하는
+        것은 '/' 와 사진 두 가지다.
+      */}
       <S.EditorHint>
         <span>
           <code>/</code> 를 치면 넣을 수 있는 것이 뜹니다
-        </span>
-        <span>
-          <code>#</code> 제목
-        </span>
-        <span>
-          <code>-</code> 목록
-        </span>
-        <span>
-          <code>&gt;</code> 인용
         </span>
         <span>사진은 끌어다 놓거나 붙여넣어도 올라갑니다</span>
       </S.EditorHint>
@@ -404,6 +429,8 @@ function makeSlashRenderer() {
         interactive: true,
         trigger: "manual",
         placement: "bottom-start",
+        maxWidth: "none",
+        offset: [0, 8],
       });
     },
 
