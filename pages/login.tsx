@@ -2,15 +2,18 @@ import Head from "next/head";
 import { useRouter } from "next/router";
 import React, { useEffect, useRef, useState } from "react";
 
-import PasswordFields from "components/member/PasswordFields";
-import { GENERATIONS } from "constants/member";
+import AuthShell from "components/members/AuthShell";
+import GenerationPick from "components/members/GenerationPick";
+import PasswordFields from "components/members/PasswordFields";
+import Steps from "components/members/Steps";
+import Suggest from "components/members/Suggest";
 import { DEPARTMENT } from "constants/people";
 import { formatLeft, useAttemptLimit, useCooldown } from "lib/cooldown";
-import { MIN_PASSWORD } from "lib/password";
 import { isSupabaseConfigured } from "lib/supabase/client";
 import {
   resendSignupCode,
   sendPasswordReset,
+  signInWithGoogle,
   signInWithPassword,
   submitProfile,
   updatePassword,
@@ -19,7 +22,9 @@ import {
   useAuth,
   verifySignupCode,
 } from "lib/supabase/useAuth";
-import * as S from "styles/member/style";
+import * as A from "styles/members/auth";
+import * as C from "styles/members/controls";
+import * as U from "styles/members/ui";
 
 /**
  * 로그인 · 가입 · 비밀번호 재설정.
@@ -33,6 +38,9 @@ import * as S from "styles/member/style";
  *
  * 로그인은 "이 주소의 주인"까지만 증명한다. 학회원인지는 다음 화면에서 명단과
  * 대조하거나 운영진이 승인한다.
+ *
+ * 생김새는 학회원 공간의 것이다(styles/members). 하는 일은 그대로이고 조판만
+ * 옮겼다. 기수와 학과는 브라우저의 select · datalist 대신 직접 그린 칸을 쓴다.
  */
 
 type Mode = "signin" | "signup" | "verify" | "forgot" | "reset";
@@ -226,19 +234,19 @@ export default function Login() {
 
   const lead =
     mode === "signup"
-      ? "NEXT 학회원이 쓰는 공간입니다. 적어주신 기수와 이름을 운영진이 명단과 대조한 뒤 승인합니다."
+      ? "NEXT 학회원이 쓰는 공간입니다. 적어 주신 기수와 이름을 운영진이 명단과 대조한 뒤 승인합니다."
       : mode === "verify"
-        ? `${email} 로 여섯 자리 코드를 보냈습니다.`
+        ? `${email} 로 여섯 자리 코드를 보냈습니다. 코드를 넣으면 계정이 만들어지고 승인 신청이 함께 들어갑니다.`
         : mode === "forgot"
-          ? "가입한 주소를 적어주시면 재설정 코드를 보내드립니다."
+          ? "가입한 주소를 적어 주시면 재설정 코드를 보내드립니다."
           : mode === "reset"
             ? `${email} 로 여섯 자리 코드를 보냈습니다.`
-            : "NEXT 학회원에게만 공개되는 채용·투자·행사 정보를 보려면 로그인이 필요합니다.";
+            : "NEXT 학회원만 들어올 수 있는 공간입니다. 게시판과 데모데이 작업 공간이 이 안에 있습니다.";
 
   const emailField = (
-    <S.Field>
+    <U.Field>
       <span>이메일</span>
-      <S.Input
+      <U.Input
         type="email"
         value={email}
         onChange={(e) => setEmail(e.target.value)}
@@ -252,7 +260,24 @@ export default function Login() {
           졸업 후에도 쓰는 주소로 넣어주세요. 학교 메일은 졸업하면 사라집니다.
         </small>
       )}
-    </S.Field>
+    </U.Field>
+  );
+
+  const codeField = (
+    <U.Field>
+      <span>인증 코드</span>
+      <A.Code
+        ref={mode === "verify" ? codeRef : undefined}
+        value={code}
+        onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
+        placeholder="000000"
+        inputMode="numeric"
+        autoComplete="one-time-code"
+        maxLength={6}
+        required
+      />
+      <small>메일이 안 보이면 스팸함도 확인해 주세요.</small>
+    </U.Field>
   );
 
   return (
@@ -262,197 +287,210 @@ export default function Login() {
         <meta name="robots" content="noindex" />
       </Head>
 
-      <S.PageCenter>
-        <S.Narrow>
-          <S.Intro>
-            <h1>{heading}</h1>
-            <p>{lead}</p>
-          </S.Intro>
+      <AuthShell
+        introKey={mode}
+        intro={
+          <>
+            {/* 가입하는 길에서는 지금 어느 걸음인지를 먼저 보여준다. 승인 전 화면과 같은 줄이다. */}
+            {(mode === "signup" || mode === "verify") && <Steps at={0} />}
+            <A.Title>{heading}</A.Title>
+            <A.Lead>{lead}</A.Lead>
+          </>
+        }
+      >
+        {(mode === "signin" || mode === "signup") && (
+          <>
+            <A.Google
+              type="button"
+              disabled={busy || !isSupabaseConfigured}
+              onClick={async () => {
+                setError("");
+                const failed = await signInWithGoogle();
+                if (failed) setError(failed);
+              }}
+            >
+              <GoogleMark />
+              Google 계정으로 계속하기
+            </A.Google>
+            <A.Or>또는 메일로</A.Or>
+          </>
+        )}
 
-          {mode === "signin" && (
-            <S.AuthCard as="form" onSubmit={onSignIn}>
-              {emailField}
-              <S.Field>
+        {mode === "signin" && (
+          <A.Form onSubmit={onSignIn}>
+            {emailField}
+            <U.FieldBox>
+              {/* 비밀번호를 잊은 사람은 이 칸 앞에서 멈춘다. 다른 길은 그 자리에 둔다. */}
+              <C.FieldHead>
                 <span>비밀번호</span>
-                <S.Input
-                  type="password"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  autoComplete="current-password"
-                  required
-                />
-              </S.Field>
-
-              {error && <S.Notice $bad>{error}</S.Notice>}
-              {notice && <S.Notice>{notice}</S.Notice>}
-
-              {loginTries.locked && (
-                <S.Notice $bad>
-                  여러 번 틀렸습니다. {formatLeft(loginTries.left)} 후에 다시
-                  시도해 주세요.
-                </S.Notice>
-              )}
-
-              <S.Submit
-                type="submit"
-                disabled={busy || !isSupabaseConfigured || loginTries.locked}
-              >
-                {busy
-                  ? "확인 중"
-                  : loginTries.locked
-                    ? `${formatLeft(loginTries.left)} 후 다시 시도`
-                    : "로그인"}
-              </S.Submit>
-
-              <S.AuthNote>
-                계정이 없으신가요?{" "}
-                <S.LinkButton type="button" onClick={() => go("signup")}>
-                  가입하기
-                </S.LinkButton>
-                {" · "}
-                <S.LinkButton type="button" onClick={() => go("forgot")}>
-                  비밀번호를 잊으셨나요?
-                </S.LinkButton>
-              </S.AuthNote>
-            </S.AuthCard>
-          )}
-
-          {mode === "signup" && (
-            <S.AuthCard as="form" onSubmit={onSignUp}>
-              {emailField}
-
-              <S.Field>
-                <span>이름</span>
-                <S.Input
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  placeholder="김넥스트"
-                  autoComplete="name"
-                  maxLength={20}
-                  required
-                  disabled={!isSupabaseConfigured}
-                />
-                <small>명단에 있는 이름 그대로 적어주세요.</small>
-              </S.Field>
-
-              <S.FieldRow>
-                <S.Field>
-                  <span>기수</span>
-                  <S.Select
-                    value={generation}
-                    onChange={(e) => setGeneration(e.target.value)}
-                    required
-                    disabled={!isSupabaseConfigured}
-                  >
-                    <option value="" disabled>
-                      선택
-                    </option>
-                    {GENERATIONS.map((g) => (
-                      <option key={g} value={g}>
-                        {g}기
-                      </option>
-                    ))}
-                  </S.Select>
-                </S.Field>
-
-                <S.Field>
-                  <span>학과</span>
-                  <S.Input
-                    list="ku-departments"
-                    value={department}
-                    onChange={(e) => setDepartment(e.target.value)}
-                    placeholder="컴퓨터학과"
-                    maxLength={30}
-                    required
-                    disabled={!isSupabaseConfigured}
-                  />
-                  <datalist id="ku-departments">
-                    {DEPARTMENTS.map((d) => (
-                      <option key={d} value={d} />
-                    ))}
-                  </datalist>
-                </S.Field>
-              </S.FieldRow>
-
-              <PasswordFields
-                email={email}
-                password={password}
-                onPassword={setPassword}
-                again={again}
-                onAgain={setAgain}
-                onValidChange={setPwValid}
+                <button type="button" onClick={() => go("forgot")}>
+                  잊으셨나요?
+                </button>
+              </C.FieldHead>
+              <U.Input
+                aria-label="비밀번호"
+                type="password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                autoComplete="current-password"
+                required
               />
+            </U.FieldBox>
 
-              {error && <S.Notice $bad>{error}</S.Notice>}
+            {error && (
+              <U.Notice $bad role="alert">
+                {error}
+              </U.Notice>
+            )}
+            {notice && <U.Notice role="status">{notice}</U.Notice>}
 
-              <S.Submit
-                type="submit"
-                disabled={
-                  busy || !isSupabaseConfigured || !pwValid || !sendCool.ready
-                }
-              >
-                {busy
-                  ? "보내는 중"
-                  : !sendCool.ready
-                    ? `${formatLeft(sendCool.left)} 후 다시 보낼 수 있습니다`
-                    : "인증 코드 받기"}
-              </S.Submit>
+            {loginTries.locked && (
+              <U.Notice $bad role="alert">
+                여러 번 틀렸습니다. {formatLeft(loginTries.left)} 후에 다시
+                시도해 주세요.
+              </U.Notice>
+            )}
 
-              <S.AuthNote>
+            <U.Go
+              type="submit"
+              $block
+              disabled={busy || !isSupabaseConfigured || loginTries.locked}
+            >
+              {busy
+                ? "확인 중"
+                : loginTries.locked
+                  ? `${formatLeft(loginTries.left)} 후 다시 시도`
+                  : "로그인"}
+            </U.Go>
+
+            <A.Note>
+              계정이 없으신가요?{" "}
+              <A.LinkButton type="button" onClick={() => go("signup")}>
+                가입하기
+              </A.LinkButton>
+            </A.Note>
+          </A.Form>
+        )}
+
+        {mode === "signup" && (
+          <A.Form onSubmit={onSignUp}>
+            {emailField}
+
+            <U.Field>
+              <span>이름</span>
+              <U.Input
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                placeholder="김넥스트"
+                autoComplete="name"
+                maxLength={20}
+                required
+                disabled={!isSupabaseConfigured}
+              />
+              <small>명단에 있는 이름 그대로 적어주세요.</small>
+            </U.Field>
+
+            <U.FieldBox>
+              <span id="signup-generation">기수</span>
+              <GenerationPick
+                labelledBy="signup-generation"
+                value={generation}
+                onChange={setGeneration}
+                disabled={!isSupabaseConfigured}
+              />
+            </U.FieldBox>
+
+            <U.FieldBox>
+              <span>학과</span>
+              <Suggest
+                label="학과"
+                value={department}
+                onChange={setDepartment}
+                options={DEPARTMENTS}
+                placeholder="컴퓨터학과"
+                maxLength={30}
+                required
+              />
+            </U.FieldBox>
+
+            <PasswordFields
+              label="비밀번호"
+              email={email}
+              password={password}
+              onPassword={setPassword}
+              again={again}
+              onAgain={setAgain}
+              onValidChange={setPwValid}
+            />
+
+            {error && (
+              <U.Notice $bad role="alert">
+                {error}
+              </U.Notice>
+            )}
+
+            <U.Go
+              type="submit"
+              $block
+              disabled={
+                busy || !isSupabaseConfigured || !pwValid || !sendCool.ready
+              }
+            >
+              {busy
+                ? "보내는 중"
+                : !sendCool.ready
+                  ? `${formatLeft(sendCool.left)} 후 다시 보낼 수 있습니다`
+                  : "인증 코드 받기"}
+            </U.Go>
+
+            <A.Ways>
+              <A.Note>
                 이미 계정이 있으신가요?{" "}
-                <S.LinkButton type="button" onClick={() => go("signin")}>
+                <A.LinkButton type="button" onClick={() => go("signin")}>
                   로그인
-                </S.LinkButton>
-              </S.AuthNote>
-              <S.AuthNote>
+                </A.LinkButton>
+              </A.Note>
+              <A.Note>
                 계속하면 <a href="/terms">이용약관</a>과{" "}
                 <a href="/privacy">개인정보처리방침</a>에 동의하는 것으로
                 봅니다.
-              </S.AuthNote>
-            </S.AuthCard>
-          )}
+              </A.Note>
+            </A.Ways>
+          </A.Form>
+        )}
 
-          {mode === "verify" && (
-            <S.AuthCard as="form" onSubmit={onVerify}>
-              <S.Field>
-                <span>인증 코드</span>
-                <S.CodeInput
-                  ref={codeRef}
-                  value={code}
-                  onChange={(e) =>
-                    setCode(e.target.value.replace(/\D/g, "").slice(0, 6))
-                  }
-                  placeholder="000000"
-                  inputMode="numeric"
-                  autoComplete="one-time-code"
-                  maxLength={6}
-                  required
-                />
-                <small>메일이 안 보이면 스팸함도 확인해 주세요.</small>
-              </S.Field>
+        {mode === "verify" && (
+          <A.Form onSubmit={onVerify}>
+            {codeField}
 
-              {error && <S.Notice $bad>{error}</S.Notice>}
-              {notice && <S.Notice>{notice}</S.Notice>}
-              {codeTries.locked && (
-                <S.Notice $bad>
-                  여러 번 틀렸습니다. {formatLeft(codeTries.left)} 후에 다시
-                  시도해 주세요.
-                </S.Notice>
-              )}
+            {error && (
+              <U.Notice $bad role="alert">
+                {error}
+              </U.Notice>
+            )}
+            {notice && <U.Notice role="status">{notice}</U.Notice>}
+            {codeTries.locked && (
+              <U.Notice $bad role="alert">
+                여러 번 틀렸습니다. {formatLeft(codeTries.left)} 후에 다시
+                시도해 주세요.
+              </U.Notice>
+            )}
 
-              <S.Submit
-                type="submit"
-                disabled={busy || code.length < 6 || codeTries.locked}
-              >
-                {busy
-                  ? "확인 중"
-                  : codeTries.locked
-                    ? `${formatLeft(codeTries.left)} 후 다시 시도`
-                    : "확인하고 시작하기"}
-              </S.Submit>
+            <U.Go
+              type="submit"
+              $block
+              disabled={busy || code.length < 6 || codeTries.locked}
+            >
+              {busy
+                ? "확인 중"
+                : codeTries.locked
+                  ? `${formatLeft(codeTries.left)} 후 다시 시도`
+                  : "확인하고 시작하기"}
+            </U.Go>
 
-              <S.AuthNote>
-                <S.LinkButton
+            <A.Ways>
+              <A.Note>
+                <A.LinkButton
                   type="button"
                   onClick={onResend}
                   disabled={busy || !sendCool.ready}
@@ -460,105 +498,126 @@ export default function Login() {
                   {sendCool.ready
                     ? "코드 다시 받기"
                     : `${formatLeft(sendCool.left)} 후 다시 받기`}
-                </S.LinkButton>
-                {" · "}
-                <S.LinkButton type="button" onClick={() => go("signup")}>
+                </A.LinkButton>
+              </A.Note>
+              <A.Note>
+                <A.LinkButton type="button" onClick={() => go("signup")}>
                   주소 고치기
-                </S.LinkButton>
-              </S.AuthNote>
-            </S.AuthCard>
-          )}
+                </A.LinkButton>
+              </A.Note>
+            </A.Ways>
+          </A.Form>
+        )}
 
-          {mode === "forgot" && (
-            <S.AuthCard as="form" onSubmit={onForgot}>
-              {emailField}
+        {mode === "forgot" && (
+          <A.Form onSubmit={onForgot}>
+            {emailField}
 
-              {error && <S.Notice $bad>{error}</S.Notice>}
-              {notice && <S.Notice>{notice}</S.Notice>}
+            {error && (
+              <U.Notice $bad role="alert">
+                {error}
+              </U.Notice>
+            )}
+            {notice && <U.Notice role="status">{notice}</U.Notice>}
 
-              <S.Submit
-                type="submit"
-                disabled={busy || !isSupabaseConfigured || !sendCool.ready}
+            <U.Go
+              type="submit"
+              $block
+              disabled={busy || !isSupabaseConfigured || !sendCool.ready}
+            >
+              {busy
+                ? "보내는 중"
+                : !sendCool.ready
+                  ? `${formatLeft(sendCool.left)} 후 다시 보낼 수 있습니다`
+                  : "재설정 코드 받기"}
+            </U.Go>
+
+            <A.Note>
+              <A.LinkButton type="button" onClick={() => go("signin")}>
+                로그인으로 돌아가기
+              </A.LinkButton>
+            </A.Note>
+          </A.Form>
+        )}
+
+        {mode === "reset" && (
+          <A.Form onSubmit={onReset}>
+            {codeField}
+
+            <PasswordFields
+              email={email}
+              password={password}
+              onPassword={setPassword}
+              again={again}
+              onAgain={setAgain}
+              onValidChange={setPwValid}
+            />
+
+            {error && (
+              <U.Notice $bad role="alert">
+                {error}
+              </U.Notice>
+            )}
+
+            {codeTries.locked && (
+              <U.Notice $bad role="alert">
+                여러 번 틀렸습니다. {formatLeft(codeTries.left)} 후에 다시
+                시도해 주세요.
+              </U.Notice>
+            )}
+
+            <U.Go
+              type="submit"
+              $block
+              disabled={
+                busy || code.length < 6 || !pwValid || codeTries.locked
+              }
+            >
+              {busy
+                ? "바꾸는 중"
+                : codeTries.locked
+                  ? `${formatLeft(codeTries.left)} 후 다시 시도`
+                  : "비밀번호 바꾸기"}
+            </U.Go>
+
+            <A.Note>
+              <A.LinkButton
+                type="button"
+                onClick={() => go("forgot")}
+                disabled={!sendCool.ready}
               >
-                {busy
-                  ? "보내는 중"
-                  : !sendCool.ready
-                    ? `${formatLeft(sendCool.left)} 후 다시 보낼 수 있습니다`
-                    : "재설정 코드 받기"}
-              </S.Submit>
-
-              <S.AuthNote>
-                <S.LinkButton type="button" onClick={() => go("signin")}>
-                  로그인으로 돌아가기
-                </S.LinkButton>
-              </S.AuthNote>
-            </S.AuthCard>
-          )}
-
-          {mode === "reset" && (
-            <S.AuthCard as="form" onSubmit={onReset}>
-              <S.Field>
-                <span>인증 코드</span>
-                <S.CodeInput
-                  value={code}
-                  onChange={(e) =>
-                    setCode(e.target.value.replace(/\D/g, "").slice(0, 6))
-                  }
-                  placeholder="000000"
-                  inputMode="numeric"
-                  autoComplete="one-time-code"
-                  maxLength={6}
-                  required
-                />
-                <small>메일이 안 보이면 스팸함도 확인해 주세요.</small>
-              </S.Field>
-
-              <PasswordFields
-                email={email}
-                password={password}
-                onPassword={setPassword}
-                again={again}
-                onAgain={setAgain}
-                onValidChange={setPwValid}
-              />
-
-              {error && <S.Notice $bad>{error}</S.Notice>}
-
-              {codeTries.locked && (
-                <S.Notice $bad>
-                  여러 번 틀렸습니다. {formatLeft(codeTries.left)} 후에 다시
-                  시도해 주세요.
-                </S.Notice>
-              )}
-
-              <S.Submit
-                type="submit"
-                disabled={
-                  busy || code.length < 6 || !pwValid || codeTries.locked
-                }
-              >
-                {busy
-                  ? "바꾸는 중"
-                  : codeTries.locked
-                    ? `${formatLeft(codeTries.left)} 후 다시 시도`
-                    : "비밀번호 바꾸기"}
-              </S.Submit>
-
-              <S.AuthNote>
-                <S.LinkButton
-                  type="button"
-                  onClick={() => go("forgot")}
-                  disabled={!sendCool.ready}
-                >
-                  {sendCool.ready
-                    ? "코드 다시 받기"
-                    : `${formatLeft(sendCool.left)} 후 다시 받기`}
-                </S.LinkButton>
-              </S.AuthNote>
-            </S.AuthCard>
-          )}
-        </S.Narrow>
-      </S.PageCenter>
+                {sendCool.ready
+                  ? "코드 다시 받기"
+                  : `${formatLeft(sendCool.left)} 후 다시 받기`}
+              </A.LinkButton>
+            </A.Note>
+          </A.Form>
+        )}
+      </AuthShell>
     </>
+  );
+}
+
+/** 구글의 G 표. 색과 모양을 바꾸지 않는다. */
+function GoogleMark() {
+  return (
+    <svg viewBox="0 0 18 18" aria-hidden>
+      <path
+        fill="#4285F4"
+        d="M17.64 9.2c0-.64-.06-1.25-.16-1.84H9v3.48h4.84a4.14 4.14 0 01-1.8 2.72v2.26h2.92c1.7-1.57 2.68-3.88 2.68-6.62z"
+      />
+      <path
+        fill="#34A853"
+        d="M9 18c2.43 0 4.47-.8 5.96-2.18l-2.92-2.26c-.8.54-1.84.86-3.04.86-2.34 0-4.32-1.58-5.03-3.7H.96v2.33A9 9 0 009 18z"
+      />
+      <path
+        fill="#FBBC05"
+        d="M3.97 10.72a5.41 5.41 0 010-3.44V4.95H.96a9 9 0 000 8.1l3.01-2.33z"
+      />
+      <path
+        fill="#EA4335"
+        d="M9 3.58c1.32 0 2.5.45 3.44 1.35l2.58-2.58C13.46.89 11.43 0 9 0A9 9 0 00.96 4.95l3.01 2.33C4.68 5.16 6.66 3.58 9 3.58z"
+      />
+    </svg>
   );
 }

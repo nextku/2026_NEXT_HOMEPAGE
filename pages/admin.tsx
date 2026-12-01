@@ -1,15 +1,24 @@
+import { ArrowCounterClockwise } from "@phosphor-icons/react/dist/csr/ArrowCounterClockwise";
+import { Check as CheckIcon } from "@phosphor-icons/react/dist/csr/Check";
+import { UploadSimple } from "@phosphor-icons/react/dist/csr/UploadSimple";
 import Head from "next/head";
 import { useRouter } from "next/router";
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { PEOPLE_INFORMATION } from "constants/people";
+import { CountUp } from "components/demoday/ui/Motion";
 import DailyChart from "components/member/DailyChart";
 import Generations from "components/member/Generations";
 import HomecomingStats from "components/member/HomecomingStats";
 import LiveNow from "components/member/LiveNow";
+import StatsSkeleton from "components/member/StatsSkeleton";
 import { memberTags } from "lib/memberLabel";
 import { parseRoster, type RosterParse } from "lib/roster";
-import Confirm from "components/ui/Confirm";
+import Check from "components/members/Check";
+import Confirm from "components/members/Confirm";
+import MembersLayout, { announceChange } from "components/members/Shell";
+import Swap from "components/members/Swap";
+import { useEnter } from "components/members/useEnter";
 import { createClient } from "lib/supabase/client";
 import {
   signOut,
@@ -17,7 +26,9 @@ import {
   useAuth,
   type Profile,
 } from "lib/supabase/useAuth";
-import * as S from "styles/member/style";
+import * as S from "styles/members/admin";
+import * as C from "styles/members/controls";
+import * as U from "styles/members/ui";
 
 /**
  * 운영진 페이지.
@@ -77,6 +88,8 @@ export default function Admin() {
       .select("*")
       .order("created_at", { ascending: true });
     setRows((data as Profile[]) ?? []);
+    // 승인·거절·수정이 끝나면 내비게이션의 대기 인원과 이름도 다시 읽게 한다.
+    announceChange();
   }, []);
 
   useEffect(() => {
@@ -93,6 +106,38 @@ export default function Admin() {
   );
 
   /*
+   * 이번에 들어와서 본 신청들. 승인하거나 거절해도 줄은 그 자리에 남는다.
+   *
+   * 예전에는 승인하는 순간 줄이 사라지고 아래 줄이 올라왔다. 다섯 명을 잇달아
+   * 처리할 때 손가락 밑의 사람이 바뀌어서, 읽지 않은 사람을 누를 수 있었다.
+   * 줄이 남아 있으면 무엇을 했는지도 화면에 남고, 잘못 눌렀을 때 되돌릴 자리도
+   * 생긴다. 다시 들어오면 남은 사람만 보인다.
+   */
+  const [queue, setQueue] = useState<string[]>([]);
+  useEffect(() => {
+    if (pending.length === 0) return;
+    setQueue((q) => {
+      const add = pending.map((r) => r.id).filter((id) => !q.includes(id));
+      return add.length ? [...q, ...add] : q;
+    });
+  }, [pending]);
+  /** 눌렀지만 아직 확정 전인 것까지 뺀, 정말 남은 사람 수. */
+  const [held, setHeld] = useState<Record<string, true>>({});
+  const hold = useCallback((id: string, on: boolean) => {
+    setHeld((h) => {
+      if (on === !!h[id]) return h;
+      const next = { ...h };
+      if (on) next[id] = true;
+      else delete next[id];
+      return next;
+    });
+  }, []);
+  const left = pending.filter((r) => !held[r.id]).length;
+  const queued = queue
+    .map((id) => (rows ?? []).find((r) => r.id === id))
+    .filter((r): r is Profile => !!r);
+
+  /*
    * 아직 판단이 안 선 동안에도 Head 는 내보낸다. 여기서 통째로 null 을
    * 돌려주면 정적 HTML 에 noindex 가 빠지는데, 이 주소가 그대로 색인되면
    * 곤란하다. robots.txt 로도 막고 있지만 두 겹으로 둔다.
@@ -104,139 +149,232 @@ export default function Admin() {
     </Head>
   );
 
-  if (loading || !session) return head;
+  // 로그인 정보를 읽는 동안에는 화면과 같은 조판의 자리 표시를 둔다.
+  if (loading || !session) {
+    return (
+      <>
+        {head}
+        <U.Frame $wide aria-busy="true">
+          <U.Head>
+            <U.Line $w="300px" $h={44} />
+          </U.Head>
+          <U.Shelf>
+            <U.Split>
+              <U.Rail as="div" aria-hidden>
+                {[70, 52, 40, 64, 56].map((w, i) => (
+                  <U.Line key={i} $w={`${w}px`} $h={14} style={{ margin: "12px 0" }} />
+                ))}
+              </U.Rail>
+              <S.Pane>
+                <RowsSkeleton />
+              </S.Pane>
+            </U.Split>
+          </U.Shelf>
+        </U.Frame>
+      </>
+    );
+  }
 
   if (!isAdmin) {
     return (
       <>
         {head}
-        <S.Page>
-          <S.Narrow>
-            <S.Intro>
-              <h1>접근 권한이 없습니다</h1>
-              <p>운영진으로 등록된 계정만 볼 수 있는 화면입니다.</p>
-            </S.Intro>
-            <S.Actions>
-              <S.Approve type="button" onClick={() => router.push("/members")}>
-                학회원 라운지로
-              </S.Approve>
-              <S.Reject type="button" onClick={() => signOut()}>
-                로그아웃
-              </S.Reject>
-            </S.Actions>
-          </S.Narrow>
-        </S.Page>
+        <U.Narrow>
+          <U.Title>접근 권한이 없습니다</U.Title>
+          <U.Lead>운영진으로 등록된 계정만 볼 수 있는 화면입니다.</U.Lead>
+          <U.Actions style={{ marginTop: 28 }}>
+            <U.Go type="button" onClick={() => router.push("/members")}>
+              게시판으로
+            </U.Go>
+            <U.Plain type="button" onClick={() => signOut()}>
+              로그아웃
+            </U.Plain>
+          </U.Actions>
+        </U.Narrow>
       </>
     );
   }
+
+  /*
+   * 승인 대기가 이 화면의 일이고 나머지는 가끔 쓰는 도구다. 그래서 무게가 다르다:
+   * 승인 대기는 맨 위에 굵게, 사람을 다루는 도구(학회원, 명단, 기수)가 그 아래
+   * 한 묶음, 숫자를 보는 도구(통계)가 마지막 묶음이다.
+   */
+  const tabs: { key: Tab; label: string; count?: number; group: 0 | 1 | 2 }[] = [
+    { key: "pending", label: "승인 대기", count: left, group: 0 },
+    { key: "members", label: "학회원", count: members.length, group: 1 },
+    { key: "roster", label: "명단 등록", group: 1 },
+    { key: "generations", label: "기수", group: 1 },
+    { key: "stats", label: "방문 통계", group: 2 },
+    { key: "homecoming", label: "홈커밍 통계", group: 2 },
+  ];
+
+  /*
+   * 머리의 제목이 곧 지금의 상태다. "운영" 이라는 이름 대신 기다리는 사람 수를
+   * 적는다 - 이 화면에 들어온 사람이 가장 먼저 알아야 하는 것이다.
+   */
+  const title =
+    tab === "pending" ? (
+      rows === null ? (
+        "승인 대기"
+      ) : left > 0 ? (
+        <>
+          <em>
+            <CountUp value={left} durationMs={420} />
+          </em>
+          명이 승인을 기다립니다
+        </>
+      ) : (
+        "기다리는 신청이 없습니다"
+      )
+    ) : tab === "members" ? (
+      <>
+        학회원 <em>{members.length}</em>명
+      </>
+    ) : (
+      tabs.find((t) => t.key === tab)?.label ?? "운영"
+    );
+
+  const lead =
+    tab === "pending" && left > 0
+      ? "누른 승인과 거절은 5초 동안 되돌릴 수 있습니다."
+      : tab === "roster"
+        ? "명단을 올려 두면 그 메일로 가입한 사람은 승인을 기다리지 않고 바로 들어옵니다."
+        : tab === "generations"
+          ? "기수마다 활동 기간과 인원을 봅니다. 활동 중인지는 종료일로 정해집니다."
+          : null;
 
   return (
     <>
       {head}
 
-      <S.Page>
-        <S.Wrap>
-          <S.TopBar>
-            <S.Intro style={{ marginBottom: 0 }}>
-              <h1>운영진</h1>
-              <p>가입 신청을 확인하고 학회원 게시물을 올립니다.</p>
-            </S.Intro>
-            <S.Actions>
-              <S.Promote type="button" onClick={() => router.push("/members")}>
-                라운지 보기
-              </S.Promote>
-              <S.SignOut type="button" onClick={() => signOut()}>
-                로그아웃
-              </S.SignOut>
-            </S.Actions>
-          </S.TopBar>
+      <U.Frame $wide>
+        <U.Head>
+          <U.Over>운영</U.Over>
+          <U.Title>{title}</U.Title>
+          {lead && <U.Lead>{lead}</U.Lead>}
+        </U.Head>
 
-          <S.Tabs>
-            <S.Tab
+        {/* 옆 단이 설 수 없는 폭에서 도구를 고르는 줄. */}
+        <U.Chips $rail role="tablist" aria-label="운영 메뉴">
+          {tabs.map((t) => (
+            <U.Chip
+              key={t.key}
               type="button"
-              $on={tab === "pending"}
-              onClick={() => setTab("pending")}
+              role="tab"
+              aria-selected={tab === t.key}
+              $on={tab === t.key}
+              onClick={() => setTab(t.key)}
             >
-              승인 대기<small>{pending.length}</small>
-            </S.Tab>
-            <S.Tab
-              type="button"
-              $on={tab === "members"}
-              onClick={() => setTab("members")}
-            >
-              학회원<small>{members.length}</small>
-            </S.Tab>
-            <S.Tab
-              type="button"
-              $on={tab === "generations"}
-              onClick={() => setTab("generations")}
-            >
-              기수
-            </S.Tab>
-            <S.Tab
-              type="button"
-              $on={tab === "stats"}
-              onClick={() => setTab("stats")}
-            >
-              통계
-            </S.Tab>
-            <S.Tab
-              type="button"
-              $on={tab === "homecoming"}
-              onClick={() => setTab("homecoming")}
-            >
-              홈커밍
-            </S.Tab>
-            <S.Tab
-              type="button"
-              $on={tab === "roster"}
-              onClick={() => setTab("roster")}
-            >
-              명단
-            </S.Tab>
-          </S.Tabs>
+              {t.label}
+              {t.count !== undefined && t.count > 0 && <small>{t.count}</small>}
+            </U.Chip>
+          ))}
+        </U.Chips>
 
-          {tab === "generations" ? (
-            <Generations />
-          ) : tab === "roster" ? (
-            <RosterForm onSaved={load} />
-          ) : tab === "stats" ? (
-            <Stats />
-          ) : tab === "homecoming" ? (
-            <HomecomingStats />
-          ) : rows === null ? null : tab === "pending" ? (
-            pending.length === 0 ? (
-              <S.Empty>확인할 신청이 없습니다.</S.Empty>
-            ) : (
-              <S.Rows>
-                {pending.map((r) => (
-                  <PendingRow
-                    key={r.id}
-                    row={r}
-                    reviewerId={profile!.id}
-                    onDone={load}
-                  />
-                ))}
-              </S.Rows>
-            )
-          ) : members.length === 0 ? (
-            <S.Empty>아직 승인된 학회원이 없습니다.</S.Empty>
-          ) : (
-            <S.Rows>
-              {members.map((r) => (
-                <MemberRow
-                  key={r.id}
-                  row={r}
-                  isSelf={r.id === profile!.id}
-                  viewerIsOwner={isOwner}
-                  onDone={load}
-                />
+        <U.Shelf>
+          <U.Split>
+            <U.Rail aria-label="운영 메뉴">
+              {tabs.map((t, i) => (
+                <React.Fragment key={t.key}>
+                  {i > 0 && tabs[i - 1].group !== t.group && <U.RailGap />}
+                  <U.RailItem
+                    type="button"
+                    $on={tab === t.key}
+                    $lead={t.key === "pending"}
+                    aria-current={tab === t.key ? "true" : undefined}
+                    onClick={() => setTab(t.key)}
+                  >
+                    {t.label}
+                    {t.count !== undefined && t.count > 0 && <small>{t.count}</small>}
+                  </U.RailItem>
+                </React.Fragment>
               ))}
-            </S.Rows>
-          )}
-        </S.Wrap>
-      </S.Page>
+            </U.Rail>
+
+            <S.Pane key={tab}>
+              {tab === "generations" ? (
+                <Generations />
+              ) : tab === "roster" ? (
+                <RosterForm onSaved={load} />
+              ) : tab === "stats" ? (
+                <Stats />
+              ) : tab === "homecoming" ? (
+                <HomecomingStats />
+              ) : (
+                <Swap ready={rows !== null} skeleton={<RowsSkeleton />}>
+                  {tab === "pending" ? (
+                    <PendingList
+                      rows={queued}
+                      reviewerId={profile!.id}
+                      onDone={load}
+                      onHold={hold}
+                      onMembers={() => setTab("members")}
+                    />
+                  ) : (
+                    <MemberList rows={members} meId={profile!.id} isOwner={isOwner} onDone={load} />
+                  )}
+                </Swap>
+              )}
+            </S.Pane>
+          </U.Split>
+        </U.Shelf>
+      </U.Frame>
     </>
+  );
+}
+
+Admin.getLayout = (page: React.ReactElement) => <MembersLayout>{page}</MembersLayout>;
+
+/** 사람 줄 모양의 자리 표시. */
+function RowsSkeleton() {
+  return (
+    <S.Rows as="div" aria-busy="true">
+      {[0, 1, 2, 3, 4].map((i) => (
+        <div key={i} style={{ padding: "17px 0", borderBottom: "1px solid var(--line)" }}>
+          <U.Line $w={`${130 + i * 12}px`} $h={16} />
+          <U.Line $w={`${46 - i * 4}%`} $h={12} style={{ marginTop: 10 }} />
+        </div>
+      ))}
+    </S.Rows>
+  );
+}
+
+/* ─── 승인 대기 목록 ──────────────────────────────────────────────────── */
+
+function PendingList({
+  rows,
+  reviewerId,
+  onDone,
+  onHold,
+  onMembers,
+}: {
+  rows: Profile[];
+  reviewerId: string;
+  onDone: () => void;
+  onHold: (id: string, on: boolean) => void;
+  onMembers: () => void;
+}) {
+  const enter = useEnter(rows.length > 0);
+
+  if (rows.length === 0) {
+    return (
+      <S.Blank>
+        {/* 없다는 말은 머리의 제목이 이미 했다. 여기서는 다음에 어떻게 알게 되는지만 적는다. */}
+        <p>신청이 들어오면 내비게이션의 운영 옆에 기다리는 사람 수가 뜹니다.</p>
+        <U.Plain type="button" onClick={onMembers}>
+          학회원 보기
+        </U.Plain>
+      </S.Blank>
+    );
+  }
+
+  return (
+    <S.Rows {...enter}>
+      {rows.map((r) => (
+        <PendingRow key={r.id} row={r} reviewerId={reviewerId} onDone={onDone} onHold={onHold} />
+      ))}
+    </S.Rows>
   );
 }
 
@@ -246,7 +384,13 @@ const ROSTER_GENS = Array.from(new Set(PEOPLE_INFORMATION.map((p) => p.gen)));
 const ROSTER_MIN = Math.min(...ROSTER_GENS);
 const ROSTER_MAX = Math.max(...ROSTER_GENS);
 
-type MatchResult = { ok: boolean; text: string };
+/**
+ * tone 은 화면에서의 무게다.
+ *   ok   - 명단과 맞는다.
+ *   warn - 사람이 확인해야 한다(기수가 다르거나, 그 기수 명단에 이름이 없다).
+ *   none - 대조할 명단이 없다. 경고가 아니다.
+ */
+type MatchResult = { ok: boolean; tone: "ok" | "warn" | "none"; text: string };
 
 /** 이름 표기가 흔들리는 것(공백·가운뎃점)까지 맞춰야 헛것이 안 잡힌다. */
 function normalize(s: string) {
@@ -257,47 +401,73 @@ function matchRoster(name: string, generation: number | null): MatchResult {
   const n = normalize(name);
   const sameName = PEOPLE_INFORMATION.filter((p) => normalize(p.name) === n);
 
-  if (generation === null) return { ok: false, text: "기수 미기재" };
+  if (generation === null) return { ok: false, tone: "warn", text: "기수를 적지 않았습니다" };
 
   const exact = sameName.find((p) => p.gen === generation);
   if (exact) {
     return {
       ok: true,
-      text: `명단 일치 — ${exact.gen}기 ${exact.name} · ${exact.department}`,
+      tone: "ok",
+      text: `명단과 일치 · ${exact.gen}기 ${exact.name} · ${exact.department}`,
     };
   }
   if (sameName.length > 0) {
     const gens = sameName.map((p) => `${p.gen}기`).join(", ");
-    return { ok: false, text: `이름은 있으나 기수가 다름 — 명단상 ${gens}` };
+    return { ok: false, tone: "warn", text: `명단에는 ${gens}로 올라 있습니다. 기수를 확인해 주세요` };
   }
   if (generation < ROSTER_MIN || generation > ROSTER_MAX) {
     return {
       ok: false,
-      text: `명단에 없는 기수 (사이트 명단은 ${ROSTER_MIN}~${ROSTER_MAX}기) — 직접 확인 필요`,
+      tone: "none",
+      text: `사이트 명단은 ${ROSTER_MIN}~${ROSTER_MAX}기뿐이라 ${generation}기는 대조하지 못했습니다`,
     };
   }
-  return { ok: false, text: "명단에 없음 — 직접 확인 필요" };
+  return { ok: false, tone: "warn", text: `${generation}기 명단에 없는 이름입니다. 직접 확인해 주세요` };
 }
 
 /* ─── 승인 대기 행 ────────────────────────────────────────────────────── */
+
+/** 누른 뒤 되돌릴 수 있는 시간. 이 안에 되돌리면 아무것도 보내지 않는다. */
+const UNDO_MS = 5000;
 
 function PendingRow({
   row,
   reviewerId,
   onDone,
+  onHold,
 }: {
   row: Profile;
   reviewerId: string;
   onDone: () => void;
+  onHold: (id: string, on: boolean) => void;
 }) {
-  const [busy, setBusy] = useState(false);
   const [rejecting, setRejecting] = useState(false);
   const [note, setNote] = useState("");
+  const [failed, setFailed] = useState("");
+  /*
+   * 누른 것은 곧바로 화면에 반영하고, 실제로 보내는 것은 몇 초 뒤다.
+   *
+   *   held   - 눌렀고 아직 보내지 않았다. 되돌리기가 보인다.
+   *   saving - 보내는 중.
+   *
+   * 보내는 내용은 예전과 같다(profiles 한 줄의 status 를 바꾼다). 달라진 것은
+   * 보내는 때뿐이다. 잘못 누른 승인을 되돌릴 길이 이 화면에 없었기 때문에,
+   * 보내기 전에 잠깐 붙잡아 둔다.
+   */
+  const [held, setHeld] = useState<"approved" | "rejected" | null>(null);
+  const [saving, setSaving] = useState(false);
+  /*
+     보낸 뒤의 결과. 목록을 다시 받아 올 때까지 잠깐은 받아 둔 줄이 아직 "대기" 라서,
+     이것이 없으면 그 사이에 승인 단추가 다시 나타났다 사라진다.
+  */
+  const [done, setDone] = useState<"approved" | "rejected" | null>(null);
+  const timer = useRef<number | null>(null);
+  // 붙잡아 둔 것을 지금 보내는 함수. 화면을 떠날 때 밖에서 부를 수 있게 담아 둔다.
+  const flush = useRef<(() => void) | null>(null);
   const match = matchRoster(row.name, row.generation);
 
   const review = async (status: "approved" | "rejected") => {
-    setBusy(true);
-    await createClient()
+    const { error } = await createClient()
       .from("profiles")
       .update({
         status,
@@ -306,61 +476,236 @@ function PendingRow({
         reject_note: status === "rejected" ? note.trim() || null : null,
       })
       .eq("id", row.id);
+    return error;
+  };
+
+  const commit = async (status: "approved" | "rejected") => {
+    if (timer.current !== null) window.clearTimeout(timer.current);
+    timer.current = null;
+    flush.current = null;
+    setSaving(true);
+    const error = await review(status);
+    setSaving(false);
+    setHeld(null);
+    if (error) {
+      onHold(row.id, false);
+      // 예전에는 실패해도 아무 말이 없었다. 줄을 되살리고 이유를 적는다.
+      setFailed(
+        `${status === "approved" ? "승인" : "거절"}하지 못했습니다. 다시 눌러 주세요. (${error.message})`,
+      );
+      return;
+    }
+    // 남은 사람 수에서 빼 둔 것은 풀지 않는다. 다시 받은 목록에서 이 줄이 대기가 아니게 되면 저절로 맞는다.
+    setDone(status);
     onDone();
   };
 
+  const decide = (status: "approved" | "rejected") => {
+    setFailed("");
+    setRejecting(false);
+    setHeld(status);
+    onHold(row.id, true);
+    flush.current = () => void commit(status);
+    timer.current = window.setTimeout(() => void commit(status), UNDO_MS);
+  };
+
+  const undo = () => {
+    if (timer.current !== null) window.clearTimeout(timer.current);
+    timer.current = null;
+    flush.current = null;
+    setHeld(null);
+    onHold(row.id, false);
+  };
+
+  /*
+     붙잡아 둔 채로 화면을 떠나면 그 자리에서 보낸다. 다른 탭으로 옮기거나 창을
+     가리는 것은 "되돌리지 않겠다" 로 읽는다. 누른 승인이 조용히 사라지면 안 된다.
+  */
+  useEffect(() => {
+    const now = () => flush.current?.();
+    const onHide = () => {
+      if (document.visibilityState === "hidden") now();
+    };
+    window.addEventListener("pagehide", now);
+    document.addEventListener("visibilitychange", onHide);
+    return () => {
+      window.removeEventListener("pagehide", now);
+      document.removeEventListener("visibilitychange", onHide);
+      now();
+    };
+  }, []);
+
+  // 이미 처리된 줄(방금 확정했거나, 다른 운영진이나 명단 등록이 먼저 처리한 것).
+  const settled = row.status !== "pending";
+  const shown = held ?? done ?? (settled ? (row.status as "approved" | "rejected") : null);
+
   return (
     <S.Row>
-      <S.Who>
+      <S.Who $dim={!!shown}>
         <strong>
           {row.generation}기 {row.name}
         </strong>
         <p>
           {row.department} · {row.email}
         </p>
-        <S.Match $ok={match.ok}>{match.text}</S.Match>
+        <S.Match $tone={match.tone}>
+          {match.ok && <CheckIcon size={14} weight="bold" />}
+          {match.text}
+        </S.Match>
       </S.Who>
 
-      {rejecting ? (
-        <S.RejectBox>
-          <S.Input
-            value={note}
-            onChange={(e) => setNote(e.target.value)}
-            placeholder="거절 사유 (본인에게 보입니다)"
-            maxLength={100}
-          />
-          <S.Actions>
-            <S.Reject
-              type="button"
-              disabled={busy}
-              onClick={() => review("rejected")}
-            >
-              거절 확정
-            </S.Reject>
-            <S.Promote type="button" onClick={() => setRejecting(false)}>
-              취소
-            </S.Promote>
-          </S.Actions>
-        </S.RejectBox>
+      {shown ? (
+        <S.Verdict role="status">
+          <span>
+            {shown === "approved" && <CheckIcon size={15} weight="bold" />}
+            {shown === "approved" ? "승인했습니다" : "거절했습니다"}
+          </span>
+          {held && !saving && (
+            <U.Small type="button" onClick={undo}>
+              <ArrowCounterClockwise size={15} weight="bold" />
+              되돌리기
+            </U.Small>
+          )}
+          {saving && <span data-quiet>저장 중…</span>}
+        </S.Verdict>
       ) : (
-        <S.Actions>
-          <S.Approve
-            type="button"
-            disabled={busy}
-            onClick={() => review("approved")}
-          >
-            승인
-          </S.Approve>
-          <S.Reject
-            type="button"
-            disabled={busy}
-            onClick={() => setRejecting(true)}
-          >
-            거절
-          </S.Reject>
-        </S.Actions>
+        !rejecting && (
+          <S.Decide>
+            <S.Approve type="button" onClick={() => decide("approved")}>
+              승인
+            </S.Approve>
+            <S.Reject type="button" onClick={() => setRejecting(true)}>
+              거절
+            </S.Reject>
+          </S.Decide>
+        )
+      )}
+
+      {failed && (
+        <U.Notice $bad role="alert" style={{ gridColumn: "1 / -1" }}>
+          {failed}
+        </U.Notice>
+      )}
+
+      {/* 거절은 두 번에 걸쳐 한다. 사유를 적는 칸이 곧 "정말입니까" 다. */}
+      {rejecting && !shown && (
+        <S.Expand
+          as="form"
+          onSubmit={(e: React.FormEvent) => {
+            e.preventDefault();
+            decide("rejected");
+          }}
+          onKeyDown={(e: React.KeyboardEvent) => {
+            if (e.key === "Escape") setRejecting(false);
+          }}
+        >
+          <U.Field>
+            <span>거절 사유</span>
+            <U.Input
+              value={note}
+              onChange={(e) => setNote(e.target.value)}
+              placeholder="본인에게 보입니다. 비워 두어도 됩니다"
+              maxLength={100}
+              autoFocus
+            />
+            <small>무엇을 고쳐 다시 내면 되는지 적어 주면 본인이 바로 고칠 수 있습니다.</small>
+          </U.Field>
+          <U.Actions $end>
+            <U.Small type="button" style={{ background: "var(--sheet)" }} onClick={() => setRejecting(false)}>
+              취소
+            </U.Small>
+            <U.Small type="submit" $danger style={{ background: "var(--sheet)" }}>
+              거절 확정
+            </U.Small>
+          </U.Actions>
+        </S.Expand>
       )}
     </S.Row>
+  );
+}
+
+/* ─── 학회원 목록 ─────────────────────────────────────────────────────── */
+
+/**
+ * 승인된 학회원. 한 사람의 직책이나 권한을 고치러 오는 곳이라 "그 사람을 찾는
+ * 것" 이 먼저다. 예전에는 가입한 순서로 늘어선 목록을 눈으로 훑어야 했다.
+ * 찾는 칸을 두고, 기수가 높은 순서로 세운다(받아 온 줄을 화면에서 거른다).
+ */
+function MemberList({
+  rows,
+  meId,
+  isOwner,
+  onDone,
+}: {
+  rows: Profile[];
+  meId: string;
+  isOwner: boolean;
+  onDone: () => void;
+}) {
+  const [q, setQ] = useState("");
+  const enter = useEnter(rows.length > 0);
+
+  const sorted = useMemo(
+    () =>
+      rows.slice().sort((a, b) => {
+        // 기수가 없는 계정(공용 계정)은 맨 뒤로.
+        const ga = a.generation ?? -1;
+        const gb = b.generation ?? -1;
+        if (ga !== gb) return gb - ga;
+        return (a.name ?? "").localeCompare(b.name ?? "", "ko");
+      }),
+    [rows],
+  );
+
+  const key = q.trim().toLowerCase();
+  const found = key
+    ? sorted.filter((r) =>
+        [
+          r.name,
+          r.email,
+          r.department,
+          r.title,
+          r.generation ? `${r.generation}기` : "",
+          r.role === "admin" || r.is_owner ? "운영진" : "",
+        ]
+          .filter(Boolean)
+          .some((v) => String(v).toLowerCase().includes(key)),
+      )
+    : sorted;
+
+  if (rows.length === 0) return <S.Empty>아직 승인된 학회원이 없습니다.</S.Empty>;
+
+  return (
+    <>
+      <S.Find>
+        <U.Input
+          type="search"
+          value={q}
+          onChange={(e) => setQ(e.target.value)}
+          placeholder="이름, 기수, 학과, 메일로 찾기"
+          aria-label="학회원 찾기"
+          autoComplete="off"
+          enterKeyHint="search"
+        />
+        {key && <span role="status">{found.length}명</span>}
+      </S.Find>
+
+      {found.length === 0 ? (
+        <S.Empty>찾는 사람이 없습니다. 아직 승인 전이라면 승인 대기에 있습니다.</S.Empty>
+      ) : (
+        <S.Rows {...enter} style={{ borderTop: "1px solid var(--line)" }}>
+          {found.map((r) => (
+            <MemberRow
+              key={r.id}
+              row={r}
+              isSelf={r.id === meId}
+              viewerIsOwner={isOwner}
+              onDone={onDone}
+            />
+          ))}
+        </S.Rows>
+      )}
+    </>
   );
 }
 
@@ -380,6 +725,7 @@ function MemberRow({
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState("");
+  const [savedAt, setSavedAt] = useState("");
 
   const [name, setName] = useState(row.name ?? "");
   const [department, setDepartment] = useState(row.department ?? "");
@@ -423,129 +769,138 @@ function MemberRow({
     if (error) setMsg("저장하지 못했습니다.");
     else {
       setOpen(false);
+      // 접힌 뒤에도 저장했다는 말이 그 줄에 남는다. 목록이 다시 그려져도 같은 줄이다.
+      setSavedAt(
+        new Date().toLocaleTimeString("ko-KR", { hour: "numeric", minute: "2-digit" }),
+      );
       onDone();
     }
     setBusy(false);
   };
 
+  const tags = memberTags(row);
+
   return (
-    <S.Row>
+    <S.Row $beside>
       <S.Who>
-        <strong>{row.name || "이름 없음"}</strong>
+        <strong>
+          {row.name || "이름 없음"}
+          {/* 기수와 직책은 이 사람이 누구인지의 일부라 이름 옆에 둔다. */}
+          {tags.filter((t) => t !== row.name).length > 0 && (
+            <small>{tags.filter((t) => t !== row.name).join(" · ")}</small>
+          )}
+        </strong>
         <p>
           {row.department ? `${row.department} · ` : ""}
           {row.email}
+          {!row.is_owner && row.role === "admin" ? " · 운영 화면에 들어올 수 있음" : ""}
         </p>
-        {memberTags(row).length > 0 && (
-          <S.Tags>
-            {memberTags(row).map((t) => (
-              <S.Tag key={t} $strong={t === "관리자"}>
-                {t}
-              </S.Tag>
-            ))}
-          </S.Tags>
-        )}
       </S.Who>
 
       {!open ? (
-        <S.Actions>
-          {!row.is_owner && row.role === "admin" && (
-            <S.Badge $tone="approved">운영진</S.Badge>
+        <S.RowActions>
+          {savedAt && (
+            <U.Said key={savedAt} role="status">
+              저장되었습니다 · {savedAt}
+            </U.Said>
           )}
-          <S.Promote type="button" onClick={() => setOpen(true)}>
+          <U.Small type="button" onClick={() => setOpen(true)}>
             수정
-          </S.Promote>
-        </S.Actions>
+          </U.Small>
+        </S.RowActions>
       ) : (
-        <S.EditBox>
+        <S.Expand>
           <S.EditGrid>
-            <S.Field>
+            <U.Field>
               <span>이름</span>
-              <S.Input
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                maxLength={20}
-              />
-            </S.Field>
-            <S.Field>
+              <U.Input value={name} onChange={(e) => setName(e.target.value)} maxLength={20} />
+            </U.Field>
+            <U.Field>
               <span>기수</span>
-              <S.Input
+              <U.Input
                 value={generation}
-                onChange={(e) =>
-                  setGeneration(e.target.value.replace(/\D/g, "").slice(0, 2))
-                }
+                onChange={(e) => setGeneration(e.target.value.replace(/\D/g, "").slice(0, 2))}
                 inputMode="numeric"
                 placeholder="14"
               />
-            </S.Field>
-            <S.Field>
+            </U.Field>
+            <U.Field>
               <span>학과</span>
-              <S.Input
+              <U.Input
                 value={department}
                 onChange={(e) => setDepartment(e.target.value)}
                 maxLength={30}
               />
-            </S.Field>
-            <S.FieldWide>
-              <span>직책</span>
-              <S.Segmented>
-                <S.Chip
-                  type="button"
-                  $on={!custom && !title}
-                  onClick={() => {
-                    setCustom(false);
-                    setTitle("");
-                  }}
-                >
-                  학회원
-                </S.Chip>
-                {TITLE_PRESETS.map((t) => (
-                  <S.Chip
-                    key={t}
+            </U.Field>
+
+            <S.Wide>
+              <U.FieldBox>
+                <span id={`title-${row.id}`}>직책</span>
+                <S.Segs role="radiogroup" aria-labelledby={`title-${row.id}`}>
+                  <S.Seg
                     type="button"
-                    $on={!custom && title === t}
+                    role="radio"
+                    aria-checked={!custom && !title}
+                    $on={!custom && !title}
                     onClick={() => {
                       setCustom(false);
-                      setTitle(t);
+                      setTitle("");
                     }}
                   >
-                    {t}
-                  </S.Chip>
-                ))}
-                <S.Chip
-                  type="button"
-                  $on={custom}
-                  onClick={() => {
-                    setCustom(true);
-                    if (TITLE_PRESETS.includes(title as never)) setTitle("");
-                  }}
-                >
-                  직접 입력
-                </S.Chip>
-              </S.Segmented>
-              {custom && (
-                <S.Input
-                  value={title}
-                  onChange={(e) => setTitle(e.target.value)}
-                  placeholder="개발팀장, 학술부 등"
-                  maxLength={20}
-                  autoFocus
-                />
-              )}
-            </S.FieldWide>
-            <S.Field>
+                    학회원
+                  </S.Seg>
+                  {TITLE_PRESETS.map((t) => (
+                    <S.Seg
+                      key={t}
+                      type="button"
+                      role="radio"
+                      aria-checked={!custom && title === t}
+                      $on={!custom && title === t}
+                      onClick={() => {
+                        setCustom(false);
+                        setTitle(t);
+                      }}
+                    >
+                      {t}
+                    </S.Seg>
+                  ))}
+                  <S.Seg
+                    type="button"
+                    role="radio"
+                    aria-checked={custom}
+                    $on={custom}
+                    onClick={() => {
+                      setCustom(true);
+                      if (TITLE_PRESETS.includes(title as never)) setTitle("");
+                    }}
+                  >
+                    직접 입력
+                  </S.Seg>
+                </S.Segs>
+                {custom && (
+                  <U.Input
+                    value={title}
+                    onChange={(e) => setTitle(e.target.value)}
+                    placeholder="개발팀장, 학술부 등"
+                    aria-label="직책"
+                    maxLength={20}
+                    autoFocus
+                  />
+                )}
+              </U.FieldBox>
+            </S.Wide>
+
+            <U.Field>
               <span>직책 기수</span>
-              <S.Input
+              <U.Input
                 value={staffGen}
-                onChange={(e) =>
-                  setStaffGen(e.target.value.replace(/\D/g, "").slice(0, 2))
-                }
+                onChange={(e) => setStaffGen(e.target.value.replace(/\D/g, "").slice(0, 2))}
                 inputMode="numeric"
                 placeholder={generation || "15"}
                 disabled={!title.trim()}
               />
               <small>입회 기수와 다를 때만 적으면 됩니다.</small>
-            </S.Field>
+            </U.Field>
           </S.EditGrid>
 
           {/*
@@ -557,43 +912,19 @@ function MemberRow({
             열거형을 고치면 정책과 함수까지 모두 따라가야 하는데 얻는 것이 없다.
           */}
           {row.is_owner ? (
-            <S.Notice>
-              학회 공용 관리자 계정입니다. 운영진이 하는 모든 일을 할 수 있고,
-              권한은 아래 이전으로만 옮길 수 있습니다.
-            </S.Notice>
+            <U.Notice style={{ background: "var(--sheet)" }}>
+              학회 공용 관리자 계정입니다. 운영진이 하는 모든 일을 할 수 있고, 권한은 아래
+              이전으로만 옮길 수 있습니다.
+            </U.Notice>
           ) : (
-            <S.Check>
-              <input
-                type="checkbox"
-                checked={isAdminRole}
-                onChange={(e) => setIsAdminRole(e.target.checked)}
-                disabled={isSelf}
-              />
-              <span>
-                운영진 권한
-                <small>
-                  {isSelf
-                    ? "본인 권한은 스스로 내릴 수 없습니다."
-                    : "승인·명단·통계 화면에 들어올 수 있습니다."}
-                </small>
-              </span>
-            </S.Check>
-          )}
-
-          {/*
-            이전은 관리자만, 그리고 자기 자신이 아닌 승인된 계정에만 보인다.
-            되돌리려면 받은 쪽에서 다시 넘겨줘야 하므로 한 번 묻는다.
-          */}
-          {viewerIsOwner && !row.is_owner && row.status === "approved" && (
-            <S.Actions>
-              <S.Reject
-                type="button"
-                disabled={handing || busy}
-                onClick={() => setAskHand(true)}
-              >
-                {handing ? "넘기는 중" : "관리자 권한 넘기기"}
-              </S.Reject>
-            </S.Actions>
+            <Check checked={isAdminRole} onChange={setIsAdminRole} disabled={isSelf}>
+              운영진 권한
+              <small>
+                {isSelf
+                  ? "본인 권한은 스스로 내릴 수 없습니다."
+                  : "승인·명단·통계 화면에 들어올 수 있습니다."}
+              </small>
+            </Check>
           )}
 
           <Confirm
@@ -614,17 +945,40 @@ function MemberRow({
             onCancel={() => setAskHand(false)}
           />
 
-          {msg && <S.Notice $bad>{msg}</S.Notice>}
+          {msg && (
+            <U.Notice $bad role="alert" style={{ background: "var(--sheet)" }}>
+              {msg}
+            </U.Notice>
+          )}
 
-          <S.Actions>
-            <S.Approve type="button" disabled={busy} onClick={save}>
-              {busy ? "저장 중" : "저장"}
-            </S.Approve>
-            <S.Promote type="button" onClick={() => setOpen(false)}>
-              취소
-            </S.Promote>
-          </S.Actions>
-        </S.EditBox>
+          <U.Actions style={{ justifyContent: "space-between" }}>
+            {/*
+              이전은 관리자만, 그리고 자기 자신이 아닌 승인된 계정에만 보인다.
+              되돌리려면 받은 쪽에서 다시 넘겨줘야 하므로 한 번 묻는다.
+            */}
+            <span>
+              {viewerIsOwner && !row.is_owner && row.status === "approved" && (
+                <U.Small
+                  type="button"
+                  $danger
+                  style={{ background: "var(--sheet)" }}
+                  disabled={handing || busy}
+                  onClick={() => setAskHand(true)}
+                >
+                  {handing ? "넘기는 중" : "관리자 권한 넘기기"}
+                </U.Small>
+              )}
+            </span>
+            <span style={{ display: "flex", gap: 6 }}>
+              <U.Small type="button" style={{ background: "var(--sheet)" }} onClick={() => setOpen(false)}>
+                취소
+              </U.Small>
+              <U.Small type="button" $ink disabled={busy} onClick={save}>
+                {busy ? "저장 중" : "저장"}
+              </U.Small>
+            </span>
+          </U.Actions>
+        </S.Expand>
       )}
     </S.Row>
   );
@@ -713,7 +1067,9 @@ function Stats() {
 
       {failed ? (
         <S.Empty>통계를 불러오지 못했습니다. {failed}</S.Empty>
-      ) : !data ? null : steps[0].value === 0 ? (
+      ) : !data ? (
+        <StatsSkeleton />
+      ) : steps[0].value === 0 ? (
         <S.Empty>이 기간에 쌓인 기록이 없습니다.</S.Empty>
       ) : (
         <>
@@ -850,6 +1206,7 @@ function RosterForm({ onSaved }: { onSaved: () => void }) {
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState("");
   const [bad, setBad] = useState(false);
+  const fileRef = useRef<HTMLInputElement>(null);
 
   const parsed: RosterParse = useMemo(() => parseRoster(text), [text]);
 
@@ -883,86 +1240,118 @@ function RosterForm({ onSaved }: { onSaved: () => void }) {
     setBusy(false);
   };
 
+  const empty = text.trim() === "";
+
   return (
-    <S.FormWide onSubmit={save}>
-      <S.Field>
-        <span>명단 붙여넣기</span>
-        <S.Textarea
-          value={text}
-          onChange={(e) => setText(e.target.value)}
-          placeholder={
-            "hong@gmail.com, 14, 홍길동\n" +
-            "kim@gmail.com, 13, 김철수, 부대표\n" +
-            "lee@gmail.com, 14, 이영희, 대표, 15"
-          }
-          rows={10}
-        />
-        <small>
-          엑셀에서 복사해 붙여넣어도 됩니다. 메일·기수·이름 순서는 상관없고, 네
-          번째 칸에 직책을 적으면 함께 저장됩니다.
-        </small>
-      </S.Field>
+    <U.Form onSubmit={save}>
+      <S.RosterGrid>
+        <div style={{ display: "grid", gap: 18, minWidth: 0 }}>
+          <U.Field>
+            <span>명단 붙여넣기</span>
+            <U.Textarea
+              value={text}
+              onChange={(e) => {
+                setText(e.target.value);
+                if (msg) setMsg("");
+              }}
+              placeholder={
+                "hong@gmail.com, 14, 홍길동\n" +
+                "kim@gmail.com, 13, 김철수, 부대표\n" +
+                "lee@gmail.com, 14, 이영희, 대표, 15"
+              }
+              rows={10}
+            />
+            <small>
+              엑셀에서 복사해 붙여넣어도 됩니다. 메일·기수·이름 순서는 상관없고, 네 번째 칸에
+              직책을 적으면 함께 저장됩니다.
+            </small>
+          </U.Field>
 
-      <S.Field>
-        <span>파일에서 불러오기</span>
-        <S.FileInput
-          type="file"
-          accept=".csv,.tsv,.txt,text/csv,text/plain"
-          onChange={(e) => {
-            const f = e.target.files?.[0];
-            if (f) readFile(f);
-            e.target.value = "";
-          }}
-        />
-        <small>
-          엑셀은 &lsquo;다른 이름으로 저장 &rarr; CSV&rsquo; 로 내보낸 뒤
-          올려주세요.
-        </small>
-      </S.Field>
+          {/* 브라우저의 파일 칸은 숨기고 우리 버튼이 대신 연다. */}
+          <C.FileRow>
+            <U.Small type="button" onClick={() => fileRef.current?.click()}>
+              <UploadSimple size={16} weight="bold" />
+              파일에서 불러오기
+            </U.Small>
+            <span>CSV · TSV · TXT. 엑셀은 CSV 로 내보낸 뒤 올려 주세요.</span>
+          </C.FileRow>
+          <input
+            ref={fileRef}
+            type="file"
+            accept=".csv,.tsv,.txt,text/csv,text/plain"
+            hidden
+            onChange={(e) => {
+              const f = e.target.files?.[0];
+              if (f) readFile(f);
+              e.target.value = "";
+            }}
+          />
+        </div>
 
-      {text.trim() !== "" && (
-        <S.Preview>
-          <strong>{parsed.rows.length}명 인식</strong>
-          {parsed.rows.length > 0 && (
-            <ul>
-              {parsed.rows.slice(0, 5).map((r) => (
-                <li key={r.email}>
-                  {r.generation}기 {r.name}
-                  {r.title
-                    ? r.staff_generation
-                      ? ` · ${r.staff_generation}기 ${r.title}`
-                      : ` · ${r.title}`
-                    : ""}{" "}
-                  — {r.email}
-                </li>
-              ))}
-              {parsed.rows.length > 5 && <li>외 {parsed.rows.length - 5}명</li>}
-            </ul>
-          )}
-          {parsed.skipped.length > 0 && (
-            <S.PreviewSkipped>
-              <strong>{parsed.skipped.length}줄 건너뜀</strong>
-              <ul>
-                {parsed.skipped.slice(0, 5).map((s, i) => (
-                  <li key={i}>
-                    {s.reason} — {s.line}
-                  </li>
-                ))}
-                {parsed.skipped.length > 5 && (
-                  <li>외 {parsed.skipped.length - 5}줄</li>
+        {/*
+           붙여넣은 것이 어떻게 읽혔는지. 넓은 화면에서는 칸 옆에 붙어 따라온다.
+           비어 있을 때도 자리를 지킨다 - 결과가 어디에 뜨는지 미리 보여야 한다.
+        */}
+        <S.RosterSide>
+          <S.Preview aria-live="polite">
+            {empty ? (
+              <>
+                <strong>읽은 결과</strong>
+                <ul>
+                  <li>붙여넣거나 파일을 고르면 몇 명이 읽혔는지, 빠진 줄은 왜 빠졌는지 여기에 보입니다.</li>
+                </ul>
+              </>
+            ) : (
+              <>
+                <strong>{parsed.rows.length}명 인식</strong>
+                {parsed.rows.length > 0 && (
+                  <ul>
+                    {parsed.rows.slice(0, 5).map((r) => (
+                      <li key={r.email}>
+                        {r.generation}기 {r.name}
+                        {r.title
+                          ? r.staff_generation
+                            ? ` · ${r.staff_generation}기 ${r.title}`
+                            : ` · ${r.title}`
+                          : ""}{" "}
+                        · {r.email}
+                      </li>
+                    ))}
+                    {parsed.rows.length > 5 && <li>외 {parsed.rows.length - 5}명</li>}
+                  </ul>
                 )}
-              </ul>
-            </S.PreviewSkipped>
+                {parsed.skipped.length > 0 && (
+                  <S.PreviewSkipped>
+                    <strong>{parsed.skipped.length}줄 건너뜀</strong>
+                    <ul>
+                      {parsed.skipped.slice(0, 5).map((sk, i) => (
+                        <li key={i}>
+                          {sk.reason} · {sk.line}
+                        </li>
+                      ))}
+                      {parsed.skipped.length > 5 && <li>외 {parsed.skipped.length - 5}줄</li>}
+                    </ul>
+                  </S.PreviewSkipped>
+                )}
+              </>
+            )}
+          </S.Preview>
+
+          {msg && (
+            <U.Notice $bad={bad} role="status">
+              {msg}
+            </U.Notice>
           )}
-        </S.Preview>
-      )}
 
-      {msg && <S.Notice $bad={bad}>{msg}</S.Notice>}
-
-      <S.Submit type="submit" disabled={busy || parsed.rows.length === 0}>
-        {busy ? "저장 중" : `${parsed.rows.length}명 명단에 등록`}
-      </S.Submit>
-    </S.FormWide>
+          <U.Go type="submit" disabled={busy || parsed.rows.length === 0} $block>
+            {busy
+              ? "저장 중"
+              : parsed.rows.length > 0
+                ? `${parsed.rows.length}명 명단에 등록`
+                : "명단에 등록"}
+          </U.Go>
+        </S.RosterSide>
+      </S.RosterGrid>
+    </U.Form>
   );
 }
-
