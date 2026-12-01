@@ -1,5 +1,5 @@
 import GlobalStyle from "styles/GlobalStyle";
-import { useState, useEffect } from "react";
+import React, { useState, useEffect } from "react";
 import type { AppProps } from "next/app";
 import { Session } from "next-auth";
 import { SessionProvider } from "next-auth/react";
@@ -22,6 +22,26 @@ const defaultDescription =
 const defaultImage =
   "https://next-recruit.s3.ap-northeast-2.amazonaws.com/assets/mail-main.png";
 const defaultUrl = "https://www.next-ku.com/";
+
+/*
+ * 학회원 공간(/members 아래 전부와 /admin)은 공개 사이트와 다른 뼈대를 쓴다.
+ *
+ * 두 가지를 건너뛴다. 사이트 머리(Header)는 학회원 공간이 자기 내비게이션을
+ * 갖고 있어서 겹치고, 페이지를 옮길 때 화면 전체를 로딩으로 바꿔치우는 동작은
+ * 글을 쓰는 화면에서 치명적이다 - 뼈대가 통째로 사라졌다 돌아오면서 읽어 둔
+ * 자료와 연결이 함께 끊긴다.
+ *
+ * 게시판 · 내 정보 · 운영(components/members/Shell)과 데모데이 작업 공간
+ * (components/demoday/Shell)이 각자 뼈대를 갖고, 페이지가 getLayout 으로 고른다.
+ * 로그인 화면(/login)은 여기 들지 않는다. 들어오기 전의 화면이라 공개 사이트의
+ * 머리를 그대로 쓴다.
+ */
+const isWorkspace = (pathname: string) =>
+  pathname === "/members" || pathname.startsWith("/members/") || pathname === "/admin";
+
+type WithLayout = AppProps["Component"] & {
+  getLayout?: (page: React.ReactElement) => React.ReactNode;
+};
 
 export default function App({
   Component,
@@ -96,6 +116,10 @@ export default function App({
   // 서버에서 HTML 을 만들 때도 값이 있어야 하므로 effect 가 아니라 여기서 계산한다.
   const canonical = canonicalOf(router.asPath);
 
+  const workspace = isWorkspace(router.pathname);
+  // 페이지가 자기 뼈대를 알려준다. 같은 뼈대를 쓰는 화면끼리는 뼈대가 유지된다.
+  const getLayout = (Component as WithLayout).getLayout ?? ((page) => page);
+
   return (
     <SessionProvider session={pageProps.session}>
       <RecoilRoot>
@@ -122,7 +146,9 @@ export default function App({
                 property="og:description"
                 content="고려대학교 소프트웨어 창업학회 NEXT(구 멋쟁이사자처럼 고려대). 개발과 창업을 함께 배우는 고려대 창업 동아리로, 학부생·대학원생·졸업생 누구나 전공과 코딩 경험에 상관없이 지원할 수 있습니다."
               />
+              {/* key 를 준다. 화면이 자기 그림으로 덮을 수 있어야 한다(데모데이 작업 공간). */}
               <meta
+                key="og:image"
                 property="og:image"
                 content="https://next-recruit.s3.ap-northeast-2.amazonaws.com/assets/mail-main.png"
               />
@@ -141,6 +167,7 @@ export default function App({
                 content="고려대학교 소프트웨어 창업학회 NEXT(구 멋쟁이사자처럼 고려대). 개발과 창업을 함께 배우는 고려대 창업 동아리로, 학부생·대학원생·졸업생 누구나 전공과 코딩 경험에 상관없이 지원할 수 있습니다."
               />
               <meta
+                key="twitter:image"
                 name="twitter:image"
                 content="https://next-recruit.s3.ap-northeast-2.amazonaws.com/assets/mail-main.png"
               />
@@ -160,7 +187,7 @@ export default function App({
                 content="고려대학교 소프트웨어 창업학회 NEXT(구 멋쟁이사자처럼 고려대). 개발과 창업을 함께 배우는 고려대 창업 동아리로, 학부생·대학원생·졸업생 누구나 전공과 코딩 경험에 상관없이 지원할 수 있습니다."
               />
             </Head>
-            <Header></Header>
+            {!workspace && <Header></Header>}
             {/* GA 설정 시작 */}
             <Script
               strategy="afterInteractive"
@@ -179,7 +206,13 @@ export default function App({
               strategy="afterInteractive"
             />
             {/* GA 설정 끝 */}
-            {loading ? <Loading /> : <Component {...pageProps} />}
+            {workspace ? (
+              getLayout(<Component {...pageProps} />)
+            ) : loading ? (
+              <Loading />
+            ) : (
+              <Component {...pageProps} />
+            )}
             {/* <Loading /> */}
           </GlobalStyle>
         </ChakraProvider>

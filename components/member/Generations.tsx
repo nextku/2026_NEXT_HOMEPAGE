@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from "react";
 
-import Confirm from "components/ui/Confirm";
+import Confirm from "components/members/Confirm";
+import DateField from "components/members/DateField";
 import {
   POSITION_LABEL,
   createGeneration,
@@ -12,7 +13,8 @@ import {
   type GenerationRow,
   type Position,
 } from "lib/generations";
-import * as S from "styles/member/style";
+import * as S from "styles/members/admin";
+import * as U from "styles/members/ui";
 
 /**
  * 기수 관리.
@@ -75,7 +77,23 @@ export default function Generations() {
     setBusy(false);
   };
 
-  if (rows === null) return null;
+  // 읽는 동안에는 기수 줄 모양의 자리 표시를 둔다. 빈 화면으로 두면 탭을 눌러도 반응이 없어 보인다.
+  if (rows === null) {
+    return (
+      <div aria-busy="true">
+        {[0, 1, 2].map((i) => (
+          <div
+            key={i}
+            style={{ display: "flex", gap: 18, padding: "17px 0", borderBottom: "1px solid var(--line)" }}
+          >
+            <U.Line $w="48px" $h={22} />
+            <U.Line $w="150px" $h={14} style={{ marginTop: 4 }} />
+            <U.Line $w={`${30 - i * 6}%`} $h={14} style={{ marginTop: 4 }} />
+          </div>
+        ))}
+      </div>
+    );
+  }
 
   return (
     <>
@@ -96,12 +114,11 @@ export default function Generations() {
 
       <S.GenTop>
         <S.GenHint>
-          기수마다 활동 기간과 인원을 관리합니다. 활동 중 표시는 종료일로
-          정해집니다.
+          {rows.length > 0 ? `${rows.length}개 기수` : ""}
         </S.GenHint>
-        <S.Approve type="button" onClick={add} disabled={busy}>
-          기수 추가
-        </S.Approve>
+        <S.Add type="button" onClick={add} disabled={busy}>
+          {rows.length > 0 ? `${rows[0].number + 1}기 추가` : "기수 추가"}
+        </S.Add>
       </S.GenTop>
 
       {error && <S.Notice $bad>{error}</S.Notice>}
@@ -139,31 +156,28 @@ export default function Generations() {
                   <S.GenEdit>
                     <S.Field>
                       <span>활동 시작</span>
-                      <S.Input
-                        type="date"
-                        defaultValue={g.started_on ?? ""}
-                        onBlur={(e) =>
-                          save(g, { started_on: e.target.value || null })
-                        }
+                      {/* 칸을 떠날 때 저장한다(예전과 같다). 날짜가 온전할 때만. */}
+                      <DateField
+                        label="활동 시작"
+                        value={g.started_on ?? ""}
+                        onCommit={(v) => save(g, { started_on: v || null })}
                       />
                     </S.Field>
                     <S.Field>
                       <span>활동 종료</span>
-                      <S.Input
-                        type="date"
-                        defaultValue={g.ended_on ?? ""}
-                        onBlur={(e) =>
-                          save(g, { ended_on: e.target.value || null })
-                        }
+                      <DateField
+                        label="활동 종료"
+                        value={g.ended_on ?? ""}
+                        onCommit={(v) => save(g, { ended_on: v || null })}
                       />
                     </S.Field>
                     {/* 비워두면 활동 중으로 본다. 그것이 대부분의 경우다. */}
                     <S.GenHint style={{ flex: 1 }}>
                       종료일을 비워두면 활동 중으로 봅니다.
                     </S.GenHint>
-                    <S.Reject type="button" onClick={() => setRemoving(g)}>
+                    <S.Remove type="button" onClick={() => setRemoving(g)}>
                       기수 지우기
-                    </S.Reject>
+                    </S.Remove>
                   </S.GenEdit>
                 )}
               </S.GenRow>

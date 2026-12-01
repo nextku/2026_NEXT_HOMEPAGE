@@ -1,8 +1,17 @@
+import { ArrowLeft } from "@phosphor-icons/react/dist/csr/ArrowLeft";
+import { Heart } from "@phosphor-icons/react/dist/csr/Heart";
 import Head from "next/head";
 import dynamic from "next/dynamic";
+import Link from "next/link";
 import { useRouter } from "next/router";
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 
+import Face from "components/demoday/people/Face";
+import GrowText from "components/demoday/ui/GrowText";
+import Confirm from "components/members/Confirm";
+import MembersLayout from "components/members/Shell";
+import Swap from "components/members/Swap";
+import { deadlineText, lastBoard } from "components/members/postText";
 import {
   authorText,
   fetchComments,
@@ -13,11 +22,10 @@ import {
   type Comment,
   type Post,
 } from "lib/community";
-import Confirm from "components/ui/Confirm";
 import { createClient } from "lib/supabase/client";
 import { useAuth } from "lib/supabase/useAuth";
-import * as C from "styles/community/style";
-import * as S from "styles/member/style";
+import * as B from "styles/members/board";
+import * as U from "styles/members/ui";
 
 const PostBody = dynamic(() => import("components/editor/PostBody"), {
   ssr: false,
@@ -49,12 +57,46 @@ export default function PostPage() {
   const [liked, setLiked] = useState(false);
   const [missing, setMissing] = useState(false);
 
+  /*
+     글 번호가 아닌 주소가 이 화면으로 들어온 경우(/members/demoday, /members/write).
+
+     개발 서버는 "어떤 화면이 있는가" 의 목록을 브라우저가 1년 동안 저장하게
+     내보낸다(Next 13.1 의 _devPagesManifest.json). 그 뒤에 생긴 화면은 옛 목록에
+     없어서, 링크를 누르면 브라우저가 글 화면(/members/[id])으로 잘못 읽고 "글을 찾을
+     수 없습니다" 를 띄웠다. 서버는 제대로 알고 있으므로, 글 번호가 아닌 것이 링크로
+     들어오면 서버에서 다시 받아 온다.
+
+     되풀이를 막는 기준은 "이 주소를 서버가 직접 이 화면으로 내려보냈는가" 다.
+     서버가 내려보낸 것이면 정말 이 화면이 맞으므로(없는 글) 다시 받지 않는다.
+     횟수로 막으면 안 된다 - 한 번만 고쳐 주고 두 번째부터는 다시 틀린 화면이 떴다.
+  */
+  const misrouted = !!id && !/^[0-9a-f]{8}-[0-9a-f-]{27}$/i.test(id);
+  useEffect(() => {
+    if (!misrouted) return;
+    const loaded = window.performance.getEntriesByType("navigation")[0] as
+      | PerformanceNavigationTiming
+      | undefined;
+    const servedHere =
+      !!loaded &&
+      new URL(loaded.name, window.location.href).pathname === window.location.pathname &&
+      (window as unknown as { __NEXT_DATA__?: { page?: string } }).__NEXT_DATA__?.page ===
+        "/members/[id]";
+    if (servedHere) {
+      // 서버도 이 화면이라고 한 주소다. 글 번호 모양이 아니므로 없는 글이다.
+      setMissing(true);
+      return;
+    }
+    window.location.replace(window.location.href);
+  }, [misrouted]);
+
+
   useEffect(() => {
     if (!loading && !session) router.replace("/login");
   }, [loading, session, router]);
 
   useEffect(() => {
-    if (!isApproved || !id) return;
+    // 글 번호가 아닌 주소는 읽으러 가지 않는다(위에서 서버에 다시 묻는다).
+    if (!isApproved || !id || misrouted) return;
     let alive = true;
 
     (async () => {
@@ -152,7 +194,30 @@ export default function PostPage() {
     router.replace("/members");
   };
 
-  if (loading || !session) return null;
+  /*
+     돌아갈 곳. 목록에서 판을 골라 들어왔다면 그 판으로 돌아간다. 늘 전체 목록으로
+     보내면 채용 글을 차례로 읽는 사람이 글 하나를 볼 때마다 판을 다시 골라야 한다.
+     브라우저에서만 아는 값이라 처음 그림에서는 전체 목록을 가리킨다.
+  */
+  const [back, setBack] = useState("/members");
+  useEffect(() => setBack(lastBoard()), []);
+
+  if (loading || !session) {
+    return (
+      <U.Page aria-busy="true">
+        <B.TopRow />
+        <PostSkeleton />
+      </U.Page>
+    );
+  }
+
+  const due = post?.deadline ? deadlineText(post.deadline) : null;
+  const who = authorText(
+    author?.name ?? null,
+    author?.generation ?? null,
+    author?.title,
+    author?.staff_generation,
+  );
 
   return (
     <>
@@ -171,88 +236,120 @@ export default function PostPage() {
         <meta name="robots" content="noindex" />
       </Head>
 
-      <S.Page>
-        <C.Reading>
-          <C.Spread style={{ marginBottom: "1.6rem" }}>
-            <C.Back type="button" onClick={() => router.push("/members")}>
-              ← 게시판
-            </C.Back>
-            {mine || isAdmin ? (
-              <C.Row>
-                {mine && (
-                  <C.Ghost
-                    type="button"
-                    onClick={() => router.push(`/members/write?id=${post!.id}`)}
-                  >
-                    고치기
-                  </C.Ghost>
-                )}
-                <C.Ghost type="button" onClick={() => setAskDelete(true)}>
-                  지우기
-                </C.Ghost>
-              </C.Row>
-            ) : null}
-          </C.Spread>
+      <U.Page>
+        <B.TopRow>
+          <Link href={back} passHref legacyBehavior>
+            <U.Quiet as="a">
+              <ArrowLeft size={16} weight="bold" />
+              게시판
+            </U.Quiet>
+          </Link>
+          {post && (mine || isAdmin) ? (
+            <U.Actions>
+              {mine && (
+                <U.Small type="button" onClick={() => router.push(`/members/write?id=${post.id}`)}>
+                  고치기
+                </U.Small>
+              )}
+              <U.Small type="button" $danger onClick={() => setAskDelete(true)}>
+                지우기
+              </U.Small>
+            </U.Actions>
+          ) : null}
+        </B.TopRow>
 
-          {missing ? (
-            <C.Empty>글을 찾을 수 없습니다. 지워졌을 수 있습니다.</C.Empty>
-          ) : !post ? null : (
-            <>
-              <C.PostHead>
-                <C.BoardChip>{boardName}</C.BoardChip>
-                <h1>{post.title}</h1>
-                <C.Byline>
-                  <b>
-                    {authorText(
-                      author?.name ?? null,
-                      author?.generation ?? null,
-                      author?.title,
-                      author?.staff_generation,
+        {missing ? (
+          <B.Blank>
+            <p>글을 찾을 수 없습니다. 지워졌을 수 있습니다.</p>
+            <Link href={back} passHref legacyBehavior>
+              <U.Plain as="a">게시판으로</U.Plain>
+            </Link>
+          </B.Blank>
+        ) : (
+          <Swap ready={!!post} skeleton={<PostSkeleton />}>
+            {post && (
+              <>
+                <B.PostHead>
+                  <p>
+                    {boardName}
+                    {post.pinned ? " · 고정" : ""}
+                  </p>
+                  <h1>{post.title}</h1>
+
+                  {(post.company || due) && (
+                    <B.PostFacts>
+                      {post.company}
+                      {/* 지난 마감은 옅게. 아직 낼 수 있는 것만 본문 글자의 무게로 선다. */}
+                      {due && (due.over ? <span>{due.text}</span> : due.text)}
+                      {due && post.deadline && <span>{post.deadline.replace(/-/g, ". ")}</span>}
+                    </B.PostFacts>
+                  )}
+
+                  <B.Byline>
+                    {/* 글쓴이를 못 읽었으면 얼굴 자리도 그리지 않는다. 이름만 글자로 남는다. */}
+                    {author ? (
+                      <Link href={`/members/people/${post.author_id}`} passHref legacyBehavior>
+                        <B.Author aria-label={`${who} 프로필`}>
+                          <Face id={post.author_id} name={author.name ?? "?"} size={28} />
+                          <b>{who}</b>
+                        </B.Author>
+                      </Link>
+                    ) : (
+                      <span>{who}</span>
                     )}
-                  </b>
-                  <span>{whenText(post.created_at)}</span>
-                  {post.view_count > 0 && <span>조회 {post.view_count}</span>}
-                  {post.company && <span>{post.company}</span>}
-                  {post.deadline && <span>마감 {post.deadline}</span>}
-                </C.Byline>
-              </C.PostHead>
+                    <span>{whenText(post.created_at)}</span>
+                    {post.view_count > 0 && <span>조회 {post.view_count}</span>}
+                  </B.Byline>
+                </B.PostHead>
 
-              <PostBody doc={post.content} />
+                <B.PostBody>
+                  <PostBody doc={post.content} />
+                </B.PostBody>
 
-              <C.Row style={{ marginTop: "clamp(2.4rem, 4vw, 3.6rem)" }}>
-                <C.Like type="button" $on={liked} onClick={onLike}>
-                  <svg
-                    viewBox="0 0 24 24"
-                    fill={liked ? "currentColor" : "none"}
-                    stroke="currentColor"
-                    strokeWidth="1.8"
-                    strokeLinejoin="round"
-                    aria-hidden="true"
-                  >
-                    <path d="M12 20s-7-4.35-7-9.5A4.5 4.5 0 0112 7a4.5 4.5 0 017 3.5c0 5.15-7 9.5-7 9.5z" />
-                  </svg>
-                  {likes > 0 ? likes : "좋아요"}
-                </C.Like>
-              </C.Row>
+                <U.Actions style={{ marginTop: 22 }}>
+                  <B.Like type="button" $on={liked} aria-pressed={liked} onClick={onLike}>
+                    <Heart size={18} weight={liked ? "fill" : "regular"} />
+                    {likes > 0 ? `좋아요 ${likes}` : "좋아요"}
+                  </B.Like>
+                </U.Actions>
 
-              <CommentSection
-                postId={post.id}
-                comments={comments}
-                loadError={commentError}
-                meId={session.user.id}
-                meName={profile?.name ?? ""}
-                isAdmin={isAdmin}
-                reload={async () => {
-                  const c = await fetchComments(post.id);
-                  setComments(c.rows);
-                  setCommentError(c.error);
-                }}
-              />
-            </>
-          )}
-        </C.Reading>
-      </S.Page>
+                <CommentSection
+                  postId={post.id}
+                  comments={comments}
+                  loadError={commentError}
+                  meId={session.user.id}
+                  meName={profile?.name ?? ""}
+                  isAdmin={isAdmin}
+                  reload={async () => {
+                    const c = await fetchComments(post.id);
+                    setComments(c.rows);
+                    setCommentError(c.error);
+                  }}
+                />
+              </>
+            )}
+          </Swap>
+        )}
+      </U.Page>
     </>
+  );
+}
+
+PostPage.getLayout = (page: React.ReactElement) => <MembersLayout>{page}</MembersLayout>;
+
+/** 글과 같은 조판의 자리 표시. 판 이름, 제목, 글쓴이 줄, 본문 몇 줄. */
+function PostSkeleton() {
+  return (
+    <div style={{ marginTop: 26 }}>
+      <U.Line $w="72px" $h={14} />
+      <U.Line $w="78%" $h={36} style={{ marginTop: 14 }} />
+      <U.Line $w="210px" $h={16} style={{ marginTop: 22 }} />
+      <div style={{ marginTop: 58 }}>
+        {[94, 88, 97, 61].map((w, i) => (
+          <U.Line key={i} $w={`${w}%`} $h={15} style={{ marginTop: 16 }} />
+        ))}
+      </div>
+    </div>
   );
 }
 
@@ -276,13 +373,21 @@ function CommentSection({
   reload: () => Promise<void>;
 }) {
   const [body, setBody] = useState("");
+  /*
+     답글은 그 댓글 바로 아래에 칸이 열린다. 예전에는 "답글" 을 누르면 맨 아래의
+     댓글 칸이 답글 칸으로 바뀌었는데, 댓글이 많으면 그 칸이 화면 밖에 있어서
+     눌러도 아무 일도 없는 것처럼 보였다. 글도 따로 담는다 - 댓글을 쓰다가 답글을
+     눌러도 쓰던 댓글이 답글로 넘어가지 않는다.
+  */
   const [replyTo, setReplyTo] = useState<string | null>(null);
+  const [reply, setReply] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
-  const send = async (e: React.FormEvent) => {
+  const send = async (e: React.FormEvent, parent: string | null) => {
     e.preventDefault();
-    if (busy || !body.trim()) return;
+    const text = (parent ? reply : body).trim();
+    if (busy || !text) return;
     setBusy(true);
     setError("");
 
@@ -297,9 +402,9 @@ function CommentSection({
       .from("post_comments")
       .insert({
         post_id: postId,
-        parent_id: replyTo,
+        parent_id: parent,
         author_id: meId,
-        body: body.trim(),
+        body: text,
       });
 
     if (err) {
@@ -308,8 +413,12 @@ function CommentSection({
       return;
     }
 
-    setBody("");
-    setReplyTo(null);
+    if (parent) {
+      setReply("");
+      setReplyTo(null);
+    } else {
+      setBody("");
+    }
     await reload();
     setBusy(false);
   };
@@ -352,58 +461,109 @@ function CommentSection({
   // 개수는 남아 있는 것만. 목록의 댓글 수(post_list)도 같은 기준이다.
   const liveCount = all.filter((c) => !c.deleted_at).length;
 
-  const one = (c: Comment, isReply: boolean) => (
-    <C.Comment key={c.id} $reply={isReply}>
-      {/* 지운 자리에는 누가 썼는지 적지 않는다. 남기는 것은 답글이 매달릴
-          자리뿐이고, 지운 사람을 알릴 이유는 없다. */}
-      {!c.deleted_at && (
-        <C.CommentHead>
-          <b>
-            {authorText(c.author?.name ?? null, c.author?.generation ?? null)}
-          </b>
-          <span>{whenText(c.created_at)}</span>
-        </C.CommentHead>
-      )}
+  /*
+     처음 받았을 때 있던 댓글들. 그 뒤에 생긴 것(방금 내가 단 것)만 올라오며
+     나타난다. 화면이 열릴 때 있던 것까지 움직이면 읽기 전에 글이 흔들린다.
+     움직임이 끝날 만큼 기다린 뒤에 "본 것" 으로 옮긴다 - 그 사이에 다시 그려져도
+     같은 댓글이 두 번 올라오지 않는다.
+  */
+  const seen = useRef<Set<string> | null>(null);
+  useEffect(() => {
+    if (!comments) return;
+    if (seen.current === null) {
+      seen.current = new Set(comments.map((c) => c.id));
+      return;
+    }
+    const t = window.setTimeout(() => {
+      seen.current = new Set(comments.map((c) => c.id));
+    }, 700);
+    return () => window.clearTimeout(t);
+  }, [comments]);
+  const isNew = (id: string) => seen.current !== null && !seen.current.has(id);
 
+  const one = (c: Comment, isReply: boolean) => (
+    <B.Comment key={c.id} $reply={isReply} data-new={isNew(c.id) ? "" : undefined}>
       {c.deleted_at ? (
-        <C.CommentBody style={{ color: "#a9a196" }}>
-          지워진 댓글입니다.
-        </C.CommentBody>
+        /* 지운 자리에는 누가 썼는지 적지 않는다. 남기는 것은 답글이 매달릴
+           자리뿐이고, 지운 사람을 알릴 이유는 없다. */
+        <p className="gone">지워진 댓글입니다.</p>
       ) : (
         <>
-          <C.CommentBody>{c.body}</C.CommentBody>
-          <C.CommentActions>
-            {!isReply && (
-              <button
-                type="button"
-                onClick={() => setReplyTo(replyTo === c.id ? null : c.id)}
-              >
-                {replyTo === c.id ? "답글 취소" : "답글"}
-              </button>
-            )}
-            {(c.author_id === meId || isAdmin) && (
-              <button type="button" onClick={() => setAskRemove(c.id)}>
-                지우기
-              </button>
-            )}
-          </C.CommentActions>
+          <header>
+            <Link href={`/members/people/${c.author_id}`}>
+              {authorText(c.author?.name ?? null, c.author?.generation ?? null)}
+            </Link>
+            <span>{whenText(c.created_at)}</span>
+            <B.CommentActions>
+              {!isReply && (
+                <button
+                  type="button"
+                  aria-pressed={replyTo === c.id}
+                  onClick={() => {
+                    setReplyTo(replyTo === c.id ? null : c.id);
+                    setReply("");
+                  }}
+                >
+                  답글
+                </button>
+              )}
+              {(c.author_id === meId || isAdmin) && (
+                <button type="button" onClick={() => setAskRemove(c.id)}>
+                  지우기
+                </button>
+              )}
+            </B.CommentActions>
+          </header>
+          <p>{c.body}</p>
         </>
       )}
 
       {repliesOf(c.id).map((r) => one(r, true))}
-    </C.Comment>
+
+      {!isReply && replyTo === c.id && (
+        <B.ReplyForm onSubmit={(e) => send(e, c.id)}>
+          <GrowText
+            label="답글"
+            value={reply}
+            onChange={setReply}
+            placeholder={`${c.author?.name?.trim() || "이 댓글"}에 답글을 적어 주세요`}
+            rows={2}
+          />
+          <U.Actions $end>
+            <U.Small type="button" onClick={() => setReplyTo(null)}>
+              취소
+            </U.Small>
+            <U.Small type="submit" $ink disabled={busy || !reply.trim()}>
+              {busy ? "올리는 중" : "답글 올리기"}
+            </U.Small>
+          </U.Actions>
+        </B.ReplyForm>
+      )}
+    </B.Comment>
   );
 
   return (
-    <C.Comments>
-      <h2>댓글 {liveCount > 0 ? liveCount : ""}</h2>
+    <B.Block>
+      <U.SectionHead>
+        댓글{liveCount > 0 && <span>{liveCount}</span>}
+      </U.SectionHead>
 
       {loadError ? (
-        <C.EditorError>댓글을 불러오지 못했습니다. {loadError}</C.EditorError>
-      ) : comments === null ? null : comments.length === 0 ? (
-        <C.Empty style={{ padding: "2.4rem 0" }}>첫 댓글을 남겨보세요.</C.Empty>
+        <U.Notice $bad style={{ marginTop: 16 }}>
+          댓글을 불러오지 못했습니다. {loadError}
+        </U.Notice>
       ) : (
-        <C.CommentList>{roots.map((c) => one(c, false))}</C.CommentList>
+        <Swap
+          ready={comments !== null}
+          skeleton={
+            <div style={{ padding: "22px 0" }}>
+              <U.Line $w="120px" $h={13} />
+              <U.Line $w="70%" $h={15} style={{ marginTop: 12 }} />
+            </div>
+          }
+        >
+          {roots.length > 0 && <div>{roots.map((c) => one(c, false))}</div>}
+        </Swap>
       )}
 
       <Confirm
@@ -416,24 +576,26 @@ function CommentSection({
         onCancel={() => setAskRemove(null)}
       />
 
-      <C.CommentForm onSubmit={send}>
-        <C.CommentInput
+      <B.CommentForm onSubmit={(e) => send(e, null)}>
+        <GrowText
+          label="댓글"
           value={body}
-          onChange={(e) => setBody(e.target.value)}
-          placeholder={replyTo ? "답글을 적어주세요" : "댓글을 적어주세요"}
+          onChange={setBody}
+          // 댓글이 하나도 없을 때의 안내는 따로 줄을 세우지 않고 칸 안에서 한다.
+          placeholder={comments !== null && liveCount === 0 ? "첫 댓글을 남겨 보세요" : "댓글을 적어 주세요"}
+          rows={2}
         />
-        {error && <C.EditorError>{error}</C.EditorError>}
-        <C.Row>
-          {replyTo && (
-            <C.Ghost type="button" onClick={() => setReplyTo(null)}>
-              답글 취소
-            </C.Ghost>
-          )}
-          <C.Primary type="submit" disabled={busy || !body.trim()}>
-            {busy ? "올리는 중" : replyTo ? "답글 올리기" : "댓글 올리기"}
-          </C.Primary>
-        </C.Row>
-      </C.CommentForm>
-    </C.Comments>
+        {error && (
+          <U.Notice $bad role="alert">
+            {error}
+          </U.Notice>
+        )}
+        <U.Actions $end>
+          <U.Ink type="submit" disabled={busy || !body.trim()}>
+            {busy ? "올리는 중" : "댓글 올리기"}
+          </U.Ink>
+        </U.Actions>
+      </B.CommentForm>
+    </B.Block>
   );
 }

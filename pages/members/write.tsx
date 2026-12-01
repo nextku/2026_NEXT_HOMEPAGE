@@ -1,15 +1,22 @@
+import { ArrowLeft } from "@phosphor-icons/react/dist/csr/ArrowLeft";
+import { X } from "@phosphor-icons/react/dist/csr/X";
 import type { JSONContent } from "@tiptap/react";
 import Head from "next/head";
 import dynamic from "next/dynamic";
 import { useRouter } from "next/router";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 
+import Select from "components/demoday/ui/Select";
+import DateField from "components/members/DateField";
+import MembersLayout from "components/members/Shell";
 import { fetchBoards, fetchPost, type Board } from "lib/community";
 import { excerptFrom, firstImage, isEmptyDoc } from "lib/editor";
 import { createClient } from "lib/supabase/client";
 import { useAuth } from "lib/supabase/useAuth";
-import * as C from "styles/community/style";
-import * as S from "styles/member/style";
+import * as D from "styles/demoday/doc";
+import * as B from "styles/members/board";
+import * as E from "styles/members/editor";
+import * as U from "styles/members/ui";
 
 /*
  * 편집기는 브라우저에서만 뜬다. 서버에서 그리면 hydration 이 어긋나고,
@@ -17,7 +24,7 @@ import * as S from "styles/member/style";
  */
 const PostEditor = dynamic(() => import("components/editor/PostEditor"), {
   ssr: false,
-  loading: () => <C.EditorShell aria-busy="true" />,
+  loading: () => <E.EditorShell aria-busy="true" />,
 });
 
 /**
@@ -104,7 +111,7 @@ export default function Write() {
         putTitle(d.title ?? "");
         putDoc(d.doc ?? null);
         putBoard(d.boardId ?? "");
-        setSavedNote("쓰던 글을 불러왔습니다");
+        setSavedNote("쓰던 글을 이어서 엽니다");
       }
     } catch {
       // 저장소를 못 읽어도 새 글로 시작하면 된다.
@@ -132,12 +139,19 @@ export default function Write() {
     setBoardId(v);
   };
 
-  // 게시판이 아직 안 정해졌으면 주소의 값, 그것도 없으면 첫 번째.
+  /*
+     게시판이 아직 안 정해졌으면 주소의 값, 그것도 없으면 이 사람이 쓸 수 있는 첫 판.
+
+     예전에는 무조건 첫 판이었다. 첫 판은 운영진만 쓰는 공지라서, 일반 학회원이
+     전체 목록에서 글쓰기를 누르면 공지가 골라진 채로 열리고 올리기 단추가 이유도
+     없이 꺼져 있었다. 쓸 수 없는 판을 기본으로 고르지 않는다.
+  */
   useEffect(() => {
     if (boardId || boards.length === 0) return;
     const found = queryBoard && boards.find((b) => b.slug === queryBoard);
-    putBoard((found || boards[0]).id);
-  }, [boards, boardId, queryBoard]);
+    const open = boards.find((b) => b.write_role === "member" || isAdmin);
+    putBoard((found || open || boards[0]).id);
+  }, [boards, boardId, queryBoard, isAdmin]);
 
   /*
    * 임시 저장.
@@ -160,7 +174,7 @@ export default function Write() {
         return;
       }
       localStorage.setItem(DRAFT_KEY, JSON.stringify({ title: t, doc: d, boardId: b }));
-      setSavedNote(`${stamp()} 저장됨`);
+      setSavedNote(`임시 저장됨 · ${stamp()}`);
     } catch {
       // 저장 못 해도 글 쓰는 데는 지장이 없다.
     }
@@ -209,6 +223,8 @@ export default function Write() {
     if (busy) return;
     if (!title.trim()) {
       setError("제목을 적어주세요.");
+      // 올리기는 화면 아래에 붙어 있다. 무엇이 비었는지 그 칸으로 데려가 보여준다.
+      titleRef.current?.focus();
       return;
     }
     if (isEmptyDoc(doc)) {
@@ -262,25 +278,35 @@ export default function Write() {
     router.replace(`/members/${res.data.id}`);
   };
 
-  if (loading || !session || !profile) return null;
+  if (loading || !session || !profile) {
+    // 글쓰기 화면과 같은 조판의 자리 표시: 돌아가기, 올릴 곳, 제목, 도구 막대, 본문.
+    return (
+      <U.Page aria-busy="true">
+        <B.TopRow />
+        <U.Line $w="150px" $h={34} style={{ marginTop: 26 }} />
+        <U.Line $w="46%" $h={40} style={{ marginTop: 30 }} />
+        <U.Line $w="100%" $h={46} style={{ marginTop: 26, borderRadius: 999 }} />
+        <U.Line $w="92%" $h={15} style={{ marginTop: 40 }} />
+        <U.Line $w="74%" $h={15} style={{ marginTop: 16 }} />
+      </U.Page>
+    );
+  }
 
   if (!isApproved) {
     return (
-      <S.Page>
-        <S.Narrow>
-          <S.Intro>
-            <h1>아직 글을 쓸 수 없습니다</h1>
-            <p>운영진 승인이 끝나면 글쓰기가 열립니다.</p>
-          </S.Intro>
-          <S.Actions>
-            <S.Approve type="button" onClick={() => router.push("/members")}>
-              돌아가기
-            </S.Approve>
-          </S.Actions>
-        </S.Narrow>
-      </S.Page>
+      <U.Narrow>
+        <U.Title>아직 글을 쓸 수 없습니다</U.Title>
+        <U.Lead>운영진 승인이 끝나면 글쓰기가 열립니다.</U.Lead>
+        <U.Actions style={{ marginTop: 28 }}>
+          <U.Go type="button" onClick={() => router.push("/members")}>
+            돌아가기
+          </U.Go>
+        </U.Actions>
+      </U.Narrow>
     );
   }
+
+  const writable = boards.filter((b) => b.write_role === "member" || isAdmin);
 
   return (
     <>
@@ -289,96 +315,119 @@ export default function Write() {
         <meta name="robots" content="noindex" />
       </Head>
 
-      <S.Page>
-        <C.Reading>
-          <C.Spread style={{ marginBottom: "1.6rem" }}>
-            <C.Back type="button" onClick={() => router.back()}>
-              ← 돌아가기
-            </C.Back>
-            <C.Row>
-              <C.SaveState>{savedNote}</C.SaveState>
-              {/* 고칠 때는 원본이 있으므로 임시 저장을 두지 않는다. */}
-              {!editId && (
-                <C.Ghost type="button" onClick={save}>
-                  임시 저장
-                </C.Ghost>
-              )}
-              <C.Primary
-                type="button"
-                onClick={submit}
-                disabled={busy || !canWrite}
-              >
-                {busy ? "올리는 중" : editId ? "수정 완료" : "올리기"}
-              </C.Primary>
-            </C.Row>
-          </C.Spread>
+      <U.Page>
+        <B.TopRow>
+          <U.Quiet type="button" onClick={() => router.back()}>
+            <ArrowLeft size={16} weight="bold" />
+            돌아가기
+          </U.Quiet>
+        </B.TopRow>
 
-          <C.WriteMeta>
-            <C.Field>
-              <span>게시판</span>
-              <C.Select
+        {/*
+           올릴 곳은 설정이다. 이 화면의 일은 제목과 본문이므로, 이름표와 값을 한 줄에
+           놓아 자리를 덜 쓴다. 채용 글의 회사와 마감도 좁은 화면에서 한 줄에 선다.
+        */}
+        <B.WriteMeta>
+          <B.WritePick>
+            <span>올릴 곳</span>
+            {/* 판 목록이 오기 전에는 고를 것이 없다. 자리만 지킨다. */}
+            {writable.length > 0 && boardId ? (
+              <Select
+                label="게시판"
                 value={boardId}
-                onChange={(e) => putBoard(e.target.value)}
-              >
-                {boards
-                  .filter((b) => b.write_role === "member" || isAdmin)
-                  .map((b) => (
-                    <option key={b.id} value={b.id}>
-                      {b.name}
-                    </option>
-                  ))}
-              </C.Select>
-            </C.Field>
-
-            {isCareer && (
-              <>
-                <C.Field>
-                  <span>회사 · 기관</span>
-                  <C.Input
-                    value={company}
-                    onChange={(e) => setCompany(e.target.value)}
-                    placeholder="비워두어도 됩니다"
-                    maxLength={40}
-                  />
-                </C.Field>
-                <C.Field>
-                  <span>마감</span>
-                  <C.Input
-                    type="date"
-                    value={deadline}
-                    onChange={(e) => setDeadline(e.target.value)}
-                  />
-                </C.Field>
-              </>
-            )}
-          </C.WriteMeta>
-
-          <C.TitleInput
-            ref={titleRef}
-            value={title}
-            onChange={(e) => putTitle(e.target.value)}
-            placeholder="제목"
-            rows={1}
-            maxLength={120}
-          />
-
-          <div style={{ marginTop: "1.6rem" }}>
-            {ready && (
-              <PostEditor
-                value={doc}
-                onChange={putDoc}
-                userId={session.user.id}
+                options={
+                  // 고치는 글이 운영진만 쓰는 판에 있으면 목록에 없을 수 있다. 그 판도 보여준다.
+                  (writable.some((b) => b.id === boardId)
+                    ? writable
+                    : boards.filter((b) => b.id === boardId || writable.includes(b))
+                  ).map((b) => ({ value: b.id, label: b.name }))
+                }
+                onChange={(v) => putBoard(v)}
               />
+            ) : (
+              <U.Line $w="96px" $h={34} style={{ borderRadius: 999 }} />
             )}
-          </div>
+          </B.WritePick>
 
-          {error && (
-            <S.Notice $bad style={{ marginTop: "1.2rem" }}>
-              {error}
-            </S.Notice>
+          {isCareer && (
+            <B.WriteFacts>
+              <U.Field>
+                <span>회사 · 기관</span>
+                <U.Input
+                  value={company}
+                  onChange={(e) => setCompany(e.target.value)}
+                  placeholder="비워 두어도 됩니다"
+                  maxLength={40}
+                />
+              </U.Field>
+              <U.FieldBox>
+                <span>마감</span>
+                <DateField label="마감" value={deadline} onChange={setDeadline} />
+              </U.FieldBox>
+            </B.WriteFacts>
           )}
-        </C.Reading>
-      </S.Page>
+        </B.WriteMeta>
+
+        <B.TitleInput
+          ref={titleRef}
+          value={title}
+          onChange={(e) => {
+            putTitle(e.target.value);
+            if (error) setError("");
+          }}
+          placeholder="제목"
+          aria-label="제목"
+          rows={1}
+          maxLength={120}
+        />
+
+        <div style={{ marginTop: 18 }}>
+          {ready && <PostEditor value={doc} onChange={putDoc} userId={session.user.id} />}
+        </div>
+
+        <D.DockSpace />
+      </U.Page>
+
+      {/*
+        올리기는 아래 막대에 둔다. 트래커와 같은 자리다 - 글을 쓰는 화면에서
+        "다 썼다" 는 늘 같은 곳에 있어야 한다. 긴 글을 쓰다가 위로 올라갈 필요도 없다.
+
+        임시 저장 단추는 두지 않는다. 쓰는 대로 저장되고 떠날 때 한 번 더 저장되므로
+        누를 일이 없는 단추였고, 그 옆의 "쓰는 대로 저장됩니다" 와 서로 다른 말을 했다.
+        대신 언제 저장됐는지를 막대에 적는다.
+      */}
+      <D.DockWrap>
+        {/* 못 올린 이유는 막대 바로 위에 뜬다. 글 끝에 두면 아래 막대를 누른 사람에게 보이지 않는다. */}
+        {error && (
+          <D.DockNote role="alert">
+            <span>{error}</span>
+            <button type="button" aria-label="닫기" onClick={() => setError("")}>
+              <X size={15} weight="bold" />
+            </button>
+          </D.DockNote>
+        )}
+        <D.Dock role="region" aria-label="올리기">
+          <D.DockText>
+            <b>
+              {editId
+                ? "글 고치기"
+                : board
+                  ? `${board.name}에 올립니다`
+                  : "\u00a0"}
+            </b>
+            {!canWrite
+              ? "이 판에는 운영진만 쓸 수 있습니다"
+              : editId
+                ? "수정 완료를 눌러야 반영됩니다"
+                : savedNote || "쓰는 대로 이 브라우저에 저장됩니다"}
+          </D.DockText>
+          <D.Primary type="button" onClick={submit} disabled={busy || !canWrite}>
+            {busy ? "올리는 중" : editId ? "수정 완료" : "올리기"}
+          </D.Primary>
+        </D.Dock>
+      </D.DockWrap>
     </>
   );
 }
+
+Write.getLayout = (page: React.ReactElement) => <MembersLayout>{page}</MembersLayout>;

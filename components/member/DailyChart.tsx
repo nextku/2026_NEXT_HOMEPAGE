@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 
-import * as S from "styles/member/style";
+import * as S from "styles/members/admin";
 
 /**
  * 일별 방문자 추이.
@@ -108,11 +108,12 @@ export default function DailyChart({
     >
       {width > 0 && (
         <svg width={width} height={H} role="img" aria-label="일별 방문자 추이">
-          <path d={area} fill="#f1ece2" />
+          {/* 색은 작업 공간의 변수를 따른다. 그래야 어두운 모드에서도 읽힌다. */}
+          <path d={area} style={{ fill: "var(--sunken)" }} />
           <path
             d={line}
             fill="none"
-            stroke="#17150f"
+            style={{ stroke: "var(--ink)" }}
             strokeWidth="1.6"
             strokeLinejoin="round"
             strokeLinecap="round"
@@ -124,15 +125,14 @@ export default function DailyChart({
                 y1={PAD_T - 8}
                 x2={x(hover)}
                 y2={H - PAD_B}
-                stroke="#cfc8bc"
+                style={{ stroke: "var(--line-strong)" }}
                 strokeWidth="1"
               />
               <circle
                 cx={x(hover)}
                 cy={y(at.visitors)}
                 r="4"
-                fill="#fbf8f3"
-                stroke="#17150f"
+                style={{ fill: "var(--paper)", stroke: "var(--ink)" }}
                 strokeWidth="1.8"
               />
             </>

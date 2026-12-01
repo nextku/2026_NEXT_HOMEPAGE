@@ -23,6 +23,19 @@ export type Profile = {
   reject_note: string | null;
 };
 
+/*
+   프로필 읽기를 한 번으로 모은다.
+
+   이 훅은 처음에 세션을 직접 읽고(getSession), 곧바로 "처음 세션" 알림
+   (onAuthStateChange 의 INITIAL_SESSION)도 받는다. 둘 다 프로필을 읽으러 가서
+   화면이 열릴 때마다 같은 요청이 두세 번 나갔다(재 보니 0.1~0.2초씩 세 번).
+   몇 초 안의 같은 사람 요청은 먼저 떠난 것 하나를 같이 기다린다. refresh() 는
+   새로 읽어야 하므로 이것을 비운다.
+*/
+type ProfileResult = { data: unknown; error: { message: string } | null };
+const profileLoads = new Map<string, { at: number; promise: Promise<ProfileResult> }>();
+const PROFILE_REUSE_MS = 4000;
+
 /**
  * 로그인 상태와 프로필을 함께 읽는다.
  *
@@ -58,11 +71,15 @@ export function useAuth() {
        * "행이 없음" 과 "쿼리가 실패함" 이 구분되지 않는다. 이 둘은 원인이
        * 전혀 다르다 — 앞은 세션이 낡은 것이고, 뒤는 정책이나 테이블 문제다.
        */
-      const { data, error } = await supabase
-        .from("profiles")
-        .select("*")
-        .eq("id", userId)
-        .maybeSingle();
+      const cached = profileLoads.get(userId);
+      const load =
+        cached && Date.now() - cached.at < PROFILE_REUSE_MS
+          ? cached.promise
+          : (Promise.resolve(
+              supabase.from("profiles").select("*").eq("id", userId).maybeSingle(),
+            ) as Promise<ProfileResult>);
+      if (load !== cached?.promise) profileLoads.set(userId, { at: Date.now(), promise: load });
+      const { data, error } = await load;
 
       if (!alive) return;
       setProfile((data as Profile) ?? null);
@@ -102,7 +119,10 @@ export function useAuth() {
     profile,
     profileError,
     loading,
-    refresh: () => setReloadKey((n) => n + 1),
+    refresh: () => {
+      profileLoads.clear();
+      setReloadKey((n) => n + 1);
+    },
     isLoggedIn: !!session,
     isApproved: profile?.status === "approved",
     // 관리자는 운영진이 하는 일을 모두 할 수 있다. DB 의 is_admin() 과 같은 판단.
@@ -259,6 +279,28 @@ export async function signInWithPassword(email: string, password: string) {
  * 휴대폰 메일 앱에서 열면 반드시 실패한다. 그래서 화면은 코드를 기본으로
  * 두고, 링크는 같은 기기에서 열었을 때를 위한 보조 경로로만 남긴다.
  */
+/**
+ * 구글 계정으로 들어가기.
+ *
+ * 구글이 "이 사람이 이 메일의 주인" 임을 대신 확인해 주므로 확인 코드를 받는
+ * 단계가 없다. 그 메일이 명단에 있으면 바로 승인되고, 없으면 메일 가입과 똑같이
+ * 승인 대기로 들어간다. 학회원인지는 여전히 명단과 운영진이 정한다.
+ *
+ * 계정을 고르는 화면을 항상 띄운다. 브라우저에 학교 계정과 개인 계정이 함께
+ * 있을 때 엉뚱한 쪽으로 들어가면, 명단의 메일과 달라 대기에 걸린다.
+ */
+export async function signInWithGoogle() {
+  const supabase = createClient();
+  const { error } = await supabase.auth.signInWithOAuth({
+    provider: "google",
+    options: {
+      redirectTo: `${window.location.origin}/members`,
+      queryParams: { prompt: "select_account" },
+    },
+  });
+  return error ? ko(error.message, "구글 로그인을 시작하지 못했습니다.") : null;
+}
+
 export async function sendPasswordReset(email: string) {
   const supabase = createClient();
   const { error } = await supabase.auth.resetPasswordForEmail(

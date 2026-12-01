@@ -1,4 +1,5 @@
 import Document, { DocumentContext, Html, Head, Main, NextScript } from "next/document";
+import { THEME_BOOT } from "lib/theme";
 import { ServerStyleSheet } from "styled-components";
 
 export default class MyDocument extends Document {
@@ -28,6 +29,11 @@ export default class MyDocument extends Document {
     return (
       <Html lang="ko">
         <Head>
+          {/*
+            학회원 작업 공간의 화면 모드(밝게/어둡게)를 그리기 전에 정한다.
+            공개 사이트에는 영향이 없다 - 이 값은 작업 공간의 색 변수만 본다.
+          */}
+          <script dangerouslySetInnerHTML={{ __html: THEME_BOOT }} />
           {/* Preconnect & Preload (폰트 & CDN 리소스 최적화) */}
           <link rel="preconnect" href="https://fonts.googleapis.com" />
           <link rel="preconnect" href="https://cdnjs.cloudflare.com" />

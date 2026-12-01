@@ -1,8 +1,9 @@
 import React, { useEffect, useState } from "react";
 
 import DailyChart from "components/member/DailyChart";
+import StatsSkeleton from "components/member/StatsSkeleton";
 import { createClient } from "lib/supabase/client";
-import * as S from "styles/member/style";
+import * as S from "styles/members/admin";
 
 /**
  * 홈커밍 신청 사이트(next-homecoming.vercel.app)의 통계.
@@ -200,7 +201,9 @@ export default function HomecomingStats() {
 
       {failed ? (
         <S.Empty>홈커밍 통계를 불러오지 못했습니다. {failed}</S.Empty>
-      ) : !data ? null : data.events === 0 ? (
+      ) : !data ? (
+        <StatsSkeleton />
+      ) : data.events === 0 ? (
         <S.Empty>이 기간에 쌓인 홈커밍 기록이 없습니다.</S.Empty>
       ) : (
         <>
