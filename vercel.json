@@ -1,0 +1,20 @@
+{
+  "regions": [
+    "icn1"
+  ],
+  "crons": [
+    {
+      "path": "/api/demoday/mail?at=evening",
+      "schedule": "0 9 * * *"
+    },
+    {
+      "path": "/api/demoday/mail?at=noon",
+      "schedule": "0 3 * * *"
+    }
+  ],
+  "functions": {
+    "pages/api/demoday/mail.ts": {
+      "maxDuration": 60
+    }
+  }
+}
