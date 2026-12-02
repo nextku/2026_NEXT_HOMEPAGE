@@ -813,9 +813,13 @@ export const FieldHead = styled.h3`
   color: var(--ink-2);
 `;
 
-export const TeamRow = styled.a`
+/*
+ * 로고 칸($logo)은 번호와 이름 사이에 선다. 로고를 올린 팀이 하나라도 있으면 모든 줄이
+ * 이 칸을 둔다 - 올리지 않은 팀의 줄은 칸이 비고, 이름의 시작선은 여섯 줄이 같다.
+ */
+export const TeamRow = styled.a<{ $logo?: boolean }>`
   display: grid;
-  grid-template-columns: 38px minmax(0, 1fr) auto;
+  grid-template-columns: ${(p) => (p.$logo ? "38px 40px minmax(0, 1fr) auto" : "38px minmax(0, 1fr) auto")};
   align-items: center;
   column-gap: 6px;
   min-height: 50px;
@@ -836,8 +840,16 @@ export const TeamNo = styled.span`
   line-height: 1;
 `;
 
+/* 줄 안의 로고 칸. 타일은 칸의 왼쪽에 붙고, 남는 너비가 이름과의 사이가 된다. */
+export const TeamMark = styled.span`
+  display: flex;
+  align-items: center;
+`;
+
 export const TeamName = styled.span`
   min-width: 0;
+  /* 이름이 길어 끝까지 차도 오른쪽의 상태 글자와 한 구절로 붙어 읽히지 않게 한다. */
+  padding-right: 10px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;

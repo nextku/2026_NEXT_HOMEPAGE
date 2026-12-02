@@ -8,6 +8,7 @@ import type { Team } from "lib/demoday/types";
 import * as R from "styles/demoday/review";
 import * as S from "styles/demoday/teams";
 
+import { LogoTile } from "./Logo";
 import { hostOf, lengthOf, normalizeUrl, safeImage } from "./url";
 
 /**
@@ -204,10 +205,7 @@ export default function TeamForm({
 
       <S.LogoEdit>
         {logo ? (
-          <S.Tile $size={96}>
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={logo} alt="지금 로고" />
-          </S.Tile>
+          <LogoTile src={logo} alt="지금 로고" size={96} />
         ) : (
           <S.LogoEmpty $size={96} aria-hidden>
             <ImageSquare size={30} />
@@ -243,7 +241,7 @@ export default function TeamForm({
           {logoBad ? (
             <S.FieldBad role="alert">{logoBad}</S.FieldBad>
           ) : (
-            <p>정사각형에 가깝고 배경이 투명한 PNG 나 SVG 가 좋습니다. 5MB 까지 올릴 수 있습니다.</p>
+            <p>정사각형 그림이 좋습니다. 배경이 투명한 로고는 흰 바탕 위에 놓입니다. 5MB 까지 올릴 수 있습니다.</p>
           )}
         </div>
       </S.LogoEdit>
