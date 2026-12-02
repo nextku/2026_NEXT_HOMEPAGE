@@ -1,7 +1,6 @@
 import styled, { css, keyframes } from "styled-components";
 
 import { EASE, NARROW, WIDE, poster, posterLatin, squircle } from "./base";
-import { SEA } from "./sea";
 import { DUR, press, rowHover, stagger } from "./motion";
 
 /* ─── 표지 (색면) ─────────────────────────────────────────────────────── */
@@ -22,83 +21,305 @@ export const Stage = styled.div`
 
 export const CoverWrap = styled.section``;
 
+/*
+ * 표지는 Figma 시안(1920 × 1080, "01 표지")을 그대로 옮긴 것이다. 시안의 1px 을 --u 로 두고
+ * 그림 · 큰 글자 · 오른쪽 글줄의 자리와 크기를 전부 --u 의 배수로 적는다. 그래야 폭이
+ * 바뀌어도 로켓이 SH 와 P 사이(I 의 자리)에 정확히 선다.
+ *
+ * 시안의 맨 위 148px(로고와 사실 줄)은 여기서는 떠 있는 내비게이션 아래의 사실 줄이
+ * 대신한다. 그래서 그림판(Art)의 기준점은 시안의 y=148(가는 줄)이다.
+ */
+const COVER = {
+  /** 시안의 폭, 그리고 가는 줄 아래로 남는 높이. */
+  width: 1920,
+  height: 932,
+  /** 좁은 화면은 시안의 왼쪽(SHIP 과 로켓)만 잘라 보여준다. 시안의 x=40 부터 1250 만큼. */
+  narrowFrom: 40,
+  narrowWidth: 1250,
+} as const;
+
+/** 시안의 치수를 지금 폭의 길이로. */
+const u = (n: number) => `calc(${n} * var(--u))`;
+/** 시안의 x 좌표를 그림판 안의 자리로. */
+const x = (n: number) => `calc((${n} - var(--ox)) * var(--u))`;
+
 export const Field = styled.div`
   position: relative;
-  /* 안의 층(풍경, 글자, 배, 물, 날짜)이 이 안에서만 앞뒤를 다투게 한다. */
+  /* 안의 층(사진, 글자, 로켓)이 이 안에서만 앞뒤를 다투게 한다. */
   z-index: 0;
   overflow: hidden;
-  background: var(--field);
-  color: var(--on-field);
-  padding: 22px 22px 0;
+  /* 표지는 화면 모드와 상관없이 늘 밤하늘이다. */
+  background: #0a0a0a;
+  color: #ffffff;
   ${squircle(30)}
 
   ${WIDE} {
-    /* 위쪽 96px 은 떠 있는 내비게이션이 지나가는 자리다. */
-    padding: 96px 44px 0;
     ${squircle(40)}
   }
 `;
 
-export const Facts = styled.dl`
+/*
+ * 시안의 폭(1920)까지만 커진다. 그보다 넓은 화면에서는 가운데에 서고, 양옆은 사진이 채운다
+ * (사진은 시안보다 좌우로 훨씬 넓다).
+ */
+export const Canvas = styled.div`
   position: relative;
-  z-index: 1;
-  display: grid;
-  gap: 10px 48px;
-  font-size: 14.5px;
-  font-weight: 600;
-  line-height: 1.4;
+  container-type: inline-size;
+  max-width: ${COVER.width}px;
+  margin: 0 auto;
+  --u: calc(100cqw / ${COVER.narrowWidth});
+  --ox: ${COVER.narrowFrom};
+  --pad: 22px;
+  padding-top: 22px;
 
   ${WIDE} {
-    grid-template-columns: repeat(3, max-content);
+    --u: calc(100cqw / ${COVER.width});
+    --ox: 0;
+    --pad: max(${u(96)}, 28px);
+    /* 위쪽 96px 은 떠 있는 내비게이션이 지나가는 자리다. */
+    padding-top: 96px;
   }
+`;
+
+/* 위쪽을 어둡게 눌러 사실 줄과 내비게이션이 별 위에서도 읽히게 한다. */
+export const TopShade = styled.div`
+  position: absolute;
+  z-index: -1;
+  top: 0;
+  left: -100vw;
+  right: -100vw;
+  height: max(${u(240)}, 200px);
+  background: linear-gradient(to bottom, rgba(10, 10, 10, 0.8), rgba(10, 10, 10, 0));
+  pointer-events: none;
+`;
+
+export const Facts = styled.dl`
+  position: relative;
+  z-index: 2;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px 20px;
+  margin: 0 var(--pad);
+  padding-bottom: 18px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.28);
+  font-family: var(--f-cover-ko);
+  font-weight: 500;
+  font-size: 14.5px;
+  line-height: 1.4;
 
   dt {
-    font-size: 13px;
-    font-weight: 500;
-    opacity: 0.62;
-    margin-bottom: 2px;
+    font-size: 12.5px;
+    color: #b5b5b5;
+    margin-bottom: 3px;
   }
 
   ${NARROW} {
-    grid-template-columns: 1fr 1fr;
-
-    /* 행사 이름은 위 한 줄이 이미 말한다. 좁은 화면에서는 일시와 장소만. */
+    /* 행사 이름은 위 한 줄이 이미 말한다. */
     > div:first-child {
       display: none;
+    }
+    /* 기간은 길어서 한 줄을 다 쓴다. */
+    > div:nth-child(2) {
+      grid-column: 1 / -1;
+    }
+  }
+
+  ${WIDE} {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 14px 28px;
+    padding-bottom: max(${u(26)}, 18px);
+    font-size: clamp(14px, ${u(22)}, 22px);
+
+    dt {
+      font-size: clamp(12.5px, ${u(18)}, 18px);
+      margin-bottom: max(${u(4)}, 2px);
+    }
+  }
+`;
+
+/* 가는 줄 아래. 넓은 화면에서 오른쪽 글줄이 그림판과 같은 기준점에서 자리를 잡게 묶는다. */
+export const Scene = styled.div`
+  position: relative;
+`;
+
+/* 가는 줄 아래의 그림판. 사진 · 큰 글자 · 로켓이 시안의 자리 그대로 놓인다. */
+export const Art = styled.div`
+  position: relative;
+  aspect-ratio: ${COVER.narrowWidth} / ${COVER.height};
+
+  ${WIDE} {
+    aspect-ratio: ${COVER.width} / ${COVER.height};
+  }
+`;
+
+const photo = css`
+  position: absolute;
+  top: ${u(-790 - 148)};
+  width: ${u(4581)};
+  height: ${u(1909)};
+  max-width: none;
+  pointer-events: none;
+  user-select: none;
+`;
+
+/* 발사 사진(전면). 맨 뒤에 깔린다. */
+export const Launch = styled.img`
+  ${photo}
+  z-index: -1;
+  left: ${x(-1448)};
+  /* 좁은 화면에서는 사진의 위쪽 끝이 글줄 뒤에 걸린다. 끝을 풀어 선이 보이지 않게 한다. */
+  mask-image: linear-gradient(to bottom, transparent, #000 12%);
+`;
+
+/* 연기(컷아웃). 전면 사진과 같은 치수로 같은 자리에 겹치고, 큰 글자와 로켓 앞에 선다. */
+export const Smoke = styled.img`
+  ${photo}
+  z-index: 2;
+  left: ${x(-1449)};
+  filter: drop-shadow(${u(-14)} ${u(10)} ${u(48)} rgba(0, 0, 0, 0.55));
+`;
+
+/*
+ * 마우스를 올린 것만 위로 올라간다(대표: "올린 글자만 위로 올라가게"). S · H · P 와 로켓(I)이
+ * 각각 따로다. 떠나면 제자리로 내려온다.
+ *
+ * 올라가는 것은 안쪽 조각이고, 마우스를 받는 바깥 자리는 움직이지 않는다. 받는 자리가 함께
+ * 올라가면 아래쪽에 올린 마우스가 곧 벗어나서 오르내리기를 되풀이한다.
+ */
+const LIFT = 34;
+const lift = css`
+  transition: transform 520ms ${EASE};
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
+`;
+
+/*
+ * 로켓. 사진에서 따로 오려 낸 조각이라 혼자 움직인다(전면 사진에서는 로켓을 지웠다).
+ * 아래 끝(분사 불기둥)은 풀어 두어서, 올라가도 연기와 이어진 자리가 보이지 않는다.
+ */
+export const Rocket = styled.div`
+  position: absolute;
+  z-index: 1;
+  top: ${u(242.14 - 148)};
+  left: ${x(664.76)};
+  width: ${u(325.19)};
+  height: ${u(622.11)};
+  pointer-events: none;
+`;
+
+/* 로켓이 마우스를 받는 자리. 조각의 네모는 양옆 글자를 덮으므로 가운데만 받는다. */
+export const RocketHit = styled.div`
+  position: absolute;
+  inset: 0 20% 8%;
+  pointer-events: auto;
+`;
+
+export const RocketBody = styled.img`
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  user-select: none;
+  filter: drop-shadow(${u(-14)} ${u(10)} ${u(48)} rgba(0, 0, 0, 0.55));
+  ${lift}
+
+  @media (hover: hover) {
+    ${RocketHit}:hover ~ & {
+      transform: translateY(${u(-LIFT)});
     }
   }
 `;
 
 const rise = keyframes`
+  from { transform: translateY(6%); opacity: 0; }
+  to   { transform: translateY(0); opacity: 1; }
+`;
+
+/* SH 와 P 가 놓이는 자리. I 는 로켓이다. */
+export const Letters = styled.span<{ $at: number }>`
+  position: absolute;
+  top: ${u(234.9 - 148)};
+  left: ${(p) => x(p.$at)};
+  font-family: var(--f-cover-latin);
+  font-weight: 900;
+  font-size: ${u(690)};
+  line-height: 0.84;
+  letter-spacing: 0;
+  white-space: nowrap;
+  user-select: none;
+`;
+
+/* 글자 하나가 마우스를 받는 자리. */
+export const Letter = styled.span`
+  display: inline-block;
+`;
+
+/* 글자의 모양. 들어올 때 하나씩 올라오고, 마우스를 올리면 그 글자만 올라간다. */
+export const Glyph = styled.span<{ $i: number; $play: boolean }>`
+  display: inline-block;
+  color: transparent;
+  background-image:
+    linear-gradient(180deg, rgba(247, 148, 31, 0) 50%, rgba(247, 148, 31, 0.6) 100%),
+    linear-gradient(#ffffff, #ffffff);
+  -webkit-background-clip: text;
+  background-clip: text;
+  ${lift}
+  ${(p) =>
+    p.$play &&
+    css`
+      animation: ${rise} 800ms ${EASE} ${p.$i * 100}ms backwards;
+    `}
+
+  @media (hover: hover) {
+    ${Letter}:hover > & {
+      transform: translateY(${u(-LIFT)});
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+`;
+
+const wordsRise = keyframes`
   from { transform: translateY(18%); opacity: 0; }
   to   { transform: translateY(0); opacity: 1; }
 `;
 
-export const Big = styled.div<{ $play: boolean }>`
+/* 출항 · 한 줄 소개 · 날짜. 넓은 화면에서는 그림판 오른쪽에, 좁은 화면에서는 그림판 위에 놓인다. */
+export const Words = styled.div<{ $play: boolean }>`
   position: relative;
-  z-index: 1;
-  display: flex;
-  margin-top: 26px;
+  z-index: 5;
+  padding: 26px var(--pad) 6px;
+  font-family: var(--f-cover-ko);
+  font-weight: 500;
 
-  ${NARROW} {
-    flex-direction: column;
-    gap: 2px;
-  }
   ${WIDE} {
-    align-items: flex-end;
-    justify-content: space-between;
-    margin-top: 44px;
+    position: absolute;
+    top: ${u(222 - 148)};
+    left: ${x(1277)};
+    padding: 0;
   }
 
   > * {
     ${(p) =>
       p.$play &&
       css`
-        animation: ${rise} 700ms ${EASE} backwards;
+        animation: ${wordsRise} 700ms ${EASE} backwards;
       `}
   }
   > *:nth-child(2) {
-    animation-delay: 90ms;
+    animation-delay: 70ms;
+  }
+  > *:nth-child(3) {
+    animation-delay: 140ms;
+  }
+  > *:nth-child(4) {
+    animation-delay: 200ms;
   }
 
   @media (prefers-reduced-motion: reduce) {
@@ -109,74 +330,79 @@ export const Big = styled.div<{ $play: boolean }>`
 `;
 
 export const Ko = styled.h1`
-  ${poster}
-  font-size: 31vw;
-  line-height: 0.9;
-  letter-spacing: -0.045em;
-  margin-left: -0.03em;
+  font-weight: 700;
+  font-size: 40px;
+  line-height: 1.3;
+  color: #f7941e;
 
   ${WIDE} {
-    font-size: clamp(140px, 17.5vw, 240px);
-    line-height: 0.86;
+    font-size: ${u(68)};
+    line-height: ${106 / 68};
   }
 `;
 
-/* 글자 수가 늘면(D-DAY) 그만큼 줄인다. 네 글자일 때를 기준으로 잡은 크기다. */
-export const Dd = styled.div<{ $chars: number }>`
-  ${posterLatin}
-  font-size: ${(p) => (39 * 4) / Math.max(p.$chars, 4)}vw;
-  letter-spacing: -0.035em;
-  margin-left: -0.02em;
-  /*
-     줄 높이를 글자 높이보다 좁게 잡던 것(0.82)을 상자의 높이로 옮겼다. 숫자 칸은 넘치는
-     것을 잘라야 하는데(굴러 지나가는 숫자), 줄 높이가 좁으면 글자의 위아래가 함께 잘린다.
-     안의 조각들은 1em 높이 그대로 두고, 이 상자가 그 가운데 0.82em 만 자리로 친다.
-  */
-  display: flex;
-  align-items: center;
-  height: 0.82em;
-  line-height: 1;
+export const Tagline = styled.p`
+  margin-top: 6px;
+  font-size: 17px;
+  line-height: 1.5;
+  white-space: pre-line;
+
+  ${WIDE} {
+    margin-top: 0;
+    font-size: max(${u(30)}, 15px);
+  }
+`;
+
+export const EventDate = styled.p`
+  margin-top: 22px;
+  font-family: var(--f-cover-latin);
+  font-weight: 900;
+  font-size: 58px;
+  line-height: 0.9;
+  letter-spacing: 0;
   white-space: nowrap;
 
   ${WIDE} {
-    font-size: ${(p) =>
-      `clamp(${(176 * 4) / Math.max(p.$chars, 4)}px, ${(22.5 * 4) / Math.max(p.$chars, 4)}vw, ${(308 * 4) / Math.max(p.$chars, 4)}px)`};
-    height: 0.78em;
-    margin: 0 -0.02em 0 0;
+    margin: ${u(56)} 0 0 ${u(-4)};
+    font-size: ${u(112)};
   }
 `;
 
-/*
- * 숫자 한 자리의 칸.
- *
- * 숫자마다 폭이 달라서(1 은 좁고 0 은 넓다) 그대로 적으면 숫자가 바뀔 때마다 앞의 "D-" 가
- * 좌우로 밀린다(2026-12-02, 대표가 짚었다). 칸의 폭을 0 의 폭(1ch)으로 고정하고 숫자를
- * 그 가운데에 놓는다. 칸 안에는 0~9 가 세로로 서 있고, 값이 바뀌면 그 줄이 굴러 올라간다.
- */
-export const Digit = styled.span`
-  display: block;
-  width: 1ch;
-  height: 1em;
-  margin-left: -0.035em;
-  overflow: hidden;
+export const EventTime = styled.p`
+  margin-top: 8px;
+  font-size: 15px;
+  color: #d0d0d0;
+  white-space: nowrap;
 
-  > span {
-    display: block;
-    transition: transform 260ms ${EASE};
-    will-change: transform;
+  ${WIDE} {
+    margin-top: ${u(6)};
+    font-size: max(${u(26)}, 13.5px);
   }
-  > span > i {
-    display: block;
-    height: 1em;
-    line-height: 1;
-    font-style: normal;
-    text-align: center;
-  }
+`;
 
-  @media (prefers-reduced-motion: reduce) {
-    > span {
-      transition: none;
-    }
+/* ── 눈금자 ──────────────────────────────────────────────────────────── */
+
+/** 눈금자가 차지하는 높이. 바늘과 날짜 글자가 이 값에 맞춰 선다. */
+const RULER = { narrow: 84, wide: 124 } as const;
+
+/* 눈금자 뒤를 어둡게 눌러, 밝은 연기 위에서도 눈금과 날짜가 읽히게 한다. */
+export const BottomShade = styled.div`
+  position: absolute;
+  z-index: 3;
+  left: -100vw;
+  right: -100vw;
+  bottom: 0;
+  height: ${RULER.narrow + 70}px;
+  background: linear-gradient(
+    to top,
+    rgba(6, 8, 14, 0.88),
+    rgba(6, 8, 14, 0.6) 45%,
+    rgba(6, 8, 14, 0)
+  );
+  pointer-events: none;
+
+  ${WIDE} {
+    height: ${RULER.wide + 110}px;
   }
 `;
 
@@ -186,68 +412,58 @@ const stand = keyframes`
 `;
 
 /*
- * 눈금자가 놓인 자리가 곧 바다다(styles/demoday/sea.ts). 이 높이가 수평선이고, 눈금은
- * 바닥에서 올라와 물 아래에 비치며, 날짜 글자는 먼바다 위에 선다.
- * z-index 를 주지 않는다 - 안의 눈금 · 날짜 · 바늘이 배 · 물과 따로따로 앞뒤를 정해야 한다.
+ * 준비 기간의 하루가 눈금 하나다. 장식이 아니라 일정표다 - 마감일은 긴 눈금과 날짜,
+ * 오늘은 굵은 눈금, 지나온 날은 진하고 남은 날은 옅다.
  */
 export const Ruler = styled.div`
-  position: relative;
-  height: ${SEA.narrow.horizon}px;
-  margin: 22px -22px 0;
-  padding: 0 22px;
+  position: absolute;
+  z-index: 4;
+  left: var(--pad);
+  right: var(--pad);
+  bottom: 0;
+  height: ${RULER.narrow}px;
+  font-family: var(--f-ui);
 
   ${WIDE} {
-    height: ${SEA.wide.horizon}px;
-    margin: 36px -44px 0;
-    padding: 0 44px;
+    height: ${RULER.wide}px;
   }
 `;
 
 export const Ticks = styled.div<{ $play: boolean }>`
   position: absolute;
-  z-index: 1;
-  left: 22px;
-  right: 22px;
+  left: 0;
+  right: 0;
   bottom: 0;
   display: flex;
   align-items: flex-end;
   justify-content: space-between;
-
-  ${WIDE} {
-    left: 44px;
-    right: 44px;
-  }
 
   i {
     display: block;
     width: 1.5px;
     height: 9px;
     background: currentColor;
-    /* 남은 날은 옅게, 지나온 날은 진하게. 얼마나 왔는지가 눈금만 봐도 보인다. */
     opacity: 0.45;
     transform-origin: bottom;
-    /*
-       들어올 때 왼쪽부터 차례로 일어선다. 끝난 뒤에는 붙들지 않는다(backwards) - 그래야
-       물결에 일렁이고 짚으면 솟을 수 있다. 그 움직임은 Sea.tsx 가 매 장면 적으므로
-       여기에 transition 을 걸지 않는다(걸면 한 박자씩 늦는다).
-    */
+    /* 짚은 둘레의 눈금이 솟는다. 솟는 높이는 Cover 가 적는다. */
+    transition: transform 160ms ${EASE};
+    /* 들어올 때 왼쪽부터 차례로 일어선다. 끝난 뒤에는 붙들지 않는다(backwards). */
     animation: ${stand} ${(p) => (p.$play ? 520 : 380)}ms ${EASE} backwards;
   }
   i[data-past] {
     opacity: 0.85;
   }
-  /* 마감은 수면 바로 아래까지 올라온다. */
   i[data-kind="due"] {
     width: 2px;
     height: 22px;
     opacity: 1;
   }
-  /* 오늘은 물 위로 솟은 말뚝이다. 배가 그 뒤에 와 선다. */
   i[data-kind="today"] {
     width: 4px;
     height: 38px;
     opacity: 1;
     border-radius: 2px 2px 0 0;
+    background: #f7941e;
   }
 
   ${WIDE} {
@@ -265,24 +481,8 @@ export const Ticks = styled.div<{ $play: boolean }>`
   @media (prefers-reduced-motion: reduce) {
     i {
       animation: none;
+      transition: none;
     }
-  }
-`;
-
-/* 글자도 눈금과 같은 안쪽 폭을 기준으로 놓는다. 그래야 날짜가 제 눈금 위에 선다. */
-export const Marks = styled.div`
-  position: absolute;
-  z-index: 2;
-  inset: 0 22px;
-  /* 이 상자는 바다 전체를 덮는다. 날짜 글자만 눌리고 나머지는 아래의 배가 받는다. */
-  pointer-events: none;
-
-  > * {
-    pointer-events: auto;
-  }
-
-  ${WIDE} {
-    inset: 0 44px;
   }
 `;
 
@@ -296,8 +496,8 @@ export const Probe = styled.div`
   ${WIDE} {
     display: block;
     position: absolute;
-    z-index: 5;
-    left: 44px;
+    z-index: 2;
+    left: 0;
     bottom: 0;
     width: 0;
     pointer-events: none;
@@ -314,17 +514,13 @@ export const Probe = styled.div`
       left: -1px;
       bottom: 0;
       width: 2px;
-      height: ${SEA.wide.horizon + 2}px;
+      height: ${RULER.wide + 2}px;
       border-radius: 1px 1px 0 0;
       background: currentColor;
     }
-    /*
-       날짜 줄보다 위, 수평선 바로 위의 하늘에 선다. 표지 어디서든 짚을 수 있게 되면서
-       날짜 글자를 흐리게 물리던 방식은 뺐다(누를 것이 늘 흐려진다).
-    */
     span {
       position: absolute;
-      bottom: ${SEA.wide.horizon + 8}px;
+      bottom: ${RULER.wide + 8}px;
       left: 0;
       white-space: nowrap;
       font-size: 13.5px;
@@ -353,12 +549,12 @@ export const Probe = styled.div`
 
 export const Mark = styled.a<{ $end?: boolean; $dim?: boolean }>`
   position: absolute;
+  z-index: 1;
   bottom: 36px;
   display: inline-flex;
   align-items: baseline;
   gap: 6px;
   white-space: nowrap;
-  /* 먼바다는 하늘보다 짙다. 흐린 날짜가 묻히지 않게 조금 더 진하게 둔다. */
   opacity: ${(p) => (p.$dim ? 0.6 : 1)};
   transform: ${(p) => (p.$end ? "translateX(-100%)" : "translateX(-1px)")};
   transition: opacity ${DUR.hover}ms ${EASE};

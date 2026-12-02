@@ -29,7 +29,7 @@ import * as T from "styles/demoday/teams";
 /**
  * 데모데이 개요.
  *
- * 색면은 셋뿐이다. 주황(얼마나 남았나), 잉크(이번 주에 내가 할 일), 흰 면(내 팀).
+ * 색면은 셋뿐이다. 표지(언제, 어디서 출항하나), 잉크(이번 주에 내가 할 일), 흰 면(내 팀).
  * 들어온 사람이 여기서 알아야 하는 것은 그 세 가지이고, 나머지는 각자의 화면에 있다.
  *
  *   - 회차 일정은 표지의 눈금자가 말한다. 같은 날짜를 아래에 한 번 더 늘어놓지 않는다.
@@ -72,7 +72,7 @@ function Loaded({ data }: { data: Overview }) {
   return (
     <>
       <S.Stage>
-        <Cover season={season} rounds={rounds} />
+        <Cover season={season} rounds={rounds} teams={teams.length} />
 
         <S.Pair>
           <ThisWeek data={data} round={round} myTeam={myTeam} />
@@ -515,7 +515,11 @@ function Deliverables({ data, myTeam, right }: { data: Overview; myTeam?: Team; 
 function Loading() {
   return (
     <S.Stage aria-busy="true">
-      <S.Ghost $tone="field" style={{ minHeight: "min(62vw, 560px)" }} />
+      <S.Ghost
+        $tone="field"
+        // 표지는 주황 면이 아니라 밤하늘이다(DESIGN.md 4).
+        style={{ minHeight: "min(62vw, 560px)", background: "#0a0a0a", opacity: 1 }}
+      />
       <S.Pair>
         <S.Ghost $tone="ink" style={{ minHeight: 300 }} />
         <S.SheetField style={{ minHeight: 300 }}>

@@ -133,6 +133,9 @@ export const DemodayBase = createGlobalStyle`
       "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
     --f-poster: "DD Poster", "Pretendard Variable", Pretendard, sans-serif;
     --f-poster-latin: "Archivo", "DD Poster", "Pretendard Variable", sans-serif;
+    /* 허브 표지에서만 쓰는 서체(DESIGN.md 4). 다른 화면으로 가져가지 않는다. */
+    --f-cover-latin: "Big Shoulders Display", "Archivo", "DD Poster", sans-serif;
+    --f-cover-ko: "Hahmlet", "Pretendard Variable", Pretendard, serif;
 
     --ease: ${EASE};
     --gutter: clamp(16px, 4.4vw, 64px);
@@ -218,3 +221,7 @@ export const FONT_STYLESHEETS = [
   "https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css",
   "https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..100,600..800&display=swap",
 ];
+
+/** 허브 표지에서만 쓰는 서체. 표지가 그려질 때 붙인다(components/demoday/Cover.tsx). */
+export const COVER_FONT_STYLESHEET =
+  "https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@900&family=Hahmlet:wght@500;700&display=swap";
