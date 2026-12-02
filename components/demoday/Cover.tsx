@@ -29,10 +29,11 @@ import * as S from "styles/demoday/hub";
  * 긴 눈금, 오늘은 굵은 눈금이다. 눈금 위의 날짜는 갈 수 있는 회차만 링크다. 아직 열리지
  * 않은 회차는 글자일 뿐이다.
  *
- * 표지에 마우스를 올리면(대표: "마우스 올렸을 때 위로 둥둥 뜨는 느낌 정도")
- *   - 로켓이 위로 떠올라 둥둥 뜬다. 떠나면 제자리로 내려온다(styles/demoday/hub.ts 의 Rocket).
- *   - 그 가로 자리의 날을 바늘이 짚는다. 바늘 둘레의 눈금이 솟고, 남은 날이 "그날이면
- *     D-며칠" 로 바뀐다. 떠나면 오늘로 돌아온다.
+ * 마우스
+ *   - S · H · P 와 로켓(I) 가운데 마우스를 올린 것만 위로 올라간다(대표: "올린 글자만 위로
+ *     올라가게"). 떠나면 제자리로 내려온다(styles/demoday/hub.ts 의 lift).
+ *   - 표지 어디에든 올리면 그 가로 자리의 날을 바늘이 짚는다. 바늘 둘레의 눈금이 솟고, 남은
+ *     날이 "그날이면 D-며칠" 로 바뀐다. 떠나면 오늘로 돌아온다.
  * 혼자 도는 움직임은 없다. 들어올 때 글자가 한 번 올라올 뿐이다.
  */
 
@@ -200,13 +201,27 @@ export default function Cover({
 
             <S.Art aria-hidden>
               <S.Launch src={`${ASSETS}/launch.webp`} alt="" draggable={false} />
-              <S.Letters $at={78.75} $play={play}>
-                SH
+              <S.Letters $at={78.75}>
+                <S.Letter>
+                  <S.Glyph $i={0} $play={play}>
+                    S
+                  </S.Glyph>
+                </S.Letter>
+                <S.Letter>
+                  <S.Glyph $i={1} $play={play}>
+                    H
+                  </S.Glyph>
+                </S.Letter>
               </S.Letters>
-              <S.Letters $at={897.01} $play={play}>
-                P
+              <S.Letters $at={897.01}>
+                <S.Letter>
+                  <S.Glyph $i={2} $play={play}>
+                    P
+                  </S.Glyph>
+                </S.Letter>
               </S.Letters>
               <S.Rocket>
+                <S.RocketHit />
                 <S.RocketBody src={`${ASSETS}/body.webp`} alt="" draggable={false} />
               </S.Rocket>
               <S.Smoke src={`${ASSETS}/smoke.webp`} alt="" draggable={false} />

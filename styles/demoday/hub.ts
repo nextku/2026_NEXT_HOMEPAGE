@@ -181,18 +181,25 @@ export const Smoke = styled.img`
   filter: drop-shadow(${u(-14)} ${u(10)} ${u(48)} rgba(0, 0, 0, 0.55));
 `;
 
-const bob = keyframes`
-  from { transform: translateY(calc(var(--dd-float) * ${u(3)})); }
-  to   { transform: translateY(calc(var(--dd-float) * ${u(-7)})); }
+/*
+ * 마우스를 올린 것만 위로 올라간다(대표: "올린 글자만 위로 올라가게"). S · H · P 와 로켓(I)이
+ * 각각 따로다. 떠나면 제자리로 내려온다.
+ *
+ * 올라가는 것은 안쪽 조각이고, 마우스를 받는 바깥 자리는 움직이지 않는다. 받는 자리가 함께
+ * 올라가면 아래쪽에 올린 마우스가 곧 벗어나서 오르내리기를 되풀이한다.
+ */
+const LIFT = 34;
+const lift = css`
+  transition: transform 520ms ${EASE};
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
 `;
 
 /*
  * 로켓. 사진에서 따로 오려 낸 조각이라 혼자 움직인다(전면 사진에서는 로켓을 지웠다).
- * 아래 끝(분사 불기둥)은 풀어 두어서, 떠올라도 연기와 이어진 자리가 보이지 않는다.
- *
- * 표지에 마우스를 올리면 위로 떠올라 둥둥 뜬다(대표: "마우스 올렸을 때 위로 둥둥 뜨는
- * 느낌 정도"). --dd-float(0 ~ 1, base.ts 에 등록)가 얼마나 떠 있는지를 말한다. 떠나면
- * 0 으로 돌아가므로 가만히 있을 때는 시안의 자리 그대로다.
+ * 아래 끝(분사 불기둥)은 풀어 두어서, 올라가도 연기와 이어진 자리가 보이지 않는다.
  */
 export const Rocket = styled.div`
   position: absolute;
@@ -202,21 +209,13 @@ export const Rocket = styled.div`
   width: ${u(325.19)};
   height: ${u(622.11)};
   pointer-events: none;
-  --dd-float: 0;
-  transform: translateY(calc(var(--dd-float) * ${u(-12)}));
-  transition:
-    --dd-float 900ms ${EASE},
-    transform 900ms ${EASE};
+`;
 
-  @media (hover: hover) {
-    ${Field}:hover & {
-      --dd-float: 1;
-    }
-  }
-  @media (prefers-reduced-motion: reduce) {
-    --dd-float: 0 !important;
-    transition: none;
-  }
+/* 로켓이 마우스를 받는 자리. 조각의 네모는 양옆 글자를 덮으므로 가운데만 받는다. */
+export const RocketHit = styled.div`
+  position: absolute;
+  inset: 0 20% 8%;
+  pointer-events: auto;
 `;
 
 export const RocketBody = styled.img`
@@ -227,10 +226,12 @@ export const RocketBody = styled.img`
   max-width: none;
   user-select: none;
   filter: drop-shadow(${u(-14)} ${u(10)} ${u(48)} rgba(0, 0, 0, 0.55));
-  animation: ${bob} 2600ms ease-in-out infinite alternate;
+  ${lift}
 
-  @media (prefers-reduced-motion: reduce) {
-    animation: none;
+  @media (hover: hover) {
+    ${RocketHit}:hover ~ & {
+      transform: translateY(${u(-LIFT)});
+    }
   }
 `;
 
@@ -239,8 +240,8 @@ const rise = keyframes`
   to   { transform: translateY(0); opacity: 1; }
 `;
 
-/* SH 와 P. I 는 로켓이다. */
-export const Letters = styled.span<{ $at: number; $play: boolean }>`
+/* SH 와 P 가 놓이는 자리. I 는 로켓이다. */
+export const Letters = styled.span<{ $at: number }>`
   position: absolute;
   top: ${u(234.9 - 148)};
   left: ${(p) => x(p.$at)};
@@ -250,19 +251,35 @@ export const Letters = styled.span<{ $at: number; $play: boolean }>`
   line-height: 0.84;
   letter-spacing: 0;
   white-space: nowrap;
+  user-select: none;
+`;
+
+/* 글자 하나가 마우스를 받는 자리. */
+export const Letter = styled.span`
+  display: inline-block;
+`;
+
+/* 글자의 모양. 들어올 때 하나씩 올라오고, 마우스를 올리면 그 글자만 올라간다. */
+export const Glyph = styled.span<{ $i: number; $play: boolean }>`
+  display: inline-block;
   color: transparent;
   background-image:
     linear-gradient(180deg, rgba(247, 148, 31, 0) 50%, rgba(247, 148, 31, 0.6) 100%),
     linear-gradient(#ffffff, #ffffff);
   -webkit-background-clip: text;
   background-clip: text;
-  user-select: none;
+  ${lift}
   ${(p) =>
     p.$play &&
     css`
-      animation: ${rise} 800ms ${EASE} backwards;
+      animation: ${rise} 800ms ${EASE} ${p.$i * 100}ms backwards;
     `}
 
+  @media (hover: hover) {
+    ${Letter}:hover > & {
+      transform: translateY(${u(-LIFT)});
+    }
+  }
   @media (prefers-reduced-motion: reduce) {
     animation: none;
   }

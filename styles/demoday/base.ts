@@ -107,13 +107,6 @@ export const DemodayBase = createGlobalStyle`
     src: url("https://cdn.jsdelivr.net/gh/projectnoonnu/2408-3@1.0/Paperlogy-8ExtraBold.woff2") format("woff2");
   }
 
-  /* 표지의 로켓이 얼마나 떠 있는가(0 ~ 1). 숫자로 등록해야 사이 값으로 움직인다(hub.ts 의 Rocket). */
-  @property --dd-float {
-    syntax: "<number>";
-    inherits: true;
-    initial-value: 0;
-  }
-
   .dd {
     --paper: #f2f2f2;
     --sheet: #ffffff;
