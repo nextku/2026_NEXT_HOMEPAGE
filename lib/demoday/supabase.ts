@@ -220,11 +220,33 @@ function labelOf(r: Row) {
   return parts.join(" ") || null;
 }
 
-const safeName = (name: string) =>
-  name
-    .normalize("NFC")
-    .replace(/[^\w.\-가-힣]+/g, "_")
-    .slice(-80);
+/**
+ * 보관함에 놓을 파일 이름. 영문자, 숫자, 점, 줄표, 밑줄만 쓴다.
+ *
+ * Supabase Storage 는 경로에 한글을 받지 않는다(400 "Invalid key"). 처음에는 한글을
+ * 남겨 두었고, 그래서 이름에 한글이 든 제출물은 하나도 올라가지 않았다(2026-12-02,
+ * 대표가 로고를 올리다 발견). 사람이 붙인 이름은 제출 기록의 file_name 에 그대로 남고
+ * 내려받을 때도 그 이름으로 받는다. 경로의 이름은 겹치지 않고 읽을 수 있으면 된다.
+ *
+ * 앞의 여섯 글자는 겹침을 막는 임의 문자열이다. 이름이 전부 한글이면 그것과 확장자만 남는다.
+ */
+export function storageName(name: string) {
+  const dot = name.lastIndexOf(".");
+  const ext =
+    dot > 0
+      ? name
+          .slice(dot + 1)
+          .toLowerCase()
+          .replace(/[^a-z0-9]/g, "")
+          .slice(0, 8)
+      : "";
+  const stem = (dot > 0 ? name.slice(0, dot) : name)
+    .replace(/[^A-Za-z0-9._-]+/g, "_")
+    .replace(/^[._-]+|[._-]+$/g, "")
+    .slice(0, 48);
+  const id = Math.random().toString(36).slice(2, 8).padEnd(6, "0");
+  return `${id}${stem ? `-${stem}` : ""}${ext ? `.${ext}` : ""}`;
+}
 
 /**
  * 제출 알림을 바로 보내게 서버를 한 번 부른다.
@@ -264,7 +286,8 @@ function uploadMessage(kind: UploadFailure) {
   if (kind === "network") {
     return "연결이 끊겨 올리기가 멈췄습니다. 다시 올리면 멈춘 자리부터 이어서 올립니다.";
   }
-  return "파일을 올리지 못했습니다. 잠시 뒤에 다시 올려 주세요.";
+  // 무엇이 틀렸는지 모르는 거절이다. "잠시 뒤에" 라고만 하면 같은 일을 되풀이하게 된다.
+  return "파일을 올리지 못했습니다. 다시 올려도 같으면 운영진에게 알려 주세요.";
 }
 
 /**
@@ -763,7 +786,7 @@ export const supabaseStore: DemodayStore = {
     const me = await uid();
     // 첫 폴더가 팀이다. 보관함 정책이 이 폴더 이름으로 팀원인지 본다.
     const folder = `${teamId}/${deliverableId}/`;
-    const name = `${Date.now()}-${safeName(file.name)}`;
+    const name = `${Date.now()}-${storageName(file.name)}`;
     // 이어 올린 파일은 앞서 올리다 만 경로에 놓인다. 기록에는 실제로 놓인 경로를 적는다.
     const path = await putDeliverable({ folder, name, file, onProgress, signal });
 
