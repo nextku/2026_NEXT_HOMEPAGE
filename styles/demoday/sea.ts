@@ -131,13 +131,34 @@ export const Grain = styled.div`
   ${grain(0.2, "multiply")}
 `;
 
+/*
+ * 앞뒤 순서(뒤에서 앞으로): 눈금 1 · 윤슬 1 · 날짜 글자 2 · 배 3 · 앞바다 4 · 바늘 5 · 결 6.
+ * 배는 날짜 글자보다 앞이고(지나갈 때 글자를 가린다), 앞바다는 배보다 앞이다(잠긴 선체가
+ * 물에 비쳐 보인다). 윤슬은 글자 위에 올라오면 안 되므로 뒤쪽 장에 따로 그린다.
+ */
+export const FarWater = styled.canvas`
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 100%;
+  z-index: 1;
+  pointer-events: none;
+
+  ${NARROW} {
+    height: ${SEA.narrow.canvas}px;
+  }
+  ${WIDE} {
+    height: ${SEA.wide.canvas}px;
+  }
+`;
+
 /* 움직이는 물과 물방울. 표지의 아래쪽만 덮는다. 누르는 것을 막지 않는다. */
 export const Water = styled.canvas`
   position: absolute;
   left: 0;
   bottom: 0;
   width: 100%;
-  z-index: 3;
+  z-index: 4;
   pointer-events: none;
 
   ${NARROW} {
@@ -151,12 +172,12 @@ export const Water = styled.canvas`
 /* ─── 배 ─────────────────────────────────────────────────────────────── */
 
 /*
- * 유리로 만든 배. 돛은 맑은 유리라 뒤의 해와 큰 글자가 그대로 비치고, 선체는 젖빛 유리라
- * 배로 읽힌다. 가장자리의 빛과 그늘은 그 위에 SVG 로 얹는다(Sea.tsx 의 ShipDetail).
+ * 배. 선체는 두께와 광택이 있는 그림이고(Sea.tsx 의 ShipArt), 돛은 유리다 - 뒤의 해와 큰
+ * 글자가 그대로 비친다.
  *
- * 뒤를 흐리는 유리(backdrop-filter)는 쓰지 않는다. 써 봤는데, 모양대로 오려 낸 요소에서는
- * 흐림이 오린 모양이 아니라 네모난 상자 전체에 걸려 배 뒤에 밝은 네모가 생겼다. 배는 작고
- * 계속 움직이므로, 비치는 것만으로 유리로 읽힌다.
+ * 돛에 뒤를 흐리는 유리(backdrop-filter)는 쓰지 않는다. 써 봤는데, 모양대로 오려 낸
+ * 요소에서는 흐림이 오린 모양이 아니라 네모난 상자 전체에 걸려 배 뒤에 밝은 네모가
+ * 생겼다. 비치는 것과 가장자리의 빛만으로 유리로 읽힌다.
  *
  * 자리와 기울기는 물리가 매 장면 transform 으로 적는다.
  */
@@ -164,7 +185,7 @@ export const ShipWrap = styled.div`
   position: absolute;
   left: 0;
   top: 0;
-  z-index: 2;
+  z-index: 3;
   width: ${SHIP.box}px;
   height: ${SHIP.box}px;
   transform-origin: ${SHIP.cx}px ${SHIP.cy}px;
@@ -189,6 +210,8 @@ export const ShipBody = styled.div`
   position: absolute;
   inset: 0;
   transform-origin: ${SHIP.cx}px ${SHIP.cy}px;
+  /* 제 그림자를 끌고 다닌다. 공중에 들었을 때 떠 보이고, 물 위에서는 선체 밑이 깊어진다. */
+  filter: drop-shadow(0 4px 4px rgba(108, 44, 0, 0.3));
 
   svg {
     position: absolute;
@@ -212,29 +235,13 @@ export const Sails = styled.div`
   clip-path: path("${SAILS}");
   background: linear-gradient(
     158deg,
-    rgba(255, 255, 255, 0.74) 0%,
-    rgba(255, 255, 255, 0.4) 46%,
-    rgba(255, 255, 255, 0.24) 100%
+    rgba(255, 255, 255, 0.88) 0%,
+    rgba(255, 255, 255, 0.56) 50%,
+    rgba(255, 244, 226, 0.4) 100%
   );
 
   /* 투명도를 줄이라고 한 사람에게는 비치지 않는 돛을 준다. */
   @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
     background: #fff4e2;
-  }
-`;
-
-export const Hull = styled.div`
-  position: absolute;
-  inset: 0;
-  clip-path: path("${HULL}");
-  background: linear-gradient(
-    180deg,
-    rgba(255, 255, 255, 0.98) 0%,
-    rgba(255, 251, 243, 0.92) 46%,
-    rgba(255, 232, 198, 0.86) 100%
-  );
-
-  @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
-    background: #ffffff;
   }
 `;
