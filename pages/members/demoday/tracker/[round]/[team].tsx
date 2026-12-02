@@ -85,7 +85,7 @@ export default function TrackerPage() {
   /*
      아직 열리지 않은 회차. 앞 회차의 마감이 지나야 열린다(평가가 끝났는지와는
      무관하다). 열리기 전에는 누구도 쓸 수 없고, 쓰는 화면을 세우지도 않는다 -
-     다음 주 글을 이번 주에 미리 써 두면 "지난주에 한 것" 을 적는 글이 아니게 된다.
+     다음 주 글을 이번 주에 미리 써 두면 "그 주에 한 것" 을 적는 글이 아니게 된다.
   */
   const closed = phase === "upcoming";
   const canEdit = mine && !closed && phase !== "published";

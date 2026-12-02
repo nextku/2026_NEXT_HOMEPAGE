@@ -11,6 +11,7 @@ import Results from "components/demoday/review/Results";
 import RoundRail from "components/demoday/RoundRail";
 import DemodayLayout from "components/demoday/Shell";
 import Stamp from "components/demoday/Stamp";
+import TeamLogo, { hasLogo } from "components/demoday/teams/Logo";
 import { CountUp } from "components/demoday/ui/Motion";
 import { useDemoday, useLink, useNow, useOverview } from "lib/demoday/context";
 import { countWord, filledCount } from "lib/demoday/doc";
@@ -113,6 +114,8 @@ function Open({
   const sel = selectionName(round);
   const myTeam = teams.find((t) => t.id === viewer.teamId);
   const sent = board.filter((b) => b.roundId === round.id && b.status === "submitted").length;
+  /* 로고를 올린 팀이 하나라도 있으면 모든 줄에 로고 칸을 둔다(이름의 시작선을 맞춘다). */
+  const logos = teams.some(hasLogo);
   const lastResult = rounds.filter((r) => r.publishedAt).sort((x, y) => y.number - x.number)[0];
   const picked = lastResult && teams.find((t) => t.id === lastResult.selectedTeamId);
   // 낸 글을 읽을 수 있는 사람: 운영진과 이 회차의 평가자. 서버의 정책과 같다.
@@ -177,6 +180,11 @@ function Open({
             const body = (
               <>
                 <H.TeamNo>{team.number}</H.TeamNo>
+                {logos && (
+                  <H.TeamMark>
+                    <TeamLogo team={team} size={30} fallback={false} />
+                  </H.TeamMark>
+                )}
                 <H.TeamName>
                   {team.name && <b>{team.name}</b>}
                   {memberLine(team)}
@@ -196,7 +204,7 @@ function Open({
                   passHref
                   legacyBehavior
                 >
-                  <H.TeamRow>
+                  <H.TeamRow $logo={logos}>
                     {body}
                     <S.RowEnd>
                       <H.Status $kind={kind}>{st.text}</H.Status>
@@ -207,7 +215,7 @@ function Open({
               );
             }
             return (
-              <H.TeamRow key={team.id} as="div">
+              <H.TeamRow key={team.id} as="div" $logo={logos}>
                 {body}
                 <H.Status $kind={kind}>{st.text}</H.Status>
               </H.TeamRow>
