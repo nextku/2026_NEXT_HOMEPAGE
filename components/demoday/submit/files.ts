@@ -1,6 +1,8 @@
-import { useCallback, useState } from "react";
+import { useCallback, useState, useSyncExternalStore } from "react";
 
 import { useDemoday } from "lib/demoday/context";
+import { DELIVERABLE_MAX_BYTES, DELIVERABLE_MAX_TEXT } from "lib/demoday/resumable";
+import type { DemodayStore } from "lib/demoday/store";
 import type { Deliverable, Submission } from "lib/demoday/types";
 
 /**
@@ -10,8 +12,15 @@ import type { Deliverable, Submission } from "lib/demoday/types";
  * 같은 것을 쓴다.
  */
 
-/** 보관함이 받는 크기. DB 의 demoday-deliverables 설정과 같아야 한다. */
-export const MAX_BYTES = 50 * 1024 * 1024;
+/**
+ * 보관함이 받는 크기(200MB)와 그것을 적는 말("200MB").
+ *
+ * 숫자는 lib/demoday/resumable.ts 한 곳에 있다. 화면의 안내, 고를 때의 거절, 서버가
+ * 거절했을 때의 문장이 모두 거기서 나온다 - 한 곳만 고쳐져 서로 다른 한도를 말하는
+ * 일이 없게. DB 의 demoday-deliverables 설정(0035)과 같아야 한다.
+ */
+export const MAX_BYTES = DELIVERABLE_MAX_BYTES;
+export const MAX_TEXT = DELIVERABLE_MAX_TEXT;
 
 /** "logo.final.SVG" → "svg". 확장자가 없으면 빈 문자열. */
 export function extOf(name: string) {
@@ -45,7 +54,7 @@ export const formatsOf = (d: Pick<Deliverable, "accept">) =>
 /**
  * 올려도 되는 파일인가. 안 되면 이유를 문장으로 돌려준다.
  *
- * 서버에 보내기 전에 여기서 거른다. 50MB 를 다 올린 뒤에 "형식이 틀렸습니다" 를
+ * 서버에 보내기 전에 여기서 거른다. 큰 파일을 다 올린 뒤에 "형식이 틀렸습니다" 를
  * 듣게 하지 않으려는 것이다. 이유는 무엇이 틀렸고 무엇이면 되는지까지 말한다.
  */
 export function checkFile(file: File, deliverable: Deliverable): string | null {
@@ -61,9 +70,177 @@ export function checkFile(file: File, deliverable: Deliverable): string | null {
   }
 
   if (file.size > MAX_BYTES) {
-    return `파일이 ${fmtSize(file.size)}입니다. 50MB 까지 올릴 수 있습니다.`;
+    return `파일이 ${fmtSize(file.size)}입니다. ${MAX_TEXT} 까지 올릴 수 있습니다.`;
   }
   return null;
+}
+
+/* ─── 올리는 중인 것 ───────────────────────────────────────────────────── */
+
+/**
+ * 올리기는 화면이 아니라 여기에 산다.
+ *
+ * 200MB 는 몇 분이 걸린다. 그동안 사람은 트래커 탭으로 가서 글을 쓴다. 올리기가
+ * 제출 칸(컴포넌트)에 묶여 있으면 탭을 옮기는 순간 진행 표시가 사라지고, 돌아와서
+ * 같은 파일을 한 번 더 올리게 된다. 그래서 올리는 중인 것은 칸의 자리(팀 · 제출물)를
+ * 이름으로 여기 적어 두고, 칸은 그것을 읽어 그린다. 다른 화면에 다녀와도 그대로다.
+ */
+export type Upload = {
+  file: File;
+  note: string;
+  /** 서버가 받은 만큼. 아직 한 번도 듣지 못했으면 null(작은 파일은 끝날 때까지 모른다). */
+  sent: number | null;
+  total: number;
+  /** sending: 올리는 중. failed: 멈췄다. 고른 파일은 남아 있어서 다시 올릴 수 있다. */
+  status: "sending" | "failed";
+  error: string;
+};
+
+type Entry = { state: Upload; control: AbortController };
+
+const uploads = new Map<string, Entry>();
+const watchers = new Set<() => void>();
+const emit = () => watchers.forEach((fn) => fn());
+
+export const slotKey = (teamId: string, deliverableId: string) => `${teamId}/${deliverableId}`;
+
+/*
+   올리는 중에 창을 닫거나 새로 고치면 올리던 것이 끊긴다. 그때만 한 번 묻는다.
+   올리는 것이 하나도 없을 때는 걸어 두지 않는다 - 늘 묻는 창은 아무도 읽지 않는다.
+*/
+let holding = 0;
+const warn = (e: BeforeUnloadEvent) => {
+  e.preventDefault();
+  e.returnValue = "";
+};
+function hold() {
+  if (holding === 0) window.addEventListener("beforeunload", warn);
+  holding += 1;
+}
+function release() {
+  holding = Math.max(0, holding - 1);
+  if (holding === 0) window.removeEventListener("beforeunload", warn);
+}
+
+/** 올리기를 시작한다. 같은 칸에서 이미 올리는 중이면 아무것도 하지 않는다. */
+export function startUpload(
+  store: DemodayStore,
+  input: {
+    teamId: string;
+    deliverableId: string;
+    file: File;
+    note: string;
+    onAdded: (submission: Submission) => void;
+  },
+) {
+  const key = slotKey(input.teamId, input.deliverableId);
+  if (uploads.get(key)?.state.status === "sending") return;
+
+  const control = new AbortController();
+  const before = uploads.get(key)?.state;
+  // 멈췄던 것을 다시 올릴 때는 멈춘 자리의 숫자를 그대로 둔다. 0 으로 돌아갔다가 뛰면 처음부터 다시 보내는 줄 안다.
+  const sentBefore = before && before.file === input.file ? before.sent : null;
+  const set = (state: Upload) => {
+    uploads.set(key, { state, control });
+    emit();
+  };
+  set({
+    file: input.file,
+    note: input.note,
+    sent: sentBefore,
+    total: input.file.size,
+    status: "sending",
+    error: "",
+  });
+
+  // 진행 소식은 1초에 열 번까지만 그린다. 조각이 갈 때마다 수십 번씩 온다.
+  let last = 0;
+  const onProgress = (sent: number, total: number) => {
+    const now = Date.now();
+    if (sent < total && now - last < 100) return;
+    last = now;
+    const current = uploads.get(key);
+    if (!current || current.control !== control) return;
+    set({ ...current.state, sent, total });
+  };
+
+  hold();
+  store
+    .addSubmission({
+      deliverableId: input.deliverableId,
+      teamId: input.teamId,
+      file: input.file,
+      note: input.note.trim() || undefined,
+      onProgress,
+      signal: control.signal,
+    })
+    .then((added) => {
+      if (uploads.get(key)?.control === control) uploads.delete(key);
+      finished.set(key, Date.now());
+      input.onAdded(added);
+      emit();
+    })
+    .catch((e: unknown) => {
+      const current = uploads.get(key);
+      if (!current || current.control !== control) return;
+      if (control.signal.aborted) {
+        // 그만둔 것은 실패가 아니다. 흔적을 남기지 않는다.
+        uploads.delete(key);
+      } else {
+        uploads.set(key, {
+          control,
+          state: {
+            ...current.state,
+            status: "failed",
+            // 고른 파일은 그대로 둔다. 다시 고르지 않고 바로 다시 올릴 수 있게.
+            error: e instanceof Error ? e.message : "파일을 올리지 못했습니다.",
+          },
+        });
+      }
+      emit();
+    })
+    .finally(release);
+}
+
+/** 올리는 중이면 그만두고, 멈춘 것이면 치운다. 고른 파일을 돌려준다(칸이 다시 보여줄 수 있게). */
+export function dropUpload(teamId: string, deliverableId: string) {
+  const key = slotKey(teamId, deliverableId);
+  const entry = uploads.get(key);
+  if (!entry) return null;
+  if (entry.state.status === "sending") entry.control.abort();
+  uploads.delete(key);
+  emit();
+  return { file: entry.state.file, note: entry.state.note };
+}
+
+/** 방금 끝난 올리기. "올렸습니다" 를 한 번 말하는 데 쓴다. */
+const finished = new Map<string, number>();
+
+const subscribe = (fn: () => void) => {
+  watchers.add(fn);
+  return () => {
+    watchers.delete(fn);
+  };
+};
+
+/** 이 칸에서 올리는 중이거나 멈춘 것. 없으면 null. */
+export function useUpload(teamId: string, deliverableId: string): Upload | null {
+  const key = slotKey(teamId, deliverableId);
+  return useSyncExternalStore(
+    subscribe,
+    () => uploads.get(key)?.state ?? null,
+    () => null,
+  );
+}
+
+/** 이 칸의 올리기가 마지막으로 끝난 때(ms). 끝난 적이 없으면 0. */
+export function useFinishedAt(teamId: string, deliverableId: string): number {
+  const key = slotKey(teamId, deliverableId);
+  return useSyncExternalStore(
+    subscribe,
+    () => finished.get(key) ?? 0,
+    () => 0,
+  );
 }
 
 /**
