@@ -41,6 +41,18 @@ export function dotDate(iso: string) {
   return `${pad(p.month)}. ${pad(p.day)}`;
 }
 
+/** 2027. 01. 23 */
+export function dotDateFull(iso: string) {
+  const p = parts(iso);
+  return `${p.year}. ${pad(p.month)}. ${pad(p.day)}`;
+}
+
+/** 토요일 12:30 */
+export function weekdayTime(iso: string) {
+  const p = parts(iso);
+  return `${p.weekday}요일 ${p.hour}:${p.minute}`;
+}
+
 /** 12월 6일 (일) */
 export function koDate(iso: string) {
   const p = parts(iso);

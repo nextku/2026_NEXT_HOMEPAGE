@@ -107,6 +107,13 @@ export const DemodayBase = createGlobalStyle`
     src: url("https://cdn.jsdelivr.net/gh/projectnoonnu/2408-3@1.0/Paperlogy-8ExtraBold.woff2") format("woff2");
   }
 
+  /* 표지의 로켓이 얼마나 떠 있는가(0 ~ 1). 숫자로 등록해야 사이 값으로 움직인다(hub.ts 의 Rocket). */
+  @property --dd-float {
+    syntax: "<number>";
+    inherits: true;
+    initial-value: 0;
+  }
+
   .dd {
     --paper: #f2f2f2;
     --sheet: #ffffff;
@@ -133,6 +140,9 @@ export const DemodayBase = createGlobalStyle`
       "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
     --f-poster: "DD Poster", "Pretendard Variable", Pretendard, sans-serif;
     --f-poster-latin: "Archivo", "DD Poster", "Pretendard Variable", sans-serif;
+    /* 허브 표지에서만 쓰는 서체(DESIGN.md 4). 다른 화면으로 가져가지 않는다. */
+    --f-cover-latin: "Big Shoulders Display", "Archivo", "DD Poster", sans-serif;
+    --f-cover-ko: "Hahmlet", "Pretendard Variable", Pretendard, serif;
 
     --ease: ${EASE};
     --gutter: clamp(16px, 4.4vw, 64px);
@@ -218,3 +228,7 @@ export const FONT_STYLESHEETS = [
   "https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css",
   "https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..100,600..800&display=swap",
 ];
+
+/** 허브 표지에서만 쓰는 서체. 표지가 그려질 때 붙인다(components/demoday/Cover.tsx). */
+export const COVER_FONT_STYLESHEET =
+  "https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@900&family=Hahmlet:wght@500;700&display=swap";
