@@ -90,6 +90,13 @@ export interface DemodayStore {
     teamId: string;
     file: File;
     note?: string;
+    /**
+     * 얼마나 올라갔는지. 큰 파일은 조각이 갈 때마다, 작은 파일은 끝에 한 번 부른다.
+     * 한 번도 부르지 않을 수 있다(작은 파일이 올라가는 동안) - 그때 화면은 "올리는 중" 만 말한다.
+     */
+    onProgress?: (sentBytes: number, totalBytes: number) => void;
+    /** 올리는 중에 그만둘 때. 그만두면 서버에 올라간 조각도 지운다. 제출 기록은 남지 않는다. */
+    signal?: AbortSignal;
   }): Promise<Submission>;
   /** 받을 수 있는 주소. 비공개 보관함이라 잠깐만 유효하다. */
   submissionUrl(submission: Submission): Promise<string>;
