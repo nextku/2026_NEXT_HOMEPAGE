@@ -89,29 +89,6 @@ export const Who = styled.div<{ $dim?: boolean }>`
   }
 `;
 
-/*
- * 명단 대조 결과. 세 가지 무게로 가른다.
- *   맞음          - 잉크, 체크 하나. 그대로 승인하면 된다.
- *   확인이 필요함  - 도장색 글자. 이름은 있는데 기수가 다르거나, 그 기수 명단에 없다.
- *   대조할 수 없음 - 옅은 글자. 사이트 명단에 그 기수가 없을 뿐이라 경고가 아니다.
- * 예전에는 뒤의 둘이 같은 색이어서, 명단이 없는 최근 기수 신청이 전부 경고로 보였다.
- */
-export const Match = styled.p<{ $tone: "ok" | "warn" | "none" }>`
-  && {
-    display: flex;
-    align-items: flex-start;
-    gap: 6px;
-    margin-top: 5px;
-    font-weight: ${(p) => (p.$tone === "none" ? 450 : 600)};
-    color: ${(p) =>
-      p.$tone === "ok" ? "var(--ink)" : p.$tone === "warn" ? "var(--stamp)" : "var(--ink-3)"};
-  }
-  svg {
-    flex: none;
-    margin-top: 3px;
-  }
-`;
-
 export const RowActions = styled.div`
   display: flex;
   flex-wrap: wrap;

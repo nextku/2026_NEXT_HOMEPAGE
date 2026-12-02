@@ -5,7 +5,6 @@ import Head from "next/head";
 import { useRouter } from "next/router";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
-import { PEOPLE_INFORMATION } from "constants/people";
 import { CountUp } from "components/demoday/ui/Motion";
 import DailyChart from "components/member/DailyChart";
 import Generations from "components/member/Generations";
@@ -19,6 +18,7 @@ import Confirm from "components/members/Confirm";
 import MembersLayout, { announceChange } from "components/members/Shell";
 import Swap from "components/members/Swap";
 import { useEnter } from "components/members/useEnter";
+import { pokeMemberMail } from "lib/pokeMemberMail";
 import { createClient } from "lib/supabase/client";
 import {
   signOut,
@@ -378,53 +378,6 @@ function PendingList({
   );
 }
 
-/* ─── 명단 대조 ───────────────────────────────────────────────────────── */
-
-const ROSTER_GENS = Array.from(new Set(PEOPLE_INFORMATION.map((p) => p.gen)));
-const ROSTER_MIN = Math.min(...ROSTER_GENS);
-const ROSTER_MAX = Math.max(...ROSTER_GENS);
-
-/**
- * tone 은 화면에서의 무게다.
- *   ok   - 명단과 맞는다.
- *   warn - 사람이 확인해야 한다(기수가 다르거나, 그 기수 명단에 이름이 없다).
- *   none - 대조할 명단이 없다. 경고가 아니다.
- */
-type MatchResult = { ok: boolean; tone: "ok" | "warn" | "none"; text: string };
-
-/** 이름 표기가 흔들리는 것(공백·가운뎃점)까지 맞춰야 헛것이 안 잡힌다. */
-function normalize(s: string) {
-  return s.replace(/\s+/g, "").trim();
-}
-
-function matchRoster(name: string, generation: number | null): MatchResult {
-  const n = normalize(name);
-  const sameName = PEOPLE_INFORMATION.filter((p) => normalize(p.name) === n);
-
-  if (generation === null) return { ok: false, tone: "warn", text: "기수를 적지 않았습니다" };
-
-  const exact = sameName.find((p) => p.gen === generation);
-  if (exact) {
-    return {
-      ok: true,
-      tone: "ok",
-      text: `명단과 일치 · ${exact.gen}기 ${exact.name} · ${exact.department}`,
-    };
-  }
-  if (sameName.length > 0) {
-    const gens = sameName.map((p) => `${p.gen}기`).join(", ");
-    return { ok: false, tone: "warn", text: `명단에는 ${gens}로 올라 있습니다. 기수를 확인해 주세요` };
-  }
-  if (generation < ROSTER_MIN || generation > ROSTER_MAX) {
-    return {
-      ok: false,
-      tone: "none",
-      text: `사이트 명단은 ${ROSTER_MIN}~${ROSTER_MAX}기뿐이라 ${generation}기는 대조하지 못했습니다`,
-    };
-  }
-  return { ok: false, tone: "warn", text: `${generation}기 명단에 없는 이름입니다. 직접 확인해 주세요` };
-}
-
 /* ─── 승인 대기 행 ────────────────────────────────────────────────────── */
 
 /** 누른 뒤 되돌릴 수 있는 시간. 이 안에 되돌리면 아무것도 보내지 않는다. */
@@ -464,7 +417,6 @@ function PendingRow({
   const timer = useRef<number | null>(null);
   // 붙잡아 둔 것을 지금 보내는 함수. 화면을 떠날 때 밖에서 부를 수 있게 담아 둔다.
   const flush = useRef<(() => void) | null>(null);
-  const match = matchRoster(row.name, row.generation);
 
   const review = async (status: "approved" | "rejected") => {
     const { error } = await createClient()
@@ -497,6 +449,9 @@ function PendingRow({
     }
     // 남은 사람 수에서 빼 둔 것은 풀지 않는다. 다시 받은 목록에서 이 줄이 대기가 아니게 되면 저절로 맞는다.
     setDone(status);
+    // 승인했으면 본인에게 메일이 가게 한다. 거절에는 보낼 것이 없지만, 서버가 그 사람의
+    // 승인 요청 기록을 치우는 계기가 된다(다시 신청하면 운영진에게 다시 알려야 한다).
+    void pokeMemberMail();
     onDone();
   };
 
@@ -548,10 +503,6 @@ function PendingRow({
         <p>
           {row.department} · {row.email}
         </p>
-        <S.Match $tone={match.tone}>
-          {match.ok && <CheckIcon size={14} weight="bold" />}
-          {match.text}
-        </S.Match>
       </S.Who>
 
       {shown ? (
