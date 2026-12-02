@@ -272,7 +272,7 @@ export const Ticks = styled.div<{ $play: boolean }>`
 /* 글자도 눈금과 같은 안쪽 폭을 기준으로 놓는다. 그래야 날짜가 제 눈금 위에 선다. */
 export const Marks = styled.div`
   position: absolute;
-  z-index: 4;
+  z-index: 2;
   inset: 0 22px;
   /* 이 상자는 바다 전체를 덮는다. 날짜 글자만 눌리고 나머지는 아래의 배가 받는다. */
   pointer-events: none;

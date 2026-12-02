@@ -17,8 +17,9 @@ import * as S from "styles/demoday/sea";
  *
  * 물리는 lib/demoday/sea.ts 가 하고, 여기는 그것을 화면에 옮긴다.
  *   - 물, 윤슬, 물방울은 캔버스 한 장에 그린다(배보다 앞이라 잠긴 선체가 물에 비쳐 보인다).
- *   - 배는 DOM 이다. 유리(backdrop-filter)는 캔버스에 그릴 수 없고, 손으로 잡으려면
- *     눌리는 요소여야 한다. 자리와 기울기만 매 장면 transform 으로 적는다.
+ *   - 배는 DOM 이다. 손으로 잡으려면 눌리는 요소여야 하고, 돛은 뒤가 비치는 유리라
+ *     캔버스 밖에 있어야 표지의 글자와 해가 그대로 비친다. 자리와 기울기만 매 장면
+ *     transform 으로 적는다.
  *   - 눈금도 여기서 움직인다. 물결의 기울기만큼 좌우로 일렁이고(물 아래의 것은 휘어
  *     보인다), 마우스가 짚은 둘레는 솟는다. 한 장면에 한 번만 스타일을 적으려고 모았다.
  *
@@ -65,10 +66,11 @@ const HOME_MIN = 54;
 
 const Sea = forwardRef<SeaHandle, Props>(function Sea({ today, ticks, lens, onHold }, handle) {
   const canvas = useRef<HTMLCanvasElement>(null);
+  /** 먼바다의 윤슬만 그리는 뒤쪽 장. 날짜 글자와 배보다 뒤에 있어야 해서 따로 둔다. */
+  const far = useRef<HTMLCanvasElement>(null);
   const wrap = useRef<HTMLDivElement>(null);
   const body = useRef<HTMLDivElement>(null);
   const gid = `ship${useId().replace(/[^a-zA-Z0-9]/g, "")}`;
-
   /* 물리와 그 둘레의 값. 다시 그리게 하지 않으려고 전부 ref 에 둔다. */
   const world = useRef<{
     sea: SeaState;
@@ -109,12 +111,14 @@ const Sea = forwardRef<SeaHandle, Props>(function Sea({ today, ticks, lens, onHo
 
   useEffect(() => {
     const cv = canvas.current;
+    const farCv = far.current;
     const field = cv?.parentElement;
     const shipEl = wrap.current;
     const bodyEl = body.current;
-    if (!cv || !field || !shipEl || !bodyEl) return;
+    if (!cv || !farCv || !field || !shipEl || !bodyEl) return;
     const ctx = cv.getContext("2d");
-    if (!ctx) return;
+    const back = farCv.getContext("2d");
+    if (!ctx || !back) return;
 
     const still = reduced();
     const narrow = window.matchMedia(NARROW.replace("@media ", ""));
@@ -156,6 +160,8 @@ const Sea = forwardRef<SeaHandle, Props>(function Sea({ today, ticks, lens, onHo
       dpr = Math.min(window.devicePixelRatio || 1, 2);
       cv.width = Math.round(width * dpr);
       cv.height = Math.round(dims.canvas * dpr);
+      farCv.width = cv.width;
+      farCv.height = cv.height;
 
       const random = seeded(20261202);
       glints = Array.from({ length: narrow.matches ? 46 : 96 }, () => ({
@@ -194,6 +200,8 @@ const Sea = forwardRef<SeaHandle, Props>(function Sea({ today, ticks, lens, onHo
       const t = sea.t;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.clearRect(0, 0, w.width, w.canvasH);
+      back.setTransform(dpr, 0, 0, dpr, 0, 0);
+      back.clearRect(0, 0, w.width, w.canvasH);
 
       // 수면의 점들(캔버스 좌표)
       for (let i = 0; i < sea.n; i += 1) ys[i] = surfaceY(sea, i * sea.dx) * sc - w.top;
@@ -205,7 +213,7 @@ const Sea = forwardRef<SeaHandle, Props>(function Sea({ today, ticks, lens, onHo
       };
       const level = sea.cfg.level * sc - w.top;
 
-      ctx.lineCap = "round";
+      back.lineCap = "round";
 
       // 윤슬: 해 아래로 길게 놓인 빛의 조각들. 가까울수록 넓게 퍼지고 굵다.
       const depth = w.canvasH - w.horizon;
@@ -218,12 +226,12 @@ const Sea = forwardRef<SeaHandle, Props>(function Sea({ today, ticks, lens, onHo
         const twinkle = Math.max(0, Math.sin(t * g.speed + g.phase));
         const alpha = (0.1 + 0.62 * twinkle * twinkle) * (0.45 + 0.55 * g.d);
         const len = g.len * (0.5 + g.d);
-        ctx.strokeStyle = `rgba(255, 238, 196, ${alpha.toFixed(3)})`;
-        ctx.lineWidth = g.thick * (0.7 + 0.6 * g.d);
-        ctx.beginPath();
-        ctx.moveTo(x - len / 2, y);
-        ctx.lineTo(x + len / 2, y);
-        ctx.stroke();
+        back.strokeStyle = `rgba(255, 238, 196, ${alpha.toFixed(3)})`;
+        back.lineWidth = g.thick * (0.7 + 0.6 * g.d);
+        back.beginPath();
+        back.moveTo(x - len / 2, y);
+        back.lineTo(x + len / 2, y);
+        back.stroke();
       }
 
       // 배 밑의 그늘. 물 위에 떠 있을 때만, 높이 들수록 옅게.
@@ -499,10 +507,10 @@ const Sea = forwardRef<SeaHandle, Props>(function Sea({ today, ticks, lens, onHo
       <S.ShipWrap ref={wrap} aria-hidden>
         <S.ShipBody ref={body}>
           <S.Sails />
-          <S.Hull />
-          <ShipDetail id={gid} />
+          <ShipArt id={gid} />
         </S.ShipBody>
       </S.ShipWrap>
+      <S.FarWater ref={far} aria-hidden />
       <S.Water ref={canvas} aria-hidden />
     </>
   );
@@ -511,57 +519,114 @@ const Sea = forwardRef<SeaHandle, Props>(function Sea({ today, ticks, lens, onHo
 export default Sea;
 
 /**
- * 유리 위에 얹는 것들: 가장자리의 빛, 그늘, 돛대와 깃발, 창.
+ * 배의 그림. 3D 아이콘처럼 빛이 왼쪽 위에서 오고, 면마다 밝기가 다르다.
  *
- * 유리 면(뒤를 비추는 층)은 CSS 가 하고, 여기는 그 위의 선과 빛만 그린다. 검은 것은
- * 표지의 큰 글자와 같은 잉크다 - 배가 포스터의 한 부분으로 읽히게 한다.
+ * 처음에는 선으로만 그린 납작한 유리 배였다. 둘을 같은 화면에 올려 보여 드렸고 대표가
+ * 이쪽을 골랐다(2026-12-02). 물리와는 따로다 - 같은 선체 치수 위에 그림만 얹는다.
+ *
+ * 선체는 흰 윗면과 잉크 밑면 두 색이고 그 사이에 주황 띠 하나가 지나간다. 돛은 두꺼운
+ * 유리다(뒤가 비치되, 볼록한 면의 밝은 점과 가장자리의 그늘로 두께를 낸다). 전부 SVG
+ * 의 채움과 흐림으로 그린다 - 그림 파일이 아니라서 어느 크기에서도 또렷하다.
  */
-function ShipDetail({ id }: { id: string }) {
+function ShipArt({ id }: { id: string }) {
   const { sails, hull } = S.SHIP_PATH;
   const [mainSail, jib] = sails.split(" M").map((p, i) => (i === 0 ? p : `M${p}`));
   const [hullOnly, cabin] = hull.split(" M").map((p, i) => (i === 0 ? p : `M${p}`));
+  const ink = "#1b1712";
   return (
     <svg viewBox="0 0 96 96" aria-hidden>
       <defs>
-        <linearGradient id={`${id}-rim`} x1="0" y1="0" x2="0.6" y2="1">
-          <stop offset="0" stopColor="#fff" stopOpacity="0.98" />
-          <stop offset="1" stopColor="#fff" stopOpacity="0.4" />
+        <linearGradient id={`${id}-top`} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#ffffff" />
+          <stop offset="0.55" stopColor="#fff5e6" />
+          <stop offset="1" stopColor="#f1c58c" />
         </linearGradient>
-        <linearGradient id={`${id}-shade`} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0.35" stopColor="#8a3c00" stopOpacity="0" />
-          <stop offset="1" stopColor="#8a3c00" stopOpacity="0.16" />
+        <linearGradient id={`${id}-keel`} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#3b342d" />
+          <stop offset="1" stopColor="#0e0c0a" />
         </linearGradient>
-        <linearGradient id={`${id}-belly`} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0.3" stopColor="#a04a00" stopOpacity="0" />
-          <stop offset="1" stopColor="#a04a00" stopOpacity="0.3" />
+        <linearGradient id={`${id}-mast`} x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0" stopColor="#62584e" />
+          <stop offset="0.45" stopColor="#17140f" />
+          <stop offset="1" stopColor="#2f2923" />
         </linearGradient>
-        <filter id={`${id}-soft`} x="-20%" y="-60%" width="140%" height="220%">
-          <feGaussianBlur stdDeviation="0.9" />
+        <linearGradient id={`${id}-cabin`} x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stopColor="#ffffff" />
+          <stop offset="1" stopColor="#f6d9b0" />
+        </linearGradient>
+        <radialGradient id={`${id}-puff`} cx="0.32" cy="0.22" r="0.95">
+          <stop offset="0" stopColor="#fff" stopOpacity="0.5" />
+          <stop offset="0.5" stopColor="#fff" stopOpacity="0.04" />
+          <stop offset="1" stopColor="#8a4200" stopOpacity="0.22" />
+        </radialGradient>
+        <filter id={`${id}-b1`} x="-30%" y="-80%" width="160%" height="260%">
+          <feGaussianBlur stdDeviation="1" />
         </filter>
+        <filter id={`${id}-b2`} x="-60%" y="-60%" width="220%" height="220%">
+          <feGaussianBlur stdDeviation="2.4" />
+        </filter>
+        <clipPath id={`${id}-hc`}>
+          <path d={hullOnly} />
+        </clipPath>
+        <clipPath id={`${id}-sc`}>
+          <path d={sails} />
+        </clipPath>
       </defs>
 
-      {/* 돛: 아래쪽에 옅은 그늘, 가장자리에 빛, 돛대 쪽에 밝은 줄 하나. */}
-      <path d={sails} fill={`url(#${id}-shade)`} />
-      <path d="M30 46 Q34 30 47 16" fill="none" stroke="#fff" strokeOpacity="0.5" strokeWidth="1" strokeLinecap="round" />
-      <path d="M57 46 Q62 34 56 20" fill="none" stroke="#fff" strokeOpacity="0.42" strokeWidth="1" strokeLinecap="round" />
-      <path d={mainSail} fill="none" stroke={`url(#${id}-rim)`} strokeWidth="1.3" strokeLinejoin="round" />
-      <path d={jib} fill="none" stroke={`url(#${id}-rim)`} strokeWidth="1.3" strokeLinejoin="round" />
+      {/* 돛: 볼록한 면의 그늘, 밝은 점, 활대 쪽의 어둠 */}
+      <g clipPath={`url(#${id}-sc)`}>
+        <rect x="10" y="4" width="84" height="50" fill={`url(#${id}-puff)`} />
+        <ellipse cx="39" cy="27" rx="5" ry="13" transform="rotate(30 39 27)" fill="#fff" fillOpacity="0.75" filter={`url(#${id}-b2)`} />
+        <ellipse cx="61" cy="31" rx="3.4" ry="10" transform="rotate(-26 61 31)" fill="#fff" fillOpacity="0.65" filter={`url(#${id}-b2)`} />
+        <path d="M14 51 H90" stroke="#7a3a00" strokeOpacity="0.3" strokeWidth="5" filter={`url(#${id}-b1)`} />
+        <path d="M30 46 Q34 30 47 16" fill="none" stroke="#fff" strokeOpacity="0.45" strokeWidth="0.9" strokeLinecap="round" />
+        <path d="M22 47 Q27 34 40 24" fill="none" stroke="#fff" strokeOpacity="0.28" strokeWidth="0.8" strokeLinecap="round" />
+        <path d="M58 46 Q63 34 57 20" fill="none" stroke="#fff" strokeOpacity="0.38" strokeWidth="0.9" strokeLinecap="round" />
+      </g>
+      {/* 유리의 두께: 바깥은 밝은 테, 안쪽으로 옅은 그늘 */}
+      <path d={mainSail} fill="none" stroke="#8a4200" strokeOpacity="0.16" strokeWidth="3.4" strokeLinejoin="round" clipPath={`url(#${id}-sc)`} />
+      <path d={jib} fill="none" stroke="#8a4200" strokeOpacity="0.16" strokeWidth="3.4" strokeLinejoin="round" clipPath={`url(#${id}-sc)`} />
+      <path d={mainSail} fill="none" stroke="#fff" strokeOpacity="0.96" strokeWidth="1.7" strokeLinejoin="round" />
+      <path d={jib} fill="none" stroke="#fff" strokeOpacity="0.96" strokeWidth="1.7" strokeLinejoin="round" />
 
-      {/* 돛대, 활대, 깃발 */}
-      <rect x="49.8" y="5" width="2.4" height="50" rx="1.2" fill="#17150f" />
-      <path d="M17 51 H88" stroke="#17150f" strokeWidth="1.7" strokeLinecap="round" />
-      <path d="M50.4 3.6 L37.5 7.6 L50.4 11.6 Z" fill="#17150f" />
+      {/* 돛대(둥근 기둥), 활대, 깃발 */}
+      <rect x="49.3" y="4.4" width="3.4" height="51.4" rx="1.7" fill={`url(#${id}-mast)`} />
+      <path d="M17 51.4 H88" stroke={ink} strokeWidth="2.6" strokeLinecap="round" />
+      <path d="M19 50.6 H86" stroke="#fff" strokeOpacity="0.3" strokeWidth="0.7" strokeLinecap="round" />
+      <path d="M50.8 3.2 Q44 4.6 37 7.8 Q44 9.6 50.8 12.2 Z" fill={ink} />
+      <path d="M49.6 4.6 Q45 5.6 41 7.3" fill="none" stroke="#fff" strokeOpacity="0.35" strokeWidth="0.7" strokeLinecap="round" />
 
-      {/* 선체: 배 밑의 그늘, 갑판의 빛, 허리의 검은 띠, 창 */}
-      <path d={hullOnly} fill={`url(#${id}-belly)`} />
-      <path d={cabin} fill="none" stroke={`url(#${id}-rim)`} strokeWidth="1.2" />
-      <circle cx="33" cy="49" r="2.5" fill="#17150f" />
-      <path d={hullOnly} fill="none" stroke={`url(#${id}-rim)`} strokeWidth="1.4" strokeLinejoin="round" />
-      <path d="M8.5 59.4 Q30 63 48 63 Q69 63 90.5 56" fill="none" stroke="#17150f" strokeWidth="2.1" strokeLinecap="round" />
-      <ellipse cx="27" cy="57" rx="11" ry="1.5" fill="#fff" fillOpacity="0.95" filter={`url(#${id}-soft)`} />
-      <circle cx="34" cy="68" r="1.6" fill="#17150f" />
-      <circle cx="48" cy="69.4" r="1.6" fill="#17150f" />
-      <circle cx="62" cy="68" r="1.6" fill="#17150f" />
+      {/* 선실: 앞면, 윗면, 오른쪽 그늘, 창 */}
+      <path d={cabin} fill={`url(#${id}-cabin)`} />
+      <path d="M26 44 H40 Q41.6 44 41.9 45.3 H24.1 Q24.4 44 26 44 Z" fill="#fff" />
+      <path d="M38.6 45.3 H42 V54 H38.6 Z" fill="#8a4200" fillOpacity="0.16" />
+      <rect x="28.6" y="46.6" width="7.4" height="4.8" rx="1.5" fill={ink} />
+      <rect x="29.5" y="47.3" width="2.6" height="1.1" rx="0.55" fill="#fff" fillOpacity="0.75" />
+
+      {/* 선체: 흰 윗면, 잉크 밑면, 그 사이의 주황 띠 */}
+      <path d={hullOnly} fill={`url(#${id}-top)`} />
+      <g clipPath={`url(#${id}-hc)`}>
+        <path d="M0 62.4 Q30 66.8 48 66.8 Q70 66.8 96 57.4 V82 H0 Z" fill={`url(#${id}-keel)`} />
+        <path d="M0 62 Q30 66.4 48 66.4 Q70 66.4 96 57" fill="none" stroke="#f7941e" strokeWidth="1.7" />
+        <path d="M64 53 Q92 54 97 44 V82 H74 Q70 66 64 53 Z" fill="#7a3a00" fillOpacity="0.13" />
+        <ellipse cx="29" cy="58.6" rx="15" ry="2.3" fill="#fff" filter={`url(#${id}-b1)`} />
+        <ellipse cx="40" cy="71.5" rx="17" ry="1.7" fill="#fff" fillOpacity="0.22" filter={`url(#${id}-b1)`} />
+      </g>
+      {/* 뱃전: 밝은 테 한 줄과 그 아래의 그늘 */}
+      <path d="M9 57 L84 56.6 Q89.5 56.2 92.6 53.4" fill="none" stroke="#b06a22" strokeOpacity="0.3" strokeWidth="1.1" strokeLinecap="round" />
+      <path d="M6.2 55.4 Q7 53.5 10 54 L82 54 Q89 53.6 93.7 50" fill="none" stroke="#fff" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round" />
+      {/* 둥근 창 셋: 테와 반짝임 */}
+      {[
+        [33.5, 60.9],
+        [48, 61.6],
+        [62.5, 60.5],
+      ].map(([cx, cy]) => (
+        <g key={cx}>
+          <circle cx={cx} cy={cy} r="2.5" fill="#e3b176" />
+          <circle cx={cx} cy={cy} r="1.8" fill={ink} />
+          <circle cx={cx - 0.6} cy={cy - 0.6} r="0.55" fill="#fff" fillOpacity="0.8" />
+        </g>
+      ))}
     </svg>
   );
 }
