@@ -33,6 +33,29 @@ export const squircle = (radius: number) => css`
 `;
 
 /** 떠 있는 것에만 쓰는 두 겹 그림자. 다크에서는 면의 밝기가 층을 만든다. */
+/**
+ * 종이의 결.
+ *
+ * 면이 한 가지 색으로만 칠해져 있으면 화면이 납작해 보인다(2026-12-02, 대표가 표지와
+ * 바닥의 배경을 짚었다). 인쇄물처럼 아주 고운 결을 얹는다. 결은 움직이지 않는다.
+ *
+ * 그림 파일 없이 SVG 필터 하나로 만든다. 220px 조각을 한 번 그려 깔기 때문에 가볍다.
+ */
+const GRAIN = `url("data:image/svg+xml;utf8,${encodeURIComponent(
+  "<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'>" +
+    "<filter id='n' x='0' y='0' width='100%' height='100%'>" +
+    "<feTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='2' stitchTiles='stitch'/>" +
+    "<feColorMatrix type='saturate' values='0'/>" +
+    "</filter><rect width='220' height='220' filter='url(#n)'/></svg>",
+)}")`;
+
+export const grain = (opacity: number, blend: "multiply" | "normal" | "screen" = "normal") => css`
+  background-image: ${GRAIN};
+  background-size: 220px 220px;
+  opacity: ${opacity};
+  mix-blend-mode: ${blend};
+`;
+
 export const float = css`
   box-shadow:
     0 2px 6px rgba(0, 0, 0, 0.06),

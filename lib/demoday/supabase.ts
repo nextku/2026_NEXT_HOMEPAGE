@@ -2,6 +2,14 @@ import type { RealtimeChannel, SupabaseClient } from "@supabase/supabase-js";
 
 import { createClient } from "lib/supabase/client";
 
+import {
+  CHUNK_BYTES,
+  DELIVERABLE_MAX_TEXT,
+  UploadError,
+  classify,
+  uploadResumable,
+  type UploadFailure,
+} from "./resumable";
 import { StoreError, type DemodayStore } from "./store";
 import type {
   Comment,
@@ -238,6 +246,93 @@ async function pokeMail() {
     });
   } catch {
     // 조용히 넘어간다. 이유는 위에 적었다.
+  }
+}
+
+/* ─── 제출물 올리기 ────────────────────────────────────────────────────── */
+
+const DELIVERABLES = "demoday-deliverables";
+
+/** 올리기가 왜 실패했는지를 사람이 읽을 말로. 무엇을 하면 되는지까지 적는다. */
+function uploadMessage(kind: UploadFailure) {
+  if (kind === "size") {
+    return `저장소가 이 크기의 파일을 받지 않았습니다. 제출물은 ${DELIVERABLE_MAX_TEXT} 까지 받기로 했지만, 저장소 요금제의 파일 크기 한도가 그보다 낮게 잡혀 있습니다. 운영진에게 알려 주세요.`;
+  }
+  if (kind === "denied") {
+    return "이 팀의 제출물을 올릴 권한이 없습니다. 다시 로그인한 뒤에도 같으면 운영진에게 알려 주세요.";
+  }
+  if (kind === "network") {
+    return "연결이 끊겨 올리기가 멈췄습니다. 다시 올리면 멈춘 자리부터 이어서 올립니다.";
+  }
+  return "파일을 올리지 못했습니다. 잠시 뒤에 다시 올려 주세요.";
+}
+
+/**
+ * 제출물 파일 하나를 보관함에 놓고, 놓인 경로를 돌려준다.
+ *
+ * 6MB 가 넘으면 나눠서 이어 올린다(lib/demoday/resumable.ts). 그보다 작으면 요청
+ * 하나로 보낸다 - 나눌 것이 없고, 이 길은 글에 넣는 사진에서 이미 쓰고 있다.
+ */
+async function putDeliverable({
+  folder,
+  name,
+  file,
+  onProgress,
+  signal,
+}: {
+  folder: string;
+  name: string;
+  file: File;
+  onProgress?: (sentBytes: number, totalBytes: number) => void;
+  signal?: AbortSignal;
+}): Promise<string> {
+  const supabase = db();
+
+  const direct = async () => {
+    const path = `${folder}${name}`;
+    const up = await supabase.storage
+      .from(DELIVERABLES)
+      .upload(path, file, { upsert: false, contentType: file.type || undefined });
+    if (up.error) {
+      const e = up.error as { message?: string; statusCode?: string | number; status?: number };
+      const status = Number(e.statusCode ?? e.status) || null;
+      const kind = classify(status, e.message ?? "");
+      // 닿지 못한 것과 그 밖의 거절은 여기서 구분하지 못한다. 크기와 권한만 가려 말한다.
+      fail(uploadMessage(kind === "network" ? "protocol" : kind), up.error);
+    }
+    onProgress?.(file.size, file.size);
+    return path;
+  };
+
+  if (file.size <= CHUNK_BYTES) return direct();
+
+  try {
+    const done = await uploadResumable({
+      baseUrl: process.env.NEXT_PUBLIC_SUPABASE_URL as string,
+      apiKey: process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY as string,
+      token: async () => (await supabase.auth.getSession()).data.session?.access_token ?? null,
+      bucket: DELIVERABLES,
+      folder,
+      name,
+      file,
+      onProgress,
+      signal,
+    });
+    return done.path;
+  } catch (e) {
+    if (!(e instanceof UploadError)) fail(uploadMessage("protocol"), e);
+    const err = e as UploadError;
+    if (err.kind === "aborted") fail("올리기를 그만두었습니다", err);
+    /*
+       나눠 올리는 길이 시작도 못 하고 거절당했으면(서버가 올리기를 받아 주지 않았고,
+       크기나 권한 때문이 아니면) 요청 하나로 보내 본다. 이어 올리기가 안 되는 것뿐이고 올라가기는
+       한다. 그 길도 같은 정책과 같은 크기 한도를 거친다.
+    */
+    if (err.kind === "protocol" && !err.started) {
+      console.warn("[demoday] resumable upload refused, falling back", err.status);
+      return direct();
+    }
+    return fail(uploadMessage(err.kind), err);
   }
 }
 
@@ -663,15 +758,14 @@ export const supabaseStore: DemodayStore = {
     return ((data ?? []) as Row[]).map(toSubmission);
   },
 
-  async addSubmission({ deliverableId, teamId, file, note }) {
+  async addSubmission({ deliverableId, teamId, file, note, onProgress, signal }) {
     const supabase = db();
     const me = await uid();
     // 첫 폴더가 팀이다. 보관함 정책이 이 폴더 이름으로 팀원인지 본다.
-    const path = `${teamId}/${deliverableId}/${Date.now()}-${safeName(file.name)}`;
-    const up = await supabase.storage
-      .from("demoday-deliverables")
-      .upload(path, file, { upsert: false, contentType: file.type || undefined });
-    if (up.error) fail("파일을 올리지 못했습니다", up.error);
+    const folder = `${teamId}/${deliverableId}/`;
+    const name = `${Date.now()}-${safeName(file.name)}`;
+    // 이어 올린 파일은 앞서 올리다 만 경로에 놓인다. 기록에는 실제로 놓인 경로를 적는다.
+    const path = await putDeliverable({ folder, name, file, onProgress, signal });
 
     const { data, error } = await supabase
       .from("demoday_submissions")

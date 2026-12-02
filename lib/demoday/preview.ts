@@ -1,5 +1,6 @@
 import type { JSONContent } from "@tiptap/react";
 
+import { DELIVERABLE_MAX_TEXT } from "./resumable";
 import { StoreError, type DemodayStore } from "./store";
 import type {
   Comment,
@@ -597,6 +598,51 @@ export const preview = {
 /* ─── 저장소 ───────────────────────────────────────────────────────────── */
 
 const wait = (ms = 180) => new Promise((r) => setTimeout(r, ms));
+
+/*
+   올리기 흉내. 실제 저장소는 큰 파일을 조각으로 나눠 올리고(lib/demoday/resumable.ts)
+   얼마나 갔는지 알려 준다. 로그인 없이도 그 화면을 볼 수 있게 2초쯤에 걸쳐 올라가는
+   척을 한다.
+
+   파일 이름으로 실패도 흉내 낸다(개발 중에 화면을 확인하는 용도):
+     이름에 "끊김"     절반쯤에서 연결이 끊긴다. 다시 올리면 그 자리부터 이어진다.
+     이름에 "저장소한도" 저장소가 크기 때문에 거절한다.
+*/
+const halfway = new Map<string, number>();
+
+async function pretendUpload(
+  slot: string,
+  file: File,
+  onProgress?: (sentBytes: number, totalBytes: number) => void,
+  signal?: AbortSignal,
+) {
+  const key = `${slot}/${file.name}/${file.size}`;
+  const total = file.size;
+  const from = halfway.get(key) ?? 0;
+  const steps = 24;
+
+  if (file.name.includes("저장소한도")) {
+    await wait(400);
+    throw new StoreError(
+      `저장소가 이 크기의 파일을 받지 않았습니다. 제출물은 ${DELIVERABLE_MAX_TEXT} 까지 받기로 했지만, 저장소 요금제의 파일 크기 한도가 그보다 낮게 잡혀 있습니다. 운영진에게 알려 주세요.`,
+    );
+  }
+
+  for (let i = 0; i <= steps; i += 1) {
+    if (signal?.aborted) {
+      halfway.delete(key);
+      throw new StoreError("올리기를 그만두었습니다");
+    }
+    const sent = Math.round(from + ((total - from) * i) / steps);
+    onProgress?.(sent, total);
+    if (file.name.includes("끊김") && from === 0 && sent >= total * 0.45) {
+      halfway.set(key, sent);
+      throw new StoreError("연결이 끊겨 올리기가 멈췄습니다. 다시 올리면 멈춘 자리부터 이어서 올립니다.");
+    }
+    await wait(85);
+  }
+  halfway.delete(key);
+}
 const clone = <T,>(v: T): T => JSON.parse(JSON.stringify(v));
 
 function viewerOf(db: Db, personaId: string): Viewer {
@@ -1088,13 +1134,16 @@ export const previewStore: DemodayStore = {
     return clone(db.submissions.filter((s) => viewer.isAdmin || s.teamId === viewer.teamId));
   },
 
-  async addSubmission({ deliverableId, teamId, file, note }) {
-    await wait(600);
-    const { db, persona } = open();
-    // DB 의 정책과 같다: 자기 팀 것만 올린다.
-    if (viewerOf(db, persona).teamId !== teamId) {
-      throw new StoreError("자기 팀의 제출물만 올릴 수 있습니다");
+  async addSubmission({ deliverableId, teamId, file, note, onProgress, signal }) {
+    {
+      const { db, persona } = open();
+      // DB 의 정책과 같다: 자기 팀 것만 올린다. 올리기 전에 가른다.
+      if (viewerOf(db, persona).teamId !== teamId) {
+        throw new StoreError("자기 팀의 제출물만 올릴 수 있습니다");
+      }
     }
+    await pretendUpload(`${teamId}/${deliverableId}`, file, onProgress, signal);
+    const { db, persona } = open();
     const s: Submission = {
       id: `s-${Date.now()}`,
       deliverableId,

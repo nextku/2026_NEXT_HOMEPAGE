@@ -350,7 +350,7 @@ const slide = keyframes`
  * 붙인다. 고르자마자 올리면 잘못 고른 파일이 기록에 남는다 - 제출물은 지우지
  * 못하게 되어 있다.
  */
-export const Stage = styled.div<{ $busy: boolean }>`
+export const Stage = styled.div`
   position: relative;
   overflow: hidden;
   margin-top: 20px;
@@ -359,29 +359,82 @@ export const Stage = styled.div<{ $busy: boolean }>`
   ${squircle(20)}
   /* 단추가 있던 자리에서 올라온다. 고른 파일이 어디로 갔는지 놓치지 않게. */
   ${rise()}
+`;
 
-  /* 얼마나 올라갔는지는 알 수 없어서 흐르는 줄로 "하는 중" 임을 알린다. */
-  ${(p) =>
-    p.$busy &&
-    css`
-      &::after {
-        content: "";
-        position: absolute;
-        left: 0;
-        bottom: 0;
-        width: 40%;
-        height: 3px;
-        background: var(--ink);
-        animation: ${slide} 1.1s linear infinite;
-      }
-    `}
+/*
+ * 얼마나 올라갔는가. 올리기는 이 작업 공간에서 진행률을 보여주는 단 한 곳이다
+ * (DESIGN.md 10). 큰 파일은 몇 분이 걸려서, 숫자가 없으면 멈춘 것과 구분되지 않는다.
+ *
+ * 면 아래 끝에 3px 줄 하나. 색을 쓰지 않고 잉크로만 채운다. 멈추면 옅어진다.
+ * 작은 파일은 끝날 때까지 얼마나 갔는지 알 수 없어서 흐르는 줄로 "하는 중" 만 알린다.
+ */
+export const Bar = styled.div<{ $known: boolean; $stopped: boolean }>`
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 3px;
+  background: rgba(128, 128, 128, 0.22);
+
+  i {
+    display: block;
+    height: 100%;
+    background: var(--ink);
+    transform-origin: left;
+    opacity: ${(p) => (p.$stopped ? 0.4 : 1)};
+    ${(p) =>
+      p.$known
+        ? css`
+            transform: scaleX(var(--sent, 0));
+            /* 소식이 띄엄띄엄 와도 줄은 끊기지 않고 자란다. */
+            transition:
+              transform 260ms linear,
+              opacity 200ms ${EASE};
+          `
+        : css`
+            width: 40%;
+            animation: ${slide} 1.1s linear infinite;
+          `}
+  }
 
   @media (prefers-reduced-motion: reduce) {
-    &::after {
-      width: 100%;
-      animation: none;
-      opacity: 0.4;
+    i {
+      transition: none;
+      ${(p) =>
+        !p.$known &&
+        css`
+          width: 100%;
+          animation: none;
+          opacity: 0.4;
+        `}
     }
+  }
+`;
+
+/* 올라간 만큼을 적는 글. 백분율은 숫자 서체로 크게, 크기는 그 옆에 작게. */
+export const Sent = styled.p`
+  display: inline-flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--ink-2);
+
+  b {
+    ${posterLatin}
+    font-variation-settings: "wdth" 80;
+    font-weight: 700;
+    font-size: 19px;
+    line-height: 1;
+    color: var(--ink);
+    /* 숫자가 바뀔 때 옆의 글이 좌우로 떨리지 않게 같은 폭의 숫자를 쓴다. */
+    font-variant-numeric: tabular-nums;
+    min-width: 2.6ch;
+  }
+  span {
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
   }
 `;
 

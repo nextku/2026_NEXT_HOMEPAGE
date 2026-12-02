@@ -4,7 +4,7 @@ import useSWR, { useSWRConfig } from "swr";
 
 import DemodayLayout from "components/demoday/Shell";
 import DeliverableSection from "components/demoday/submit/DeliverableSection";
-import { anchorOf, formatsOf, groupDeliverables, slotOf } from "components/demoday/submit/files";
+import { MAX_TEXT, anchorOf, formatsOf, groupDeliverables, slotOf } from "components/demoday/submit/files";
 import StaffBoard from "components/demoday/submit/StaffBoard";
 import { CountUp } from "components/demoday/ui/Motion";
 import { useDemoday, useOverview } from "lib/demoday/context";
@@ -179,7 +179,10 @@ function Loaded({ data }: { data: Overview }) {
                     쓰이는 자리마다 필요한 형태가 달라 세 가지로 받습니다. 모두 배경이 투명한
                     파일로 올려 주세요.
                   </S.About>
-                  <S.Formats>{formats ? `${formats} 파일 · ` : ""}50MB 까지</S.Formats>
+                  <S.Formats>
+                    {formats ? `${formats} 파일 · ` : ""}
+                    {MAX_TEXT} 까지
+                  </S.Formats>
                   <S.Slots>
                     {g.items.map((d) => (
                       <DeliverableSection

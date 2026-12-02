@@ -2,14 +2,24 @@ import { CaretRight } from "@phosphor-icons/react/dist/csr/CaretRight";
 import { DownloadSimple } from "@phosphor-icons/react/dist/csr/DownloadSimple";
 import { File as FileIcon } from "@phosphor-icons/react/dist/csr/File";
 import { UploadSimple } from "@phosphor-icons/react/dist/csr/UploadSimple";
-import React, { useId, useRef, useState } from "react";
+import React, { useEffect, useId, useRef, useState } from "react";
 
 import { useDemoday, useNow } from "lib/demoday/context";
 import { daysUntil, koDateTime, remainText } from "lib/demoday/time";
 import type { Deliverable, Person, Submission, Team } from "lib/demoday/types";
 import * as S from "styles/demoday/submit";
 
-import { checkFile, fmtSize, formatsOf, useDownload } from "./files";
+import {
+  MAX_TEXT,
+  checkFile,
+  dropUpload,
+  fmtSize,
+  formatsOf,
+  startUpload,
+  useDownload,
+  useFinishedAt,
+  useUpload,
+} from "./files";
 
 /**
  * 제출물 한 가지를 내는 자리.
@@ -20,6 +30,10 @@ import { checkFile, fmtSize, formatsOf, useDownload } from "./files";
  * 다시 올려도 앞의 파일은 지워지지 않는다. 가장 나중에 올린 것이 제출본이고
  * 나머지는 기록으로 남는다. 그래서 올리기 전에 고른 파일을 한 번 보여준다 -
  * 잘못 고른 파일도 기록에 남기 때문이다.
+ *
+ * 올리기는 이 칸이 아니라 files.ts 의 장부에 산다. 큰 파일은 몇 분이 걸려서, 그동안
+ * 다른 탭에 다녀와도 얼마나 올라갔는지가 그대로 보여야 한다. 이 칸은 장부를 읽어
+ * 그릴 뿐이다: 얼마나 갔는지, 그만두기, 멈췄으면 왜 멈췄고 다시 올리기.
  *
  * 팀 로고의 세 가지(심볼 · 워드마크 · 조합형)는 같은 것을 "칸" 으로 그린다(slot).
  * 하는 일은 같고 생김새만 작다 - 묶음의 머리가 마감과 받는 형식을 한 번 말하므로
@@ -53,11 +67,32 @@ export default function DeliverableSection({
   const inputRef = useRef<HTMLInputElement>(null);
   const oldId = useId();
 
-  const [staged, setStaged] = useState<File | null>(null);
-  const [note, setNote] = useState("");
-  const [sending, setSending] = useState(false);
+  const [picked, setPicked] = useState<File | null>(null);
+  const [draftNote, setDraftNote] = useState("");
   const [error, setError] = useState("");
+
+  // 올리는 중이거나 멈춘 것(장부). 있으면 그 파일이 이 칸의 주인이다.
+  const upload = useUpload(team.id, deliverable.id);
+  const sending = upload?.status === "sending";
+  const stopped = upload?.status === "failed";
+  const staged = upload?.file ?? picked;
+  const note = upload ? upload.note : draftNote;
+
+  /*
+     "올렸습니다" 는 이 칸이 보는 동안 끝난 올리기에만 말한다. 다른 화면에 다녀온 뒤에
+     예전에 끝난 것을 다시 알리지 않는다.
+  */
+  const finishedAt = useFinishedAt(team.id, deliverable.id);
+  const seen = useRef(finishedAt);
   const [done, setDone] = useState(false);
+  useEffect(() => {
+    if (finishedAt === seen.current) return;
+    seen.current = finishedAt;
+    setDone(true);
+    setPicked(null);
+    setDraftNote("");
+    setError("");
+  }, [finishedAt]);
   const [open, setOpen] = useState(false);
   /* 끌고 들어온 깊이. 안쪽 요소를 지날 때마다 enter/leave 가 번갈아 온다. */
   const depth = useRef(0);
@@ -79,8 +114,10 @@ export default function DeliverableSection({
       setError(why);
       return;
     }
-    setStaged(file);
-    setNote("");
+    // 멈춘 올리기가 있었으면 치운다. 새로 고른 파일이 이 칸의 주인이다.
+    if (stopped) dropUpload(team.id, deliverable.id);
+    setPicked(file);
+    setDraftNote("");
     // 여러 개를 놓았으면 첫 파일만 받았다고 알린다. 말없이 버리면 다 올라간 줄 안다.
     setError(
       files.length > 1
@@ -89,28 +126,42 @@ export default function DeliverableSection({
     );
   };
 
-  const send = async () => {
+  const send = () => {
     if (!staged || sending) return;
-    setSending(true);
     setError("");
-    try {
-      const added = await store.addSubmission({
-        deliverableId: deliverable.id,
-        teamId: team.id,
-        file: staged,
-        note: note.trim() || undefined,
-      });
-      onAdded(added);
-      setStaged(null);
-      setNote("");
-      setDone(true);
-    } catch (e) {
-      // 고른 파일은 그대로 둔다. 다시 고르지 않고 바로 다시 올릴 수 있게.
-      setError(e instanceof Error ? e.message : "파일을 올리지 못했습니다.");
-    } finally {
-      setSending(false);
+    setDone(false);
+    startUpload(store, {
+      teamId: team.id,
+      deliverableId: deliverable.id,
+      file: staged,
+      note,
+      onAdded,
+    });
+  };
+
+  /** 올리는 중이면 그만두고, 고른 파일은 올리기 전의 자리로 돌려놓는다. */
+  const stop = () => {
+    const back = dropUpload(team.id, deliverable.id);
+    if (back) {
+      setPicked(back.file);
+      setDraftNote(back.note);
     }
   };
+
+  /** 고른 파일을 치운다. 멈춘 올리기도 함께 치운다. */
+  const discard = () => {
+    dropUpload(team.id, deliverable.id);
+    setPicked(null);
+    setDraftNote("");
+    setError("");
+  };
+
+  // 얼마나 갔는가. 작은 파일은 끝날 때까지 알 수 없다(null).
+  const ratio =
+    upload && upload.sent !== null && upload.total > 0
+      ? Math.min(upload.sent / upload.total, 1)
+      : null;
+  const percent = ratio === null ? null : Math.floor(ratio * 100);
 
   const hasFiles = (e: React.DragEvent) => Array.from(e.dataTransfer.types).includes("Files");
 
@@ -183,7 +234,8 @@ export default function DeliverableSection({
           </S.DeliverHead>
           {deliverable.description && <S.About>{deliverable.description}</S.About>}
           <S.Formats>
-            {formats ? `${formats} 파일 · ` : ""}50MB 까지
+            {formats ? `${formats} 파일 · ` : ""}
+            {MAX_TEXT} 까지
           </S.Formats>
         </>
       )}
@@ -222,7 +274,7 @@ export default function DeliverableSection({
       />
 
       {staged ? (
-        <S.Stage $busy={sending}>
+        <S.Stage>
           <S.StageFile>
             <FileIcon size={20} />
             <div style={{ minWidth: 0 }}>
@@ -234,40 +286,67 @@ export default function DeliverableSection({
             type="text"
             value={note}
             maxLength={80}
-            disabled={sending}
+            // 올리기 시작한 뒤에는 메모를 고정한다. 올라가는 파일에 붙어 가는 말이다.
+            disabled={!!upload}
             aria-label={`${deliverable.title} 메모`}
             placeholder="한 줄 메모(선택). 예: 배경이 투명한 버전"
-            onChange={(e) => setNote(e.target.value)}
+            onChange={(e) => setDraftNote(e.target.value)}
             onKeyDown={(e) => {
               // 한글을 조합하는 중의 엔터는 글자를 확정하는 것이다. 그때는 올리지 않는다.
-              if (e.key === "Enter" && !e.nativeEvent.isComposing) void send();
+              if (e.key === "Enter" && !e.nativeEvent.isComposing) send();
             }}
           />
           <S.StageFoot>
-            <p aria-live="polite">
-              {sending
-                ? "올리는 중…"
-                : latest
-                  ? "올리면 이 파일이 제출본이 됩니다"
-                  : ""}
-            </p>
+            {upload ? (
+              /*
+                 얼마나 갔는지는 글자와 줄 두 가지로 말한다. 숫자가 빠르게 바뀌므로
+                 읽어 주는 프로그램에는 줄(progressbar)만 알리고 글자는 읽히지 않게 둔다.
+              */
+              <S.Sent aria-hidden={sending || undefined}>
+                {percent !== null && <b>{percent}%</b>}
+                <span>
+                  {percent === null
+                    ? stopped
+                      ? "올리지 못했습니다"
+                      : "올리는 중…"
+                    : `${fmtSize(upload.sent ?? 0)} / ${fmtSize(upload.total)}${stopped ? " · 멈춤" : ""}`}
+                </span>
+              </S.Sent>
+            ) : (
+              <p aria-live="polite">{latest ? "올리면 이 파일이 제출본이 됩니다" : ""}</p>
+            )}
             <div>
-              <S.Cancel
-                type="button"
-                disabled={sending}
-                onClick={() => {
-                  setStaged(null);
-                  setNote("");
-                  setError("");
-                }}
-              >
-                취소
-              </S.Cancel>
-              <S.Send type="button" disabled={sending} onClick={() => void send()}>
-                올리기
-              </S.Send>
+              {sending ? (
+                <S.Cancel type="button" onClick={stop}>
+                  올리기 그만두기
+                </S.Cancel>
+              ) : (
+                <>
+                  <S.Cancel type="button" onClick={discard}>
+                    취소
+                  </S.Cancel>
+                  <S.Send type="button" onClick={send}>
+                    {stopped ? "다시 올리기" : "올리기"}
+                  </S.Send>
+                </>
+              )}
             </div>
           </S.StageFoot>
+          {/* 한 조각도 가지 못하고 멈춘 것에는 줄을 그리지 않는다. 흐르는 줄은 "하는 중" 으로 읽힌다. */}
+          {upload && !(stopped && ratio === null) && (
+            <S.Bar
+              role="progressbar"
+              aria-label={`${staged.name} 올린 정도`}
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-valuenow={percent ?? undefined}
+              $known={ratio !== null}
+              $stopped={!!stopped}
+              style={{ "--sent": ratio ?? 0 } as React.CSSProperties}
+            >
+              <i />
+            </S.Bar>
+          )}
         </S.Stage>
       ) : (
         <S.Controls $slot={!!slot}>
@@ -290,7 +369,8 @@ export default function DeliverableSection({
         </S.Controls>
       )}
 
-      {error && <S.Bad role="alert">{error}</S.Bad>}
+      {stopped && upload.error && <S.Bad role="alert">{upload.error}</S.Bad>}
+      {error && !stopped && <S.Bad role="alert">{error}</S.Bad>}
       {done && !staged && !error && (
         <S.Good role="status">올렸습니다. 이 파일이 지금 제출본입니다.</S.Good>
       )}
