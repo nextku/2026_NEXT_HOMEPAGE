@@ -263,10 +263,11 @@ export const Actions = styled.div`
 `;
 
 /* 팀 한 줄. 이름 아래에 낸 때와 감점이 한 줄 더 붙는다. */
-const teamRow = css`
+/* 로고 칸($logo)은 번호와 이름 사이에 선다. 트래커 목록의 줄(hub 의 TeamRow)과 같은 칸 나눔이다. */
+const teamRow = css<{ $logo?: boolean }>`
   position: relative;
   display: grid;
-  grid-template-columns: 38px minmax(0, 1fr) auto;
+  grid-template-columns: ${(p) => (p.$logo ? "38px 40px minmax(0, 1fr) auto" : "38px minmax(0, 1fr) auto")};
   align-items: center;
   column-gap: 6px;
   min-height: 66px;
@@ -287,7 +288,7 @@ const teamRow = css`
   }
 `;
 
-export const TeamLink = styled.a`
+export const TeamLink = styled.a<{ $logo?: boolean }>`
   ${teamRow}
   ${press}
   ${rowHover}
@@ -300,7 +301,7 @@ export const TeamLink = styled.a`
 `;
 
 /* 누를 수 없는 줄(내지 않은 팀). 번호와 이름을 한 단계 가라앉혀 누를 수 있는 줄과 가른다. */
-export const TeamStill = styled.div`
+export const TeamStill = styled.div<{ $logo?: boolean }>`
   ${teamRow}
 
   > span:first-child,
@@ -311,6 +312,8 @@ export const TeamStill = styled.div`
 
 export const TeamText = styled.span`
   min-width: 0;
+  /* 이름이 길어 끝까지 차도 오른쪽의 상태 글자와 한 구절로 붙어 읽히지 않게 한다. */
+  padding-right: 10px;
   display: grid;
   gap: 2px;
 
