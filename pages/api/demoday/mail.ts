@@ -7,6 +7,7 @@ import { timingSafeEqual } from "crypto";
 import type { NextApiRequest, NextApiResponse } from "next/types";
 
 import { esc, recordMailFailure, rows, sendMail, shell } from "lib/mail";
+import { sweepMemberMail } from "lib/memberMailSweep";
 
 /**
  * 데모데이 알림 메일.
@@ -353,8 +354,24 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       }
     }
 
+    /*
+       예약 작업이 돌 때는 가입 승인 메일(lib/memberMailSweep.ts)도 함께 챙긴다. 그쪽은
+       평소에 신청한 사람과 승인한 운영진의 브라우저가 부르는데, 창을 일찍 닫으면 빠질 수
+       있다. 예약 작업은 하루 두 개까지만 둘 수 있어서 여기에 얹는다. 그쪽이 실패해도
+       데모데이 알림의 결과는 그대로 돌려준다.
+    */
+    let signups: Awaited<ReturnType<typeof sweepMemberMail>> | null = null;
+    if (from === "cron") {
+      signups = await sweepMemberMail({ dry }).catch((e) => {
+        console.error("[demoday/mail] member sweep", e);
+        return null;
+      });
+    }
+
     // 주소는 돌려주지 않는다. 몇 통이 갔는지만 알린다.
-    return res.status(200).json({ ok: true, dry, reminders, notices, failed: failed.length });
+    return res
+      .status(200)
+      .json({ ok: true, dry, reminders, notices, failed: failed.length, signups });
   } catch (e) {
     console.error("[demoday/mail]", e);
     return res.status(502).json({ error: "mail run failed" });

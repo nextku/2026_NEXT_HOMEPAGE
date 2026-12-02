@@ -15,6 +15,9 @@
   "functions": {
     "pages/api/demoday/mail.ts": {
       "maxDuration": 60
+    },
+    "pages/api/members/mail.ts": {
+      "maxDuration": 60
     }
   }
 }
