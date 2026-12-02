@@ -11,6 +11,7 @@ import PersonChip, { PersonNames } from "components/demoday/people/PersonChip";
 import EvaluatorPicker from "components/demoday/review/EvaluatorPicker";
 import PublishMode from "components/demoday/review/PublishMode";
 import DemodayLayout from "components/demoday/Shell";
+import TeamLogo, { hasLogo } from "components/demoday/teams/Logo";
 import GrowText from "components/demoday/ui/GrowText";
 import { CountUp, useReveal } from "components/demoday/ui/Motion";
 import Select from "components/demoday/ui/Select";
@@ -137,6 +138,8 @@ function RoundView({ data, rounds, round }: { data: Overview; rounds: Round[]; r
 
   const sel = selectionName(round);
   const sent = board.filter((b) => b.roundId === round.id && b.status === "submitted").length;
+  /* 트래커 목록과 같다: 로고를 올린 팀이 하나라도 있으면 모든 줄에 로고 칸을 둔다. */
+  const logos = teams.some(hasLogo);
   // 평가자가 없으면 평가가 열리지 않는다. 운영진에게는 이것이 다른 무엇보다 먼저다.
   const needsSetup = viewer.isAdmin && round.evaluatorIds.length === 0 && phase !== "published";
   const canPublish = phase === "review" && (viewer.isAdmin || isEvaluator) && !needsSetup;
@@ -204,6 +207,7 @@ function RoundView({ data, rounds, round }: { data: Overview; rounds: Round[]; r
                 phase={phase}
                 evals={evals}
                 isEvaluator={isEvaluator}
+                logos={logos}
               />
             </div>
           ))}
@@ -553,6 +557,7 @@ function TeamRow({
   phase,
   evals,
   isEvaluator,
+  logos,
 }: {
   data: Overview;
   round: Round;
@@ -560,6 +565,8 @@ function TeamRow({
   phase: RoundPhase;
   evals: Evaluation[] | undefined;
   isEvaluator: boolean;
+  /** 목록에 로고 칸을 두는가. 로고를 올린 팀이 하나라도 있으면 모든 줄이 둔다. */
+  logos: boolean;
 }) {
   const link = useLink();
   const { viewer, board, season } = data;
@@ -607,6 +614,11 @@ function TeamRow({
   const body = (
     <>
       <H.TeamNo>{team.number}</H.TeamNo>
+      {logos && (
+        <H.TeamMark>
+          <TeamLogo team={team} size={30} fallback={false} />
+        </H.TeamMark>
+      )}
       <S.TeamText>
         <span>
           {team.name && <b>{team.name}</b>}
@@ -632,18 +644,18 @@ function TeamRow({
   if (opened && submitted && !mine) {
     return (
       <Link href={link(`/members/demoday/review/${round.number}/${team.number}`)} passHref legacyBehavior>
-        <S.TeamLink>{body}</S.TeamLink>
+        <S.TeamLink $logo={logos}>{body}</S.TeamLink>
       </Link>
     );
   }
   if (mine) {
     return (
       <Link href={link(`/members/demoday/tracker/${round.number}/${team.number}`)} passHref legacyBehavior>
-        <S.TeamLink>{body}</S.TeamLink>
+        <S.TeamLink $logo={logos}>{body}</S.TeamLink>
       </Link>
     );
   }
-  return <S.TeamStill>{body}</S.TeamStill>;
+  return <S.TeamStill $logo={logos}>{body}</S.TeamStill>;
 }
 
 /* ─── 공개 ─────────────────────────────────────────────────────────────── */

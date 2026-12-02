@@ -414,6 +414,8 @@ function MyTeam({ team }: { team: Team }) {
 function SixTeams({ data, round }: { data: Overview; round: Round }) {
   const link = useLink();
   const { teams, board } = data;
+  /* 트래커 목록과 같다: 로고를 올린 팀이 하나라도 있으면 모든 줄에 로고 칸을 둔다. */
+  const logos = teams.some(hasLogo);
 
   return (
     <S.SheetField>
@@ -424,8 +426,13 @@ function SixTeams({ data, round }: { data: Overview; round: Round }) {
           const st = statusText(b, round);
           return (
             <Link key={team.id} href={link(`/members/demoday/teams/${team.number}`)} passHref legacyBehavior>
-              <S.TeamRow>
+              <S.TeamRow $logo={logos}>
                 <S.TeamNo>{team.number}</S.TeamNo>
+                {logos && (
+                  <S.TeamMark>
+                    <TeamLogo team={team} size={30} fallback={false} />
+                  </S.TeamMark>
+                )}
                 <S.TeamName>
                   {team.name && <b>{team.name}</b>}
                   {memberLine(team)}
