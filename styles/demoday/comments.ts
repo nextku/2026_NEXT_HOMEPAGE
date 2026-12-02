@@ -15,7 +15,7 @@ import { fade as fadeIn, rise as riseIn, stagger } from "./motion";
 export const Wrap = styled.div``;
 
 /*
- * 구역 제목. 글의 항목 제목(01 지난주의 실행과 결정)과 같은 크기다.
+ * 구역 제목. 글의 항목 제목(01 이번 주의 실행과 결정)과 같은 크기다.
  *
  * 번호가 없는 제목이라 넓은 화면에서는 번호 칸(44px)만큼 들여 항목 제목의 글자
  * 시작선에 맞춘다. 좁은 화면에서는 본문이 번호 칸 없이 왼쪽 끝에서 시작하므로
