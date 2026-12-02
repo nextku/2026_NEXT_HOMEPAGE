@@ -4,6 +4,7 @@ import GenerationPick from "components/members/GenerationPick";
 import Steps from "components/members/Steps";
 import Suggest from "components/members/Suggest";
 import { DEPARTMENT } from "constants/people";
+import { pokeMemberMail } from "lib/pokeMemberMail";
 import { createClient } from "lib/supabase/client";
 import { signOut, type Profile } from "lib/supabase/useAuth";
 import { squircle } from "styles/demoday/base";
@@ -39,7 +40,14 @@ export function Application({
   /** 대기 중에 고치러 들어온 경우에만 있다. 그만두고 대기 화면으로 돌아간다. */
   onCancel?: () => void;
 }) {
-  const [name, setName] = useState(profile.name);
+  /*
+     이름 칸은 미리 채우지 않는다. 구글로 가입하면 계정의 이름("Eugene Lee" 같은)이
+     프로필에 먼저 들어와 있는데, 그것이 칸에 채워져 있으면 그대로 두고 낸다. 그러면
+     명단의 이름과 달라서 승인해도 팀에 이어지지 않는다(2026-12-02 에 실제로 그랬다).
+     한글 이름이라도 명단과 다르게 적혀 있을 수 있어서, 언어를 가리지 않고 비운다.
+     한 번 낸 신청을 고치러 온 경우(학과가 이미 있다)에만 본인이 적었던 이름을 보여준다.
+  */
+  const [name, setName] = useState(profile.department ? profile.name : "");
   const [generation, setGeneration] = useState(
     profile.generation ? String(profile.generation) : "",
   );
@@ -74,6 +82,8 @@ export function Application({
       setBusy(false);
       return;
     }
+    // 운영진에게 승인 요청 메일이 가게 한다. 실패해도 신청은 끝났다.
+    void pokeMemberMail();
     onDone();
   };
 
@@ -82,7 +92,7 @@ export function Application({
       <Head>
         <Steps at={1} />
         <U.Title>{again ? "신청 내용 고치기" : "학회원 확인"}</U.Title>
-        <U.Lead>기수와 학과를 적어 주시면 운영진이 명단과 대조한 뒤 승인합니다.</U.Lead>
+        <U.Lead>이름과 기수, 학과를 적어 주시면 운영진이 확인한 뒤 승인합니다.</U.Lead>
       </Head>
 
       <U.Form onSubmit={submit}>
@@ -96,7 +106,7 @@ export function Application({
             maxLength={20}
             required
           />
-          <small>명단에 있는 이름 그대로 적어 주세요.</small>
+          <small>학회에 등록된 이름 그대로 적어 주세요. 이름이 같아야 팀에 연결됩니다.</small>
         </U.Field>
 
         <U.FieldBox>
@@ -246,8 +256,9 @@ export function Waiting({
         <div>
           <h2>운영진 승인을 기다리고 있습니다</h2>
           <p>
-            운영진이 아래 내용을 명단과 대조한 뒤 승인합니다. 사람이 직접 확인하는
-            일이라 바로 끝나지 않을 수 있습니다. 승인되면 이 화면이 게시판으로 바뀝니다.
+            운영진이 아래 내용을 확인한 뒤 승인합니다. 사람이 직접 확인하는 일이라 바로
+            끝나지 않을 수 있습니다. 승인되면 가입한 메일로 알려 드리고, 이 화면이 게시판으로
+            바뀝니다.
           </p>
         </div>
         <U.InkFacts>

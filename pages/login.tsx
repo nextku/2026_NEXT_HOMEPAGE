@@ -3,6 +3,7 @@ import { useRouter } from "next/router";
 import React, { useEffect, useRef, useState } from "react";
 
 import AuthShell from "components/members/AuthShell";
+import { pokeMemberMail } from "lib/pokeMemberMail";
 import GenerationPick from "components/members/GenerationPick";
 import PasswordFields from "components/members/PasswordFields";
 import Steps from "components/members/Steps";
@@ -169,6 +170,8 @@ export default function Login() {
          * 않는다 — 라운지가 빈 항목을 보고 다시 물어본다.
          */
         await submitProfile(name, Number(generation), department);
+        // 승인이 필요한 신청이면 운영진에게 메일이 간다(명단에 있어 바로 승인된 사람은 보낼 것이 없다).
+        void pokeMemberMail();
         return null;
       },
       () => router.replace("/members"),
