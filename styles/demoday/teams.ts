@@ -14,8 +14,14 @@ import { DUR, press, rise, rowHover, stagger } from "./motion";
 /* ─── 로고 ────────────────────────────────────────────────────────────── */
 
 /*
- * 로고는 늘 흰 타일 위에 둔다. 다크 모드에서도 흰색이다 - 로고는 흰 바탕을
- * 전제로 만든 것이 많고, 배경이 투명한 검정 로고는 어두운 면에서 사라진다.
+ * 로고 타일. 그림의 모양은 components/demoday/teams/Logo.tsx 가 재서 알려준다.
+ *
+ *   가득(full)  제 바탕이 있는 그림은 타일을 끝까지 채운다. 흰 면도 들여쓰기도 없다.
+ *               길쭉한 그림은 잘리지 않게 안에 맞추고, 남는 자리는 그림의 가장자리 색이다.
+ *   오림(cut)   배경이 투명한 그림은 흰 타일 위에 조금 들여 놓는다. 다크 모드에서도
+ *               흰색이다 - 투명한 검정 로고는 어두운 면에서 사라진다.
+ *
+ * 모양을 알기 전에는 그리지 않는다. 그렸다가 모양이 바뀌면 로고가 한 번 움찔한다.
  */
 export const Tile = styled.span<{ $size: number }>`
   flex: none;
@@ -24,16 +30,31 @@ export const Tile = styled.span<{ $size: number }>`
   width: ${(p) => p.$size}px;
   height: ${(p) => p.$size}px;
   overflow: hidden;
-  background: #ffffff;
   ${(p) => squircle(Math.round(p.$size * 0.22))}
 
   img {
     display: block;
     width: 100%;
     height: 100%;
-    /* 가로로 긴 로고도 잘리지 않게 안에 맞춘다. 타일 가장자리에 붙지 않게 조금 들인다. */
-    padding: 12%;
     object-fit: contain;
+  }
+  &:not([data-shape]) img {
+    visibility: hidden;
+  }
+
+  &[data-shape="full"] {
+    background: var(--ground, transparent);
+  }
+  &[data-shape="full"][data-fit="cover"] img {
+    object-fit: cover;
+  }
+
+  &[data-shape="cut"] {
+    background: #ffffff;
+  }
+  &[data-shape="cut"] img {
+    /* 타일 가장자리에 붙지 않게 조금 들인다. */
+    padding: 12%;
   }
 `;
 
