@@ -25,6 +25,7 @@ import {
   koDateTime,
   phaseOf,
   remainText,
+  submitWord,
   type RoundPhase,
 } from "lib/demoday/time";
 import type { Evaluation, Overview, Round, Team } from "lib/demoday/types";
@@ -626,7 +627,7 @@ function TeamRow({
         </span>
         {opened && submitted && brief?.submittedAt && (
           <small>
-            {brief.lateSubmit ? "지각 제출" : "제출"} {dotDate(brief.submittedAt)}
+            {submitWord(brief, round)} {dotDate(brief.submittedAt)}
             {(brief.lateEdits ?? 0) > 0 ? ` · 마감 뒤 ${brief.lateEdits}번 고침` : ""}
             {pen.total > 0 && <em> · 감점 {fmtPenalty(pen.total)}</em>}
             {pen.waived && pen.late + pen.edits > 0 ? " · 감점 뺌" : ""}

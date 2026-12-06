@@ -55,6 +55,12 @@ export interface DemodayStore {
   versions(reportId: string): Promise<Version[]>;
   submitReport(reportId: string): Promise<Report>;
   unsubmitReport(reportId: string): Promise<Report>;
+  /**
+   * 마감이 지났는데 작성 중으로 남은 글을 서버가 살펴보게 한다. 마감 때 쓴 글이
+   * 있었다면 그 글이 제출로 바뀐다(자동 제출). 살펴보기가 끝나면 풀린다 - 바뀌었는지는
+   * 글을 다시 읽어 안다. 같은 글로 잇달아 불러도 서버는 한 번만 부른다.
+   */
+  settleDeadline(reportId: string): Promise<void>;
 
   updateTeam(
     teamId: string,

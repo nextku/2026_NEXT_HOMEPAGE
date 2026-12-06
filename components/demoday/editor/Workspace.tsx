@@ -10,7 +10,7 @@ import { DocSession, colorOf, previewTransport, type Peer } from "lib/demoday/co
 import { supabaseTransport } from "lib/demoday/collab-supabase";
 import { useDemoday, useNow, useOverview } from "lib/demoday/context";
 import { isFilled, summarize } from "lib/demoday/doc";
-import { dotDate, isLate, koDateTime, remainText } from "lib/demoday/time";
+import { dotDate, isAutoSubmit, isLate, koDateTime, remainText } from "lib/demoday/time";
 import {
   SECTIONS,
   type Report,
@@ -214,6 +214,36 @@ export default function Workspace({ report, round, viewer, swrKey, footer }: Pro
   const submitted = status === "submitted";
   const pastDue = now.getTime() > new Date(round.dueAt).getTime();
   const late = submitted && isLate({ submittedAt }, round);
+  // 누르지 않았는데 마감 때 쓴 글이 그대로 제출된 것.
+  const auto = submitted && isAutoSubmit({ submittedAt }, round);
+  const { data: overview } = useOverview();
+  const editPenalty = overview?.season.lateEditPenalty ?? 0;
+
+  /*
+     마감이 지났는데 쓰던 글이 작성 중으로 남아 있으면 서버가 살펴보게 한다. 마감 때
+     쓴 글이 있었다면 제출로 바뀐다(자동 제출). 글을 열어 둔 채 마감을 넘긴 팀이 가장
+     먼저 여기에 걸린다. 살펴보는 동안에는 "지금 내면 지각" 이라고 말하지 않는다 -
+     대개는 지각이 아니다. 살펴본 뒤에도 작성 중이면 마감 때 비어 있던 글이다.
+  */
+  const stuck = pastDue && !submitted && report.charCount > 0;
+  const [settled, setSettled] = useState(false);
+  useEffect(() => {
+    if (!stuck || settled) return;
+    let alive = true;
+    void store
+      .settleDeadline(report.id)
+      .then(() => mutate(swrKey))
+      .catch(() => undefined)
+      .then(() => {
+        if (alive) setSettled(true);
+      });
+    return () => {
+      alive = false;
+    };
+    // swrKey 는 부를 때마다 새 배열이라 넣지 않는다. 글이 같으면 같은 열쇠다.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [stuck, settled, store, report.id, mutate]);
+  const lateDraft = pastDue && !submitted && (!stuck || settled);
 
   const submit = async () => {
     setBusy(true);
@@ -260,14 +290,15 @@ export default function Workspace({ report, round, viewer, swrKey, footer }: Pro
       )}
 
       {failed && <S.Notice $bad>글을 열지 못했습니다. 잠시 뒤에 다시 열어 주세요.</S.Notice>}
-      {pastDue && !submitted && (
+      {lateDraft && (
         <S.Notice>
           마감이 지났습니다. 지금 내면 지각으로 기록되고 점수에서 빠집니다.
         </S.Notice>
       )}
       {pastDue && submitted && (
         <S.Notice>
-          마감 뒤에 고치면 고친 내용이 버전 기록으로 남고 운영진과 학회원에게 보입니다.
+          마감이 지났습니다. 지금부터 고치면 고친 내용이 버전 기록에 남아 운영진과 학회원에게 보이고,
+          의미 있는 수정이면 {editPenalty > 0 ? `${editPenalty}점이 ` : ""}감점됩니다.
         </S.Notice>
       )}
 
@@ -322,7 +353,12 @@ export default function Workspace({ report, round, viewer, swrKey, footer }: Pro
         {session && following && <Follow session={session} id={following} onStop={unfollow} />}
         {/* 자판이 올라와 있으면 내린다. 자판을 내리면 다시 나온다. */}
         {!typing && (
-        <S.Dock role="region" aria-label="저장과 제출">
+        <S.Dock
+          role="region"
+          aria-label="저장과 제출"
+          // 마감 뒤의 낸 글에는 오른쪽에 단추가 없다(제출 취소는 마감 전까지만).
+          $bare={!confirming && submitted && pastDue}
+        >
           {session && <Presence session={session} following={following} onFollow={follow} />}
 
           {confirming ? (
@@ -343,8 +379,9 @@ export default function Workspace({ report, round, viewer, swrKey, footer }: Pro
           ) : submitted ? (
             <>
               <S.DockText>
-                <b>제출되었습니다</b>
-                {submittedAt ? koDateTime(submittedAt) : ""}
+                <b>{auto ? "자동 제출되었습니다" : "제출되었습니다"}</b>
+                {/* 마감 뒤에는 낸 시각 대신, 지금 고치면 어떻게 되는지를 적는다. 낸 시각은 글 머리에 있다. */}
+                {pastDue ? "마감 뒤에 고치면 감점됩니다" : submittedAt ? koDateTime(submittedAt) : ""}
               </S.DockText>
               {!pastDue && (
                 <S.Quiet type="button" disabled={busy} onClick={unsubmit}>

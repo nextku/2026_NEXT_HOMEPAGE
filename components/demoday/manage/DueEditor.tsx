@@ -225,8 +225,8 @@ export default function DueEditor({ round, rounds, remindHours, now, onCancel, o
         {confirming ? (
           <S.Warn role="alertdialog" aria-label="지난 시각으로 저장">
             <b>이미 지난 시각입니다</b>
-            저장하면 {round.number}회차는 바로 마감된 것으로 바뀝니다. 아직 내지 않은 팀이 그
-            뒤에 내면 지각으로 기록되고 점수에서 빠집니다.
+            저장하면 {round.number}회차는 바로 마감된 것으로 바뀝니다. 쓰던 글은 그 시각에 제출된
+            것으로 바뀌고, 쓴 글이 없는 팀이 그 뒤에 내면 지각으로 기록되고 점수에서 빠집니다.
             <S.Buttons>
               <R.Plain type="button" disabled={busy} onClick={() => setConfirming(false)}>
                 취소

@@ -18,7 +18,7 @@ import DemodayLayout from "components/demoday/Shell";
 import { useDemoday, useLink, useNow, useOverview } from "lib/demoday/context";
 import { memberLine, teamName } from "lib/demoday/labels";
 import { fmtPenalty, penaltyOf } from "lib/demoday/review";
-import { koDateTime, phaseOf } from "lib/demoday/time";
+import { isAutoSubmit, koDateTime, phaseOf, submitWord } from "lib/demoday/time";
 import {
   CRITERIA,
   type Evaluation,
@@ -333,7 +333,9 @@ function Loaded({
             {submitted && brief?.submittedAt ? (
               <>
                 <strong>
-                  {brief.lateSubmit ? "지각 제출" : "제출"} {koDateTime(brief.submittedAt)}
+                  {isAutoSubmit(brief, round)
+                    ? "마감 때 자동 제출"
+                    : `${submitWord(brief, round)} ${koDateTime(brief.submittedAt)}`}
                 </strong>
                 {" · "}마감 {koDateTime(round.dueAt)}
               </>

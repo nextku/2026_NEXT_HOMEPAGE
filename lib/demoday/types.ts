@@ -149,7 +149,7 @@ export type Report = ReportBrief & {
 /**
  * 글의 한 버전.
  *
- *   deadline  마감 순간의 글
+ *   deadline  마감 순간의 글. 누르지 않아 자동으로 제출된 글은 이것이 곧 낸 글이다
  *   submit    제출한 순간의 글
  *   edit      고친 묶음. 같은 사람이 이어서 고친 것은 하나로 묶인다
  *
