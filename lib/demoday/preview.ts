@@ -5,6 +5,7 @@ import { StoreError, type DemodayStore } from "./store";
 import type {
   Comment,
   Evaluation,
+  Here,
   MailLogEntry,
   Overview,
   Person,
@@ -765,9 +766,94 @@ function roundComplete(db: Db, round: Round) {
   );
 }
 
+/* ─── 지금 들어와 있는 사람(미리보기) ──────────────────────────────────── */
+
+/*
+   같은 브라우저의 탭끼리만 안다. 한 탭에서 글을 열어 두고 다른 탭에서 목록을 보면
+   얼굴이 뜬다. 실제 것은 Supabase 의 접속 상태다(supabase.ts).
+
+   길은 처음 쓸 때 연다. 이 파일은 실제 화면에서도 함께 불려 오는데, 미리보기를
+   쓰지 않는 사람의 브라우저에 채널을 열어 둘 까닭이 없다.
+*/
+type HereMsg = { k: "at"; tab: string; at: Here | null } | { k: "roll" };
+
+const HERE_TAB = Math.random().toString(36).slice(2);
+const NOBODY: Here[] = [];
+const hereOthers = new Map<string, Here>();
+const hereSubs = new Set<() => void>();
+let hereSelf: Here | null = null;
+let hereList: Here[] = NOBODY;
+let hereBus: BroadcastChannel | null = null;
+
+function hereSay(m: HereMsg) {
+  try {
+    hereBus?.postMessage(m);
+  } catch {
+    /* 닫힌 뒤에 온 것은 버린다 */
+  }
+}
+
+function hereRefresh() {
+  const seen = new Set<string>();
+  const all = [...Array.from(hereOthers.values()), ...(hereSelf ? [hereSelf] : [])].filter((h) => {
+    const key = `${h.teamId}|${h.roundId}|${h.profileId}`;
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+  hereList = all.length > 0 ? all : NOBODY;
+  hereSubs.forEach((fn) => fn());
+}
+
+function openHere() {
+  if (hereBus || typeof window === "undefined" || !("BroadcastChannel" in window)) return hereBus;
+  const bus = new BroadcastChannel("dd-preview-here");
+  hereBus = bus;
+  bus.onmessage = (e) => {
+    const m = e.data as HereMsg;
+    if (m.k === "roll") {
+      // 방금 들어온 탭이 묻는다. 내가 들어와 있는 글을 다시 말해 준다.
+      if (hereSelf) hereSay({ k: "at", tab: HERE_TAB, at: hereSelf });
+      return;
+    }
+    if (m.at) hereOthers.set(m.tab, m.at);
+    else hereOthers.delete(m.tab);
+    hereRefresh();
+  };
+  hereSay({ k: "roll" });
+  window.addEventListener("pagehide", () => hereSay({ k: "at", tab: HERE_TAB, at: null }));
+  return bus;
+}
+
 export const previewStore: DemodayStore = {
   watch(onChange) {
     return preview.subscribe(onChange);
+  },
+
+  here() {
+    return hereList;
+  },
+
+  watchHere(onChange) {
+    hereSubs.add(onChange);
+    openHere();
+    return () => {
+      hereSubs.delete(onChange);
+    };
+  },
+
+  enter(at) {
+    const mine: Here = { profileId: currentView().persona, teamId: at.teamId, roundId: at.roundId };
+    hereSelf = mine;
+    openHere();
+    hereSay({ k: "at", tab: HERE_TAB, at: mine });
+    hereRefresh();
+    return () => {
+      if (hereSelf !== mine) return;
+      hereSelf = null;
+      hereSay({ k: "at", tab: HERE_TAB, at: null });
+      hereRefresh();
+    };
   },
 
   async overview(): Promise<Overview> {

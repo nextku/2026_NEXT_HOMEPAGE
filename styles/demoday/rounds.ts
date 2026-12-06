@@ -283,6 +283,34 @@ export const Rows = styled.div`
 `;
 
 /* 줄 끝: 상태와 화살표. 화살표는 열 수 있는 줄에만 있고, 올렸을 때 나온다. */
+/*
+ * 지금 그 팀의 글에 들어와 있는 사람의 얼굴. 상태 글자 앞에 선다.
+ *
+ * 얼굴만 둔다. 초록 점이나 깜빡임으로 "접속 중" 을 꾸미지 않는다 - 얼굴이 있으면
+ * 들어와 있는 것이고, 없으면 없는 것이다. 겹친 자리는 바닥 색의 테로 가른다.
+ */
+export const Here = styled.span`
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  ${fade()}
+
+  /* 살짝만 겹친다. 더 겹치면 사진이 없는 사람의 첫 글자가 옆 얼굴에 잘린다. */
+  > span + span {
+    margin-left: -3px;
+  }
+  > span {
+    box-shadow: 0 0 0 2px var(--paper);
+  }
+  > small {
+    margin-left: 5px;
+    font-size: 12.5px;
+    font-weight: 650;
+    color: var(--ink-3);
+    font-variant-numeric: tabular-nums;
+  }
+`;
+
 export const RowEnd = styled.span`
   display: inline-flex;
   align-items: center;

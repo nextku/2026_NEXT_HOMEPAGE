@@ -14,7 +14,7 @@ import { useAuth } from "lib/supabase/useAuth";
 
 import { preview, previewStore } from "./preview";
 import type { DemodayStore } from "./store";
-import type { Overview } from "./types";
+import type { Here, Overview } from "./types";
 
 /**
  * 작업 공간 전체가 나눠 쓰는 것: 저장소, 시계, 지금 보는 사람.
@@ -221,6 +221,24 @@ export function useDemoday() {
 export function useOverview() {
   const { store } = useDemoday();
   return useSWR<Overview>("dd/overview", () => store.overview());
+}
+
+const NOBODY: Here[] = [];
+
+/**
+ * 지금 글을 쓰는 자리에 들어와 있는 사람들.
+ *
+ * 누가 들어오거나 나가면 이것을 쓰는 화면만 다시 그린다. 읽어 둔 자료를 다시 읽지는
+ * 않는다 - 들어오고 나가는 일은 잦고, 자료는 그대로다.
+ */
+export function useHere() {
+  const { store } = useDemoday();
+  const subscribe = useCallback((fn: () => void) => store.watchHere(fn), [store]);
+  return useSyncExternalStore(
+    subscribe,
+    () => store.here(),
+    () => NOBODY,
+  );
 }
 
 /**

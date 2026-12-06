@@ -1,6 +1,7 @@
 import type {
   Comment,
   Evaluation,
+  Here,
   MailLogEntry,
   Overview,
   Report,
@@ -32,6 +33,15 @@ export interface DemodayStore {
    * 다시 읽는다. 신호에는 내용이 없다 - 내용은 각자 권한대로 다시 읽어야 한다.
    */
   watch(onChange: () => void): () => void;
+
+  /**
+   * 지금 글을 쓰는 자리에 들어와 있는 사람들. 바뀌지 않았으면 같은 배열을 돌려준다.
+   * 여섯 팀 목록이 팀마다 얼굴로 보여준다.
+   */
+  here(): Here[];
+  watchHere(onChange: () => void): () => void;
+  /** 내가 이 글을 쓰는 자리에 들어왔다고 알린다. 돌려준 함수를 부르면 내린다. */
+  enter(at: { teamId: string; roundId: string }): () => void;
 
   overview(): Promise<Overview>;
 

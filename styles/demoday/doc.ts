@@ -3,6 +3,7 @@ import styled, { css, keyframes } from "styled-components";
 import Glass from "components/demoday/Glass";
 
 import { EASE, NARROW, WIDE, float, poster, posterLatin, squircle } from "./base";
+import { fade, press } from "./motion";
 
 /**
  * 트래커 한 장의 조판.
@@ -155,6 +156,31 @@ export const SectionHead = styled.h2`
   ${WIDE} {
     font-size: 21px;
   }
+`;
+
+/*
+ * 쓰는 화면의 항목 제목 줄. 오른쪽 끝에 지금 이 항목에 커서를 둔 사람의 얼굴이 선다.
+ * 줄의 높이를 얼굴보다 크게 잡아 둔다 - 얼굴이 나타나고 사라질 때 글이 밀리면 안 된다.
+ */
+export const SectionTop = styled.div`
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 30px;
+  margin-bottom: 14px;
+
+  > h2 {
+    flex: 1;
+    min-width: 0;
+    margin-bottom: 0;
+  }
+`;
+
+export const SectionFaces = styled.div`
+  flex: none;
+  display: flex;
+  gap: 5px;
+  ${fade()}
 `;
 
 /* 글이 놓이는 자리. 번호 칸만큼 들여 제목의 글자 시작선에 맞춘다. */
@@ -1249,13 +1275,14 @@ export const Dock = styled(Glass)`
  * 쓰는 도중에 생긴 실패를 알리는 한 줄. 막대 바로 위에 붙는다.
  * 잉크 면에 글자만 둔다. 아이콘이나 색 띠로 꾸미지 않는다.
  */
-export const DockNote = styled.div`
+export const DockNote = styled.div<{ $plain?: boolean }>`
   pointer-events: auto;
   display: flex;
   align-items: center;
   gap: 6px;
   max-width: min(560px, 100%);
-  padding: 9px 8px 9px 18px;
+  /* 닫는 단추가 없는 한 줄($plain)은 양쪽 여백이 같다. */
+  padding: ${(p) => (p.$plain ? "9px 18px" : "9px 8px 9px 18px")};
   background: var(--ink);
   color: var(--paper);
   font-size: 13.5px;
@@ -1265,6 +1292,9 @@ export const DockNote = styled.div`
 
   span {
     min-width: 0;
+  }
+  b {
+    font-weight: 700;
   }
 
   button {
@@ -1308,24 +1338,59 @@ export const DockText = styled.div`
   }
 `;
 
+/*
+ * 함께 쓰는 사람. 막대에서는 얼굴을 조금씩 겹쳐 세운다(좁은 화면에서 저장 문구와
+ * 제출 단추가 같이 들어가야 한다). 겹친 자리는 막대 색의 테로 가른다.
+ */
 export const Faces = styled.div`
   display: flex;
-  padding-left: 6px;
+  align-items: center;
+  padding-left: 4px;
+
+  /* 4px 만 겹친다. 따라가는 얼굴의 테가 옆 얼굴의 첫 글자를 가리지 않는 폭이다. */
+  > button {
+    margin-left: -4px;
+    box-shadow: 0 0 0 2px var(--glass-solid);
+  }
 `;
 
-/* 함께 쓰는 사람. 이름 첫 글자를 그 사람 색의 타일에. */
-export const Face = styled.span<{ $color: string }>`
+/*
+ * 얼굴 단추. 누르면 그 사람을 따라간다(커서가 있는 곳으로 화면이 간다).
+ * 따라가는 얼굴에는 잉크 테를 두른다. 테는 가만히 있다 - 깜빡이거나 숨 쉬지 않는다.
+ * 얼굴의 모양(연속 곡선, 한 변의 27%)은 안의 타일과 같아야 테가 어긋나지 않는다.
+ */
+export const FaceButton = styled.button<{ $size: number }>`
+  position: relative;
+  flex: none;
   display: grid;
-  place-items: center;
-  width: 30px;
-  height: 30px;
-  margin-left: -6px;
-  border: 2px solid var(--glass-solid);
-  border-radius: 50%;
-  background: ${(p) => p.$color};
-  color: #fff;
+  padding: 0;
+  ${(p) => squircle(Math.round(p.$size * 0.27))}
+  ${press}
+
+  /* 얼굴은 작다. 손가락이 닿는 자리는 위아래로 넓힌다. */
+  &::after {
+    content: "";
+    position: absolute;
+    inset: -8px -1px;
+  }
+
+  &[aria-pressed="true"] {
+    z-index: 1;
+    outline: 2px solid var(--ink);
+    outline-offset: 2px;
+  }
+  /* 초점 테는 공용 것(base.ts)을 쓴다. 겹친 이웃 얼굴 위로만 올린다. */
+  &:focus-visible {
+    z-index: 1;
+  }
+`;
+
+export const FaceMore = styled.span`
+  margin-left: 6px;
   font-size: 12.5px;
-  font-weight: 700;
+  font-weight: 650;
+  color: var(--ink-2);
+  font-variant-numeric: tabular-nums;
 `;
 
 const dockButton = css`

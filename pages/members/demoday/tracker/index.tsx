@@ -6,6 +6,7 @@ import { useRouter } from "next/router";
 import React from "react";
 import useSWR from "swr";
 
+import Face from "components/demoday/people/Face";
 import { PersonNames } from "components/demoday/people/PersonChip";
 import Results from "components/demoday/review/Results";
 import RoundRail from "components/demoday/RoundRail";
@@ -13,11 +14,11 @@ import DemodayLayout from "components/demoday/Shell";
 import Stamp from "components/demoday/Stamp";
 import TeamLogo, { hasLogo } from "components/demoday/teams/Logo";
 import { CountUp } from "components/demoday/ui/Motion";
-import { useDemoday, useLink, useNow, useOverview } from "lib/demoday/context";
+import { useDemoday, useHere, useLink, useNow, useOverview } from "lib/demoday/context";
 import { countWord, filledCount } from "lib/demoday/doc";
 import { memberLine, selectionName, statusText, teamName } from "lib/demoday/labels";
 import { currentRound, dotDate, isLate, koDateTime, opensText, phaseOf, remainText } from "lib/demoday/time";
-import type { Overview, Round, Team } from "lib/demoday/types";
+import type { Here, Overview, Round, Team } from "lib/demoday/types";
 import * as D from "styles/demoday/doc";
 import * as H from "styles/demoday/hub";
 import * as S from "styles/demoday/rounds";
@@ -109,6 +110,7 @@ function Open({
   thisWeek: boolean;
 }) {
   const link = useLink();
+  const here = useHere();
   const { teams, board, viewer } = data;
   const phase = phaseOf(round, rounds, now);
   const sel = selectionName(round);
@@ -141,7 +143,16 @@ function Open({
         )}
       </S.Head>
 
-      {myTeam && <Mine data={data} round={round} team={myTeam} late={phase === "review"} />}
+      {myTeam && (
+        <Mine
+          data={data}
+          round={round}
+          team={myTeam}
+          late={phase === "review"}
+          // 나는 뺀다. 내가 다른 창에서 열어 둔 것을 나에게 알릴 까닭이 없다.
+          writing={inside(here, myTeam, round).filter((m) => m.profileId !== viewer.id)}
+        />
+      )}
 
       {/*
         좁은 화면에서는 일정이 맨 아래에 있다. 방금 공개된 결과는 거기까지 내려가지
@@ -177,6 +188,7 @@ function Open({
             const submitted = brief?.status === "submitted";
             const kind = submitted ? "done" : st.strong ? "doing" : "none";
             const mine = team.id === viewer.teamId;
+            const faces = <HereFaces who={inside(here, team, round)} people={data.people} />;
             const body = (
               <>
                 <H.TeamNo>{team.number}</H.TeamNo>
@@ -207,6 +219,7 @@ function Open({
                   <H.TeamRow $logo={logos}>
                     {body}
                     <S.RowEnd>
+                      {faces}
                       <H.Status $kind={kind}>{st.text}</H.Status>
                       <ArrowRight data-go size={16} weight="bold" aria-hidden />
                     </S.RowEnd>
@@ -217,7 +230,10 @@ function Open({
             return (
               <H.TeamRow key={team.id} as="div" $logo={logos}>
                 {body}
-                <H.Status $kind={kind}>{st.text}</H.Status>
+                <S.RowEnd>
+                  {faces}
+                  <H.Status $kind={kind}>{st.text}</H.Status>
+                </S.RowEnd>
               </H.TeamRow>
             );
           })}
@@ -228,10 +244,41 @@ function Open({
               평가자 <PersonNames ids={round.evaluatorIds} /> ·{" "}
             </>
           )}
-          공개 전에는 자기 팀의 글만 열립니다.
+          공개 전에는 자기 팀의 글만 열립니다. 얼굴은 지금 그 팀의 글을 열어 둔 사람입니다.
         </S.Note>
       </S.Board>
     </>
+  );
+}
+
+type Seat = Team["members"][number] & { profileId: string };
+
+/**
+ * 지금 이 팀의 이 회차 글에 들어와 있는 팀원.
+ *
+ * 접속 상태는 보낸 쪽이 적은 값이다. 그 팀의 명단에 있는 사람만 고르고, 이름은
+ * 명단에서 읽는다 - 받은 값을 그대로 화면에 쓰지 않는다.
+ */
+function inside(here: Here[], team: Team, round: Round): Seat[] {
+  if (here.length === 0) return [];
+  return team.members.filter(
+    (m): m is Seat =>
+      !!m.profileId &&
+      here.some((h) => h.profileId === m.profileId && h.teamId === team.id && h.roundId === round.id),
+  );
+}
+
+/** 목록의 한 줄에 서는 얼굴들. 셋까지 보이고 나머지는 수로. 아무도 없으면 그리지 않는다. */
+function HereFaces({ who, people }: { who: Seat[]; people: Overview["people"] }) {
+  if (who.length === 0) return null;
+  const label = `지금 쓰는 중: ${who.map((m) => m.name).join(", ")}`;
+  return (
+    <S.Here role="img" aria-label={label} title={label}>
+      {who.slice(0, 3).map((m) => (
+        <Face key={m.profileId} id={m.profileId} name={m.name} src={people[m.profileId]?.avatarUrl} size={22} />
+      ))}
+      {who.length > 3 && <small>+{who.length - 3}</small>}
+    </S.Here>
   );
 }
 
@@ -241,7 +288,20 @@ function Open({
  * 상태를 큰 글자로 말하고 단추는 하나만 둔다. 쓰는 중이면 "이어 쓰기", 냈으면
  * 조용한 "제출한 글 열기" - 끝낸 일에 주황 단추를 주면 또 눌러야 할 것처럼 보인다.
  */
-function Mine({ data, round, team, late }: { data: Overview; round: Round; team: Team; late: boolean }) {
+function Mine({
+  data,
+  round,
+  team,
+  late,
+  writing,
+}: {
+  data: Overview;
+  round: Round;
+  team: Team;
+  late: boolean;
+  /** 지금 이 글을 열어 둔 팀원(나는 뺀 것). */
+  writing: Seat[];
+}) {
   const link = useLink();
   const { store } = useDemoday();
   const brief = data.board.find((b) => b.teamId === team.id && b.roundId === round.id);
@@ -267,6 +327,7 @@ function Mine({ data, round, team, late }: { data: Overview; round: Round; team:
         <b>{state}</b>
         {late && !submitted && <p>마감이 지났습니다. 지금 내면 지각으로 기록되고 점수에서 빠집니다.</p>}
         {!late && submitted && <p>마감 전까지는 다시 고칠 수 있습니다.</p>}
+        {writing.length > 0 && <p>지금 {writing.map((m) => m.name).join(", ")} 님이 쓰고 있습니다.</p>}
       </S.MineText>
 
       {submitted && brief?.submittedAt && (
