@@ -265,6 +265,14 @@ export type Viewer = {
   teamId: string | null;
 };
 
+/**
+ * 지금 글을 쓰는 자리에 들어와 있는 사람 한 명.
+ *
+ * 누가 어느 팀의 몇 회차 글에 들어와 있는지만 말한다. 글의 내용도 커서 자리도
+ * 싣지 않는다. 승인된 학회원 모두에게 보인다(대표가 정함, 2026-12-06).
+ */
+export type Here = { profileId: string; teamId: string; roundId: string };
+
 /** 허브가 한 번에 읽는 것. */
 export type Overview = {
   season: Season;

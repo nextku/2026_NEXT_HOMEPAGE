@@ -389,9 +389,11 @@ export default function SectionEditor({
         CollaborationCursor.configure({
           provider: { awareness: session.awareness },
           user: session.me,
-          render: (user: { name: string; color: string }) => {
+          render: (user: { id?: string; name: string; color: string }) => {
             const caret = document.createElement("span");
             caret.className = "dd-caret";
+            // 얼굴을 눌러 이 사람의 자리로 갈 때 이 표시로 커서를 찾는다(Workspace).
+            if (user.id) caret.dataset.peer = user.id;
             caret.style.color = user.color;
             const name = document.createElement("span");
             name.className = "dd-caret-name";

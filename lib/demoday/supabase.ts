@@ -15,6 +15,7 @@ import type {
   Comment,
   Deliverable,
   Evaluation,
+  Here,
   MailLogEntry,
   Overview,
   Person,
@@ -95,11 +96,20 @@ async function openSignal() {
     config: { private: true, broadcast: { self: false } },
   });
   signal.on("broadcast", { event: "changed" }, () => watchers.forEach((fn) => fn()));
+  // 붙기 전에 걸어 둬야 한다. 붙을 때 이 귀가 있어야 서버가 접속 상태를 보내 준다.
+  signal.on("presence", { event: "sync" }, () => {
+    const next = readHere((signal?.presenceState() ?? {}) as Record<string, unknown[]>);
+    if (sameHere(next, hereNow)) return;
+    hereNow = next.length > 0 ? next : NOBODY;
+    hereWatchers.forEach((fn) => fn());
+  });
   await supabase.realtime.setAuth();
   let joinedOnce = false;
   signal.subscribe((status) => {
     signalReady = status === "SUBSCRIBED";
     if (!signalReady) return;
+    // 다시 붙으면 서버는 내가 들어와 있던 것을 잊는다. 다시 알린다.
+    tellHere();
     /*
        다시 붙었을 때만 읽게 한다. 끊긴 동안 놓친 것이 있을 수 있어서다.
        처음 붙을 때는 부르지 않는다 - 화면이 방금 읽은 것을 곧바로 한 번 더 읽어서,
@@ -113,6 +123,63 @@ async function openSignal() {
 function announce() {
   if (signal && signalReady) {
     void signal.send({ type: "broadcast", event: "changed", payload: {} });
+  }
+}
+
+/* ─── 지금 들어와 있는 사람 ────────────────────────────────────────────── */
+
+/*
+   같은 시즌 채널의 접속 상태(presence)에 "누가 어느 글에 들어와 있다" 만 싣는다.
+   채널에는 승인된 학회원이 모두 들어오므로 모두에게 보인다 - 대표가 그렇게 정했다
+   (2026-12-06). 글의 내용과 커서 자리는 싣지 않는다. 그것은 팀 채널(doc:<글 id>)
+   에만 흐른다.
+
+   접속 상태는 보낸 쪽이 적은 값을 그대로 돌려준다. 서버가 "이 사람이 맞다" 고
+   보증하지 않는다. 그래서 화면은 받은 번호가 그 팀의 명단에 있을 때만 그리고,
+   이름과 사진은 명단에서 읽는다. 받은 글자를 화면에 그대로 쓰는 일은 없다.
+*/
+const NOBODY: Here[] = [];
+let hereNow: Here[] = NOBODY;
+const hereWatchers = new Set<() => void>();
+/** 내가 들어와 있는 글. 채널이 다시 붙으면 이것을 다시 알린다. */
+let hereMine: Here | null = null;
+/** 서버에 알려 둔 것이 있는가. 알린 적이 없으면 내릴 것도 없다. */
+let hereTold = false;
+
+const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
+const hereKey = (h: Here) => `${h.teamId}|${h.roundId}|${h.profileId}`;
+
+function readHere(state: Record<string, unknown[]>): Here[] {
+  const seen = new Set<string>();
+  const out: Here[] = [];
+  for (const metas of Object.values(state)) {
+    if (!Array.isArray(metas)) continue;
+    for (const meta of metas) {
+      const m = (meta ?? {}) as { u?: unknown; t?: unknown; r?: unknown };
+      if (typeof m.u !== "string" || typeof m.t !== "string" || typeof m.r !== "string") continue;
+      if (!UUID.test(m.u) || !UUID.test(m.t) || !UUID.test(m.r)) continue;
+      const one: Here = { profileId: m.u, teamId: m.t, roundId: m.r };
+      // 같은 사람이 탭을 둘 열어도 한 번만.
+      if (seen.has(hereKey(one))) continue;
+      seen.add(hereKey(one));
+      out.push(one);
+    }
+  }
+  return out.sort((a, b) => (hereKey(a) < hereKey(b) ? -1 : 1));
+}
+
+function sameHere(a: Here[], b: Here[]) {
+  return a.length === b.length && a.every((h, i) => hereKey(h) === hereKey(b[i]));
+}
+
+function tellHere() {
+  if (!signal || !signalReady) return;
+  if (hereMine) {
+    hereTold = true;
+    void signal.track({ u: hereMine.profileId, t: hereMine.teamId, r: hereMine.roundId });
+  } else if (hereTold) {
+    hereTold = false;
+    void signal.untrack();
   }
 }
 
@@ -367,6 +434,42 @@ export const supabaseStore: DemodayStore = {
     void openSignal();
     return () => {
       watchers.delete(onChange);
+    };
+  },
+
+  here() {
+    return hereNow;
+  },
+
+  watchHere(onChange) {
+    hereWatchers.add(onChange);
+    void openSignal();
+    return () => {
+      hereWatchers.delete(onChange);
+    };
+  },
+
+  enter(at) {
+    let left = false;
+    let mine: Here | null = null;
+    void uid()
+      .then(async (id) => {
+        if (left) return;
+        mine = { profileId: id, teamId: at.teamId, roundId: at.roundId };
+        hereMine = mine;
+        await openSignal();
+        tellHere();
+      })
+      .catch(() => {
+        /* 알리지 못해도 글을 쓰는 데는 지장이 없다 */
+      });
+    return () => {
+      left = true;
+      // 다른 글로 옮겨 가며 이미 새 자리를 알렸다면 그것은 건드리지 않는다.
+      if (mine && hereMine === mine) {
+        hereMine = null;
+        tellHere();
+      }
     };
   },
 
