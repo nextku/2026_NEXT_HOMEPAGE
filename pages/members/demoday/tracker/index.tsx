@@ -17,7 +17,16 @@ import { CountUp } from "components/demoday/ui/Motion";
 import { useDemoday, useHere, useLink, useNow, useOverview } from "lib/demoday/context";
 import { countWord, filledCount } from "lib/demoday/doc";
 import { memberLine, selectionName, statusText, teamName } from "lib/demoday/labels";
-import { currentRound, dotDate, isLate, koDateTime, opensText, phaseOf, remainText } from "lib/demoday/time";
+import {
+  currentRound,
+  dotDate,
+  isAutoSubmit,
+  isLate,
+  koDateTime,
+  opensText,
+  phaseOf,
+  remainText,
+} from "lib/demoday/time";
 import type { Here, Overview, Round, Team } from "lib/demoday/types";
 import * as D from "styles/demoday/doc";
 import * as H from "styles/demoday/hub";
@@ -313,7 +322,9 @@ function Mine({
 
   const state =
     submitted && brief?.submittedAt
-      ? `${koDateTime(brief.submittedAt)}에 냈습니다`
+      ? isAutoSubmit(brief, round)
+        ? "마감 때 쓴 글이 자동으로 제출되었습니다"
+        : `${koDateTime(brief.submittedAt)}에 냈습니다`
       : filled === null
         ? " "
         : filled === 0
@@ -326,7 +337,9 @@ function Mine({
         <small>내 팀 · {teamName(team)}</small>
         <b>{state}</b>
         {late && !submitted && <p>마감이 지났습니다. 지금 내면 지각으로 기록되고 점수에서 빠집니다.</p>}
+        {late && submitted && <p>마감 뒤에 고치면 수정 기록이 남고, 의미 있는 수정이면 감점됩니다.</p>}
         {!late && submitted && <p>마감 전까지는 다시 고칠 수 있습니다.</p>}
+        {!late && !submitted && !!filled && <p>마감이 되면 쓰던 글이 그대로 제출됩니다.</p>}
         {writing.length > 0 && <p>지금 {writing.map((m) => m.name).join(", ")} 님이 쓰고 있습니다.</p>}
       </S.MineText>
 

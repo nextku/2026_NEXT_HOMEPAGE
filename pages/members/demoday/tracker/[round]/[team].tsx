@@ -17,7 +17,15 @@ import Feedback, { FeedbackJump } from "components/demoday/review/Feedback";
 import DemodayLayout from "components/demoday/Shell";
 import { useDemoday, useLink, useNow, useOverview } from "lib/demoday/context";
 import { memberLine, selectionName, teamName } from "lib/demoday/labels";
-import { currentRound, isLate, koDateTime, opensText, phaseOf, remainText } from "lib/demoday/time";
+import {
+  currentRound,
+  isAutoSubmit,
+  koDateTime,
+  opensText,
+  phaseOf,
+  remainText,
+  submitWord,
+} from "lib/demoday/time";
 import { NARROW, WIDE, poster } from "styles/demoday/base";
 import * as S from "styles/demoday/doc";
 import { Shift } from "styles/demoday/history";
@@ -117,7 +125,9 @@ export default function TrackerPage() {
       return (
         <>
           <strong>
-            {isLate(report, round) ? "지각 제출" : "제출"} {koDateTime(report.submittedAt)}
+            {isAutoSubmit(report, round)
+              ? "마감 때 자동 제출"
+              : `${submitWord(report, round)} ${koDateTime(report.submittedAt)}`}
           </strong>
           {" · "}마감 {koDateTime(round.dueAt)}
         </>

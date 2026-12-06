@@ -1256,13 +1256,15 @@ export const DockWrap = styled.div<{ $typing?: boolean }>`
     `}
 `;
 
-export const Dock = styled(Glass)`
+export const Dock = styled(Glass)<{ $bare?: boolean }>`
   pointer-events: auto;
   display: flex;
   align-items: center;
   gap: 12px;
   min-height: 60px;
   padding: 7px 7px 7px 18px;
+  /* 오른쪽에 단추가 없을 때. 글자가 둥근 끝에 붙지 않게 왼쪽과 같은 여백을 준다. */
+  ${(p) => (p.$bare ? "padding-right: 18px;" : "")}
   border-radius: 999px;
 
   ${NARROW} {

@@ -34,7 +34,10 @@ export default function Scoring({ data }: { data: Overview }) {
       <S.SettingWide>
         <div>
           <h3>지각 제출 감점</h3>
-          <p>마감을 넘겨 낸 글의 점수에서 한 번 뺍니다. 4점 만점 기준입니다.</p>
+          <p>
+            마감까지 쓴 글이 없어 마감 뒤에 낸 글의 점수에서 한 번 뺍니다. 4점 만점 기준입니다.
+            마감 때 쓰던 글은 자동으로 제출되므로 지각이 아닙니다.
+          </p>
         </div>
         <div>
           <Segmented
@@ -53,7 +56,10 @@ export default function Scoring({ data }: { data: Overview }) {
       <S.SettingWide>
         <div>
           <h3>마감 뒤 수정 감점</h3>
-          <p>마감 뒤에 고친 글의 점수에서 한 번 뺍니다. 몇 번을 고쳐도 한 번입니다.</p>
+          <p>
+            마감 뒤에 고친 글의 점수에서 한 번 뺍니다. 몇 번을 고쳐도 한 번입니다. 오탈자처럼
+            내용이 달라지지 않는 수정은 아래 감점 항목에서 빼 줄 수 있습니다.
+          </p>
         </div>
         <div>
           <Segmented

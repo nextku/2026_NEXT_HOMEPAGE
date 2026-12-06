@@ -323,20 +323,54 @@ export function storageName(name: string) {
  * 살펴봐 달라" 고만 한다. 실패해도 하려던 일은 이미 끝났으므로 화면에 올리지 않는다 -
  * 예약 작업이 빠진 알림을 다시 챙긴다.
  */
-async function pokeMail() {
+async function pokeMail(): Promise<{ autoSubmitted?: number } | null> {
   try {
     const { data } = await db().auth.getSession();
     const token = data.session?.access_token;
-    if (!token) return;
-    await fetch("/api/demoday/mail", {
+    if (!token) return null;
+    const res = await fetch("/api/demoday/mail", {
       method: "POST",
       headers: { Authorization: `Bearer ${token}` },
       // 제출하자마자 창을 닫아도 요청이 끝까지 가게 한다.
       keepalive: true,
     });
+    return res.ok ? ((await res.json().catch(() => null)) as { autoSubmitted?: number } | null) : null;
   } catch {
     // 조용히 넘어간다. 이유는 위에 적었다.
+    return null;
   }
+}
+
+/*
+   마감이 지났는데 작성 중으로 남은 글.
+
+   마감 때 쓴 글이 있었다면 그 글은 제출된 것으로 바뀌어야 한다(자동 제출,
+   0037_demoday_auto_submit.sql). 마감 시각에 맞춰 도는 것이 없어서, 그런 글이 화면에
+   보이면 서버에 한 번 살펴봐 달라고 한다. 바꾸는 것은 서버다 - 여기서는 부르기만 한다.
+
+   같은 글로는 1분에 한 번만 부른다. 마감 때 비어 있던 글은 살펴봐도 바뀌지 않는데,
+   화면이 다시 읽을 때마다 부르면 끝이 없다. 영영 한 번만 부르지 않는 까닭은 이 기기의
+   시계가 서버보다 빨라 마감 전에 불렀을 수 있어서다.
+*/
+const SETTLE_AGAIN_MS = 60_000;
+const settling = new Map<string, { run: Promise<void>; at: number }>();
+
+function settle(ids: string[]): Promise<void> {
+  const now = Date.now();
+  const fresh = ids.filter((id) => {
+    const last = settling.get(id);
+    return !last || now - last.at > SETTLE_AGAIN_MS;
+  });
+  if (fresh.length > 0) {
+    const run = pokeMail().then((result) => {
+      // 바뀐 글이 있을 때만 다시 읽게 한다. 이 화면과, 같이 보고 있는 사람들의 화면.
+      if (!result?.autoSubmitted) return;
+      watchers.forEach((fn) => fn());
+      announce();
+    });
+    fresh.forEach((id) => settling.set(id, { run, at: now }));
+  }
+  return Promise.all(ids.map((id) => settling.get(id)?.run)).then(() => undefined);
 }
 
 /* ─── 제출물 올리기 ────────────────────────────────────────────────────── */
@@ -551,11 +585,24 @@ export const supabaseStore: DemodayStore = {
     }
 
     const mine = (profile.data ?? {}) as Row;
+    const roundList = ((rounds.data ?? []) as Row[]).map((r) =>
+      toRound(r, byRound.get(r.id as string) ?? []),
+    );
+    const boardList = ((board.data ?? []) as Row[]).map(toBrief);
+
+    // 마감이 지났는데 쓰던 글이 작성 중으로 남아 있으면 서버가 살펴보게 한다. 기다리지 않는다.
+    const stuck = boardList.filter((b) => {
+      if (b.status !== "draft" || !b.started) return false;
+      const round = roundList.find((r) => r.id === b.roundId);
+      return !!round && !round.publishedAt && Date.now() > new Date(round.dueAt).getTime();
+    });
+    if (stuck.length > 0) void settle(stuck.map((b) => b.id));
+
     return {
       season: toSeason(season.data as Row),
       teams: teamList,
-      rounds: ((rounds.data ?? []) as Row[]).map((r) => toRound(r, byRound.get(r.id as string) ?? [])),
-      board: ((board.data ?? []) as Row[]).map(toBrief),
+      rounds: roundList,
+      board: boardList,
       people: who,
       deliverables: ((deliverables.data ?? []) as Row[]).map(
         (d): Deliverable => ({
@@ -640,6 +687,10 @@ export const supabaseStore: DemodayStore = {
     if (error) fail(say(error, "제출을 취소하지 못했습니다"), error);
     announce();
     return toReport(data as Row);
+  },
+
+  settleDeadline(reportId) {
+    return settle([reportId]);
   },
 
   async updateTeam(teamId, patch) {

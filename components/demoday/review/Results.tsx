@@ -8,7 +8,7 @@ import { CountUp } from "components/demoday/ui/Motion";
 import { useDemoday, useLink } from "lib/demoday/context";
 import { memberLine, selectionName, teamName } from "lib/demoday/labels";
 import { fmtPenalty, fmtScore, penaltyOf } from "lib/demoday/review";
-import { dotDate, koDate } from "lib/demoday/time";
+import { dotDate, koDate, submitWord } from "lib/demoday/time";
 import type { Overview, Round } from "lib/demoday/types";
 import * as H from "styles/demoday/hub";
 import * as S from "styles/demoday/review";
@@ -141,7 +141,7 @@ export default function Results({ data, round }: { data: Overview; round: Round 
                   </span>
                   <small>
                     {submitted && brief?.submittedAt
-                      ? `${brief.lateSubmit ? "지각 제출" : "제출"} ${dotDate(brief.submittedAt)}`
+                      ? `${submitWord(brief, round)} ${dotDate(brief.submittedAt)}`
                       : "내지 않음"}
                     {submitted && count > 0 ? ` · 평가 ${count}개` : ""}
                     {(brief?.lateEdits ?? 0) > 0 ? ` · 마감 뒤 ${brief?.lateEdits}번 고침` : ""}
