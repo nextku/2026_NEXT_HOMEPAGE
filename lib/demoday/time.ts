@@ -142,6 +142,26 @@ export function isLate(brief: Pick<ReportBrief, "submittedAt">, round: Round) {
   );
 }
 
+/**
+ * 누가 눌러서 낸 것이 아니라 마감 때 자동으로 제출된 글인가.
+ *
+ * 마감 때 쓴 글이 있으면 그 글이 마감 시각에 제출된 것으로 바뀐다
+ * (0037_demoday_auto_submit.sql). 그때 제출 시각을 마감 시각으로 적으므로 둘이
+ * 같으면 자동 제출이다. 사람이 누른 시각이 마감과 한 치도 안 어긋날 일은 없다.
+ */
+export function isAutoSubmit(brief: Pick<ReportBrief, "submittedAt">, round: Round) {
+  return (
+    !!brief.submittedAt &&
+    new Date(brief.submittedAt).getTime() === new Date(round.dueAt).getTime()
+  );
+}
+
+/** 제출 · 지각 제출 · 자동 제출. 낸 글 옆에 적는 말이다. */
+export function submitWord(brief: Pick<ReportBrief, "submittedAt">, round: Round) {
+  if (isLate(brief, round)) return "지각 제출";
+  return isAutoSubmit(brief, round) ? "자동 제출" : "제출";
+}
+
 /** 몇 분 전 · 3일 전 · 12월 6일 */
 export function agoText(iso: string, now = new Date()) {
   const diff = now.getTime() - new Date(iso).getTime();

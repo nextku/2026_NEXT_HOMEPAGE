@@ -1,5 +1,5 @@
 import type { ReportBrief, Round, Team } from "./types";
-import { dotDate, isLate } from "./time";
+import { dotDate, submitWord } from "./time";
 
 /** 팀을 부르는 말. 이름을 아직 안 정한 팀은 번호로 부른다. */
 export function teamName(team: Pick<Team, "name" | "number">) {
@@ -32,7 +32,7 @@ export function statusText(brief: ReportBrief | undefined, round: Round) {
   }
   if (brief.status === "submitted" && brief.submittedAt) {
     return {
-      text: `${isLate(brief, round) ? "지각 제출" : "제출"} ${dotDate(brief.submittedAt)}`,
+      text: `${submitWord(brief, round)} ${dotDate(brief.submittedAt)}`,
       strong: true,
     };
   }

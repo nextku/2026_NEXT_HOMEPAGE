@@ -289,7 +289,11 @@ function seed(scene: Scene): Db {
   if (scene === "review" || scene === "results") {
     fill(1, 1, 1, "2026-12-06T22:10:00+09:00");
     fill(2, 1, 0, "2026-12-06T23:41:00+09:00");
-    fill(3, 1, 2, "2026-12-05T20:15:00+09:00");
+    // 팀 3 은 제출을 누르지 않았다. 마감 때 쓴 글이 그대로 제출된 팀이다(자동 제출).
+    fill(3, 1, 2, rounds[0].dueAt);
+    const auto = reports.find((x) => x.id === "rep-t3-r1")!;
+    auto.submittedBy = null;
+    auto.updatedAt = "2026-12-06T23:20:00+09:00";
     fill(4, 1, 2, "2026-12-03T18:02:00+09:00");
     fill(5, 1, 0, "2026-12-07T01:12:00+09:00");
     // 팀 6 은 내지 않았다. 안 낸 팀이 화면에서 어떻게 보이는지도 봐야 한다.
@@ -348,6 +352,21 @@ function seed(scene: Scene): Db {
      버전 기록 화면과 평가 화면의 "마감 뒤 수정" 표시를 볼 수 있어야 한다.
   */
   const versions: Version[] = [];
+  if (scene !== "writing") {
+    // 자동으로 제출된 팀 3 의 마감 시점.
+    const kept = reports.find((x) => x.id === "rep-t3-r1")!;
+    versions.push({
+      id: "v-auto-t3",
+      reportId: kept.id,
+      kind: "deadline",
+      late: false,
+      content: kept.content,
+      charCount: kept.charCount,
+      authorId: kept.lastEditedBy,
+      createdAt: rounds[0].dueAt,
+      updatedAt: rounds[0].dueAt,
+    });
+  }
   if (scene !== "writing") {
     const rep = reports.find((x) => x.id === "rep-t2-r1")!;
     const at = (iso: string, kind: Version["kind"], late: boolean, content: ReportContent, who: string): Version => ({
@@ -465,6 +484,43 @@ function keepVersion(db: Db, r: Report, before: ReportContent, beforeCount: numb
   }
 }
 
+/**
+ * DB 의 demoday_auto_submit 이 하는 일을 미리보기에서 흉내 낸다.
+ *
+ * 마감이 지난 회차에서, 마감 때 쓴 글이 있는데 작성 중으로 남은 글을 마감 시각에
+ * 제출된 것으로 바꾼다. 마감 때 비어 있던 글은 그대로 둔다. 바꾼 것이 있으면 true.
+ */
+function autoSubmit(db: Db) {
+  const now = preview.now().getTime();
+  db.versions = db.versions ?? [];
+  let changed = false;
+  for (const r of db.reports) {
+    if (r.status !== "draft") continue;
+    const round = db.rounds.find((o) => o.id === r.roundId);
+    if (!round || round.publishedAt || now <= new Date(round.dueAt).getTime()) continue;
+    const kept = db.versions.find((v) => v.reportId === r.id && v.kind === "deadline");
+    if ((kept ? kept.charCount : r.charCount) <= 0) continue;
+    if (!kept) {
+      db.versions.push({
+        id: `v-${r.id}-d`,
+        reportId: r.id,
+        kind: "deadline",
+        late: false,
+        content: r.content,
+        charCount: r.charCount,
+        authorId: r.lastEditedBy,
+        createdAt: round.dueAt,
+        updatedAt: round.dueAt,
+      });
+    }
+    r.status = "submitted";
+    r.submittedAt = round.dueAt;
+    r.submittedBy = null;
+    changed = true;
+  }
+  return changed;
+}
+
 /* ─── 상태 보관 ────────────────────────────────────────────────────────── */
 
 /*
@@ -538,6 +594,8 @@ function open() {
     db = seed(v.scene);
     commit(db, false);
   }
+  // 실제로는 서버가 마감 뒤에 바꾼다. 미리보기에서는 읽을 때마다 본다.
+  if (autoSubmit(db)) commit(db);
   return { db, persona: v.persona };
 }
 
@@ -695,7 +753,12 @@ function canEdit(db: Db, viewer: Viewer, r: Report) {
   */
   const prev = db.rounds.find((o) => o.number === round.number - 1);
   if (prev && preview.now().getTime() <= new Date(prev.dueAt).getTime()) return false;
-  return r.status === "draft" || preview.now().getTime() <= new Date(round.dueAt).getTime();
+  /*
+     낸 글도 공개되기 전까지는 고칠 수 있다. 마감 뒤에 고친 것은 버전으로 남고 감점의
+     근거가 된다(DB 의 demoday_can_edit_report 는 제출 여부를 보지 않는다). 전에는 여기서
+     "낸 글은 마감 뒤에 못 고친다" 로 막아 미리보기만 실제와 달랐다.
+  */
+  return true;
 }
 
 /** 시즌 설정의 기본값. 운영 화면에서 바꾸면 db.settings 가 이것을 덮는다. */
@@ -928,11 +991,19 @@ export const previewStore: DemodayStore = {
     );
   },
 
+  async settleDeadline() {
+    // open() 이 읽을 때마다 자동 제출을 본다. 여기서는 한 번 읽기만 하면 된다.
+    await wait();
+    open();
+  },
+
   async submitReport(reportId) {
     await wait();
     const { db, persona } = open();
     const r = db.reports.find((x) => x.id === reportId);
     if (!r || !canEdit(db, viewerOf(db, persona), r)) throw new StoreError("지금은 제출할 수 없습니다");
+    // 마감 때 쓴 글이 있었으면 open() 에서 이미 제출로 바뀌었다. 누른 시각으로 덮지 않는다.
+    if (r.status === "submitted") return clone(r);
     r.status = "submitted";
     r.submittedAt = preview.now().toISOString();
     r.submittedBy = persona;

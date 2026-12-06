@@ -12,10 +12,17 @@ import { sweepMemberMail } from "lib/memberMailSweep";
 /**
  * 데모데이 알림 메일.
  *
- * 네 가지를 보낸다.
+ * 메일을 보내기 전에 한 가지를 먼저 한다.
+ *   0) 자동 제출: 마감이 지난 회차에서, 마감 때 쓴 글이 있는데 아직 작성 중인 글을
+ *      제출로 바꾼다(0037_demoday_auto_submit.sql). 누가 낸 것으로 볼지가 여기서
+ *      정해지므로 메일보다 먼저다. 마감 시각에 맞춰 도는 것이 따로 없어서, 마감 뒤에
+ *      이 자리가 처음 불릴 때 바뀐다.
+ *
+ * 그다음 네 가지를 보낸다.
  *   1) 마감 알림: 마감 54시간 전과 6시간 전(시즌 설정), 그리고 마감 1시간 전에 한 번 더.
- *      그 회차를 아직 안 낸 팀의 팀원에게. 마지막 것은 지각 감점을 알린다.
- *   2) 제출 알림: 팀이 트래커를 내면 운영진에게 한 통.
+ *      그 회차를 아직 안 낸 팀의 팀원에게. 마지막 것은 마감 때 일어나는 일을 알린다.
+ *   2) 제출 알림: 팀이 트래커를 내면 운영진에게 한 통. 자동으로 제출된 글은 보내지
+ *      않는다 - 그것은 평가 요청에 한꺼번에 적힌다.
  *   3) 평가 요청: 마감이 지나 평가가 열리면 그 회차의 평가자에게. 평가 기한을 적는다.
  *   4) 공개 알림: 회차의 평가가 공개되면 모든 팀원에게. 선정이 있는 회차는 선정 팀을 적는다.
  *
@@ -25,8 +32,9 @@ import { sweepMemberMail } from "lib/memberMailSweep";
  *     마감 직후의 평가 요청을 맡는다. CRON_SECRET 으로 확인한다. 이 계정에서는 예약
  *     작업이 정시가 아니라 그 시각 뒤 한 시간 안에 돈다(지금까지는 매번 5분쯤 뒤였다).
  *   - 학회원의 브라우저가 부른다. 트래커를 낸 직후, 평가를 마친 직후, 회차를 공개한
- *     직후(lib/demoday/supabase.ts 의 pokeMail). 로그인 토큰으로 확인한다. 제출 알림과
- *     공개 알림이 다음 예약 작업까지 기다리지 않게 하려는 것이다.
+ *     직후, 그리고 마감이 지났는데 작성 중으로 남은 글이 보일 때(lib/demoday/supabase.ts
+ *     의 pokeMail 과 settleDeadline). 로그인 토큰으로 확인한다. 제출 알림 · 공개 알림과
+ *     자동 제출이 다음 예약 작업까지 기다리지 않게 하려는 것이다.
  *
  * 누가 부르든 하는 일은 같다: "지금 보내야 하는데 아직 안 보낸 것" 을 찾아 보낸다.
  * 무엇을 보낼지를 부르는 쪽이 정하지 않으므로, 아무리 여러 번 불려도 같은 메일이
@@ -118,8 +126,8 @@ const LAST_HOURS = 1;
 
 /**
  * 평가 기한. 트래커 마감 뒤 이만큼 안에 평가를 마쳐 달라고 평가자에게 적어 보낸다.
- * 일요일 밤 마감이면 화요일 밤이다. 기한이 지나도 평가 화면은 닫히지 않는다 -
- * 메일에 적는 약속일 뿐이다.
+ * 일요일 밤 마감이면 화요일 밤이다(대표가 정함, 2026-12-07). 기한이 지나도 평가
+ * 화면은 닫히지 않는다 - 메일에 적는 약속일 뿐이다.
  */
 const REVIEW_HOURS = 48;
 
@@ -213,7 +221,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
 
   try {
     const [seasons, rounds, teams] = await Promise.all([
-      rest(`demoday_seasons?select=remind_hours,late_penalty&season=eq.${SEASON}`),
+      rest(`demoday_seasons?select=remind_hours,late_penalty,late_edit_penalty&season=eq.${SEASON}`),
       rest(
         `demoday_rounds?select=id,number,due_at,published_at,is_selection,selected_team_id&season=eq.${SEASON}&order=number`,
       ),
@@ -221,11 +229,26 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     ]);
     if (!seasons[0] || teams.length === 0) return res.status(200).json({ ok: true, sent: 0 });
 
+    /*
+       0) 자동 제출. 글을 읽기 전에 한다 - 아래의 "누가 냈나" 가 이것으로 달라진다.
+       미리 세어 볼 때는 바꾸지 않는다. 실패해도 메일은 그대로 챙긴다: 함수가 아직 없는
+       DB(0037 을 적용하기 전)에서도 이 자리는 돌아야 하고, 다음에 불릴 때 다시 해 본다.
+    */
+    let autoSubmitted = 0;
+    if (!dry) {
+      autoSubmitted = await rest("rpc/demoday_auto_submit", { method: "POST", body: "{}" })
+        .then((done) => done.length)
+        .catch((e) => {
+          console.error("[demoday/mail] auto submit", e);
+          return 0;
+        });
+    }
+
     const teamIds = teams.map((t) => t.id as string).join(",");
     const roundIds = rounds.map((r) => r.id as string).join(",");
     const [members, reports, staff, seats] = await Promise.all([
       rest(`demoday_team_members?select=team_id,name,email,profile_id,is_lead&team_id=in.(${teamIds})`),
-      rest(`demoday_reports?select=id,team_id,round_id,status,submitted_at&round_id=in.(${roundIds})`),
+      rest(`demoday_reports?select=id,team_id,round_id,status,submitted_at,char_count&round_id=in.(${roundIds})`),
       rest(`profiles?select=id,email,name&status=eq.approved&or=(role.eq.admin,is_owner.eq.true)`),
       rest(`demoday_round_evaluators?select=round_id,profile_id&round_id=in.(${roundIds})`),
     ]);
@@ -262,6 +285,12 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       new Set([...((seasons[0].remind_hours as number[]) ?? []).filter((h) => h > 0), LAST_HOURS]),
     );
     const penalty = Number(seasons[0].late_penalty ?? 0);
+    const editPenalty = Number(seasons[0].late_edit_penalty ?? 0);
+    /** 누가 눌러서 낸 것이 아니라 마감 때 자동으로 제출된 글인가. 제출 시각이 마감 시각과 같다. */
+    const isAuto = (rep: Row, round: Row) =>
+      rep.status === "submitted" &&
+      !!rep.submitted_at &&
+      new Date(rep.submitted_at as string).getTime() === new Date(round.due_at as string).getTime();
     let reminders = 0;
     let notices = 0;
     let requests = 0;
@@ -285,17 +314,25 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       const n = round.number as number;
       const today = kstDay(now) === kstDay(due);
       const dueText = today ? "오늘 밤 12시" : koDateTime(round.due_at as string);
-      // 마지막 알림은 말이 다르다. 남은 시간과 지각 감점을 적는다.
+      // 마지막 알림은 말이 다르다. 남은 시간과, 마감 때 무슨 일이 일어나는지를 적는다.
       const last = h <= LAST_HOURS;
       const minutes = Math.max(1, Math.round(hoursLeft * 60));
-      const cost =
-        penalty > 0
-          ? `마감을 넘겨 내면 지각으로 기록되고 평가 점수에서 ${penalty}점이 감점됩니다.`
-          : "마감을 넘겨 내면 지각으로 기록됩니다.";
 
       for (const team of teams) {
         const rep = reports.find((r) => r.team_id === team.id && r.round_id === round.id);
         if (rep?.status === "submitted") continue;
+        /*
+           쓴 글이 있는 팀은 마감 때 그 글이 그대로 제출된다. 그래서 알릴 것은 "그 뒤에
+           고치면 감점" 이다. 쓴 글이 없는 팀은 자동으로 제출되지 않고, 마감 뒤에 내면 지각이다.
+        */
+        const started = Number(rep?.char_count ?? 0) > 0;
+        const cost = started
+          ? `마감이 지나면 그때까지 쓴 글이 그대로 제출됩니다. 그 뒤에 고치면 수정 기록이 남고, 의미 있는 수정이면 평가 점수에서 ${
+              editPenalty > 0 ? `${editPenalty}점이 ` : ""
+            }감점됩니다.`
+          : `아직 쓴 글이 없습니다. 마감까지 쓴 글이 없으면 제출되지 않고, 마감을 넘겨 내면 지각으로 기록${
+              penalty > 0 ? `되고 평가 점수에서 ${penalty}점이 감점됩니다.` : "됩니다."
+            }`;
 
         for (const m of members.filter((x) => x.team_id === team.id)) {
           const to = accountMail.get(m.profile_id as string) ?? m.email;
@@ -321,7 +358,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
                 : `${n}회차 위클리 트래커를 아직 내지 않았습니다`,
               lead: last
                 ? `${esc(m.name)}님, ${esc(teamLabel(team))}의 ${n}회차 위클리 트래커가 아직 제출되지 않았습니다. ${cost}`
-                : `${esc(m.name)}님, ${esc(teamLabel(team))}의 ${n}회차 위클리 트래커가 아직 제출되지 않았습니다. 마감 뒤에 내거나 고치면 기록이 남고 점수에서 빠집니다.`,
+                : `${esc(m.name)}님, ${esc(teamLabel(team))}의 ${n}회차 위클리 트래커가 아직 제출되지 않았습니다. 마감이 지나면 그때까지 쓴 글이 그대로 제출되고, 그 뒤에 고치면 기록이 남아 점수에서 빠집니다.`,
               middle:
                 rows([
                   ["마감", koDateTime(round.due_at as string)],
@@ -357,6 +394,8 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
         const round = rounds.find((r) => r.id === rep.round_id);
         const team = teams.find((t) => t.id === rep.team_id);
         if (!round || !team || round.published_at) continue;
+        // 자동으로 제출된 글은 알리지 않는다. 여러 팀이 한꺼번에 바뀌고, 평가 요청에 모두 적힌다.
+        if (isAuto(rep, round)) continue;
         if (
           from === "member" &&
           now - new Date(rep.submitted_at as string).getTime() > FRESH_MS
@@ -435,6 +474,11 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
         reports.some((r) => r.round_id === round.id && r.team_id === t.id && r.status === "submitted"),
       );
       const missing = teams.filter((t) => !sentTeams.includes(t));
+      // 누르지 않아 마감 때 자동으로 제출된 팀. 덜 쓴 글일 수 있어 평가자에게 따로 알린다.
+      const autoTeams = sentTeams.filter((t) =>
+        reports.some((r) => r.round_id === round.id && r.team_id === t.id && isAuto(r, round)),
+      );
+      const pressed = sentTeams.filter((t) => !autoTeams.includes(t));
       const reviewDue = new Date(due + REVIEW_HOURS * 3600_000).toISOString();
 
       for (const judge of judges) {
@@ -457,12 +501,15 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
             middle:
               rows([
                 ["평가 기한", koDateTime(reviewDue)],
-                ["제출", sentTeams.length > 0 ? sentTeams.map(teamLabel).join(" · ") : "없음"],
+                ["제출", pressed.length > 0 ? pressed.map(teamLabel).join(" · ") : "없음"],
+                ...(autoTeams.length > 0
+                  ? ([["마감 때 자동 제출", autoTeams.map(teamLabel).join(" · ")]] as [string, string][])
+                  : []),
                 ...(missing.length > 0
                   ? ([["미제출", missing.map(teamLabel).join(" · ")]] as [string, string][])
                   : []),
               ]) + link(`${SITE}/members/demoday/review?round=${n}`, "평가 화면 열기"),
-            note: "이 회차의 평가자로 등록된 분께 자동으로 보내는 메일입니다. 마감 뒤에 낸 팀의 글은 지각으로 표시되어 평가 화면에 열립니다.",
+            note: "이 회차의 평가자로 등록된 분께 자동으로 보내는 메일입니다. 마감까지 제출을 누르지 않은 팀의 글은 마감 때의 내용으로 자동 제출됩니다. 마감 뒤에 고친 내용은 평가 화면의 버전 기록에서 볼 수 있습니다.",
           }),
         });
         await wait(550);
@@ -546,7 +593,17 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     // 주소는 돌려주지 않는다. 몇 통이 갔는지만 알린다.
     return res
       .status(200)
-      .json({ ok: true, dry, reminders, notices, requests, published, failed: failed.length, signups });
+      .json({
+        ok: true,
+        dry,
+        autoSubmitted,
+        reminders,
+        notices,
+        requests,
+        published,
+        failed: failed.length,
+        signups,
+      });
   } catch (e) {
     console.error("[demoday/mail]", e);
     return res.status(502).json({ error: "mail run failed" });
