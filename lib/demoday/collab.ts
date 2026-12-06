@@ -55,7 +55,14 @@ export type SaveState =
   | { kind: "saving" }
   | { kind: "offline" };
 
-export type Peer = { clientId: number; id: string; name: string; color: string };
+export type Peer = {
+  clientId: number;
+  id: string;
+  name: string;
+  color: string;
+  /** 커서가 놓인 항목(done, lesson …). 글 밖에 있으면 null. */
+  section: string | null;
+};
 
 export type Who = { id: string; name: string; color: string };
 
@@ -91,7 +98,15 @@ export class DocSession {
     this.awareness.setLocalStateField("user", me);
 
     this.doc.on("update", (update: Uint8Array, origin: unknown) => {
-      if (origin === REMOTE) return;
+      if (origin === REMOTE) {
+        /*
+           커서 소식은 글보다 먼저 온다(글은 잠깐 모았다 보낸다). 그 사이에는 커서가
+           가리키는 글자가 아직 내 문서에 없어서 어느 항목인지 모른다. 글이 닿으면
+           다시 센다.
+        */
+        if (this.peersLost) this.emit();
+        return;
+      }
       this.pending.push(update);
       this.setSave({ kind: "saving" });
       // 글쇠마다 보내지 않는다. 잠깐 모았다가 한 덩어리로 보낸다.
@@ -228,18 +243,65 @@ export class DocSession {
     removeAwarenessStates(this.awareness, [this.doc.clientID], "leave");
   };
 
-  /** 지금 같이 보고 있는 사람들(나는 뺀다). 같은 사람이 탭을 둘 열어도 한 번만. */
+  private peersAt = -1;
+  private peersNow: Peer[] = [];
+  /** 커서는 있는데 자리를 아직 모르는 사람이 있다. */
+  private peersLost = false;
+
+  /**
+   * 지금 같이 보고 있는 사람들(나는 뺀다). 같은 사람이 탭을 둘 열어도 한 번만.
+   *
+   * 접속 상태가 바뀔 때마다 번호(version)가 오른다. 번호가 같으면 앞서 센 것을
+   * 그대로 준다 - 막대, 항목 머리, 따라가기가 한 번의 변화에 저마다 묻는다.
+   */
   get peers(): Peer[] {
-    const seen = new Set<string>();
-    const out: Peer[] = [];
+    if (this.peersAt === this.version) return this.peersNow;
+    const byId = new Map<string, Peer>();
+    let lost = false;
     this.awareness.getStates().forEach((state, clientId) => {
-      const user = (state as { user?: Who }).user;
+      const { user, cursor } = state as { user?: Who; cursor?: { head?: unknown } | null };
       if (!user || clientId === this.doc.clientID || user.id === this.me.id) return;
-      if (seen.has(user.id)) return;
-      seen.add(user.id);
-      out.push({ clientId, ...user });
+      const section = cursor?.head ? this.sectionOf(cursor.head) : null;
+      if (cursor?.head && !section) lost = true;
+      const had = byId.get(user.id);
+      // 탭이 둘이면 커서가 글 안에 있는 쪽을 그 사람의 자리로 본다.
+      if (had && (had.section || !section)) return;
+      byId.set(user.id, { clientId, id: user.id, name: user.name, color: user.color, section });
     });
-    return out;
+    this.peersAt = this.version;
+    this.peersLost = lost;
+    this.peersNow = Array.from(byId.values());
+    return this.peersNow;
+  }
+
+  /**
+   * 커서가 문서의 어느 조각(항목)에 있는가.
+   *
+   * 커서는 "어느 글자 옆" 으로 적혀 온다. 그 글자가 든 마디에서 위로 올라가면
+   * 문서의 뿌리 조각에 닿고, 그 조각의 이름이 항목이다.
+   */
+  private sectionOf(position: unknown): string | null {
+    try {
+      const abs = Y.createAbsolutePositionFromRelativePosition(
+        Y.createRelativePositionFromJSON(position),
+        this.doc,
+      );
+      if (!abs) return null;
+      let type: Y.AbstractType<unknown> | null = abs.type;
+      while (type && type._item) {
+        const parent: unknown = type._item.parent;
+        type = parent instanceof Y.AbstractType ? (parent as Y.AbstractType<unknown>) : null;
+      }
+      if (!type) return null;
+      let found: string | null = null;
+      this.doc.share.forEach((root, name) => {
+        if (root === type) found = name;
+      });
+      return found;
+    } catch {
+      // 지워진 글자를 가리키는 커서. 자리를 모르는 것으로 둔다.
+      return null;
+    }
   }
 
   /** 아직 내보내지 못한 것이 있는가. 떠나기 전에 묻는다. */
