@@ -365,7 +365,7 @@ export default function Workspace({ report, round, viewer, swrKey, footer }: Pro
             <>
               <S.DockText>
                 <b>{round.number}회차를 제출합니다</b>
-                {pastDue ? "지각으로 기록됩니다" : "마감 전까지는 계속 고칠 수 있습니다"}
+                {pastDue ? "지각으로 기록되고 감점됩니다" : "마감 전까지는 계속 고칠 수 있습니다"}
               </S.DockText>
               <span style={{ display: "flex", gap: 4 }}>
                 <S.Quiet type="button" onClick={() => setConfirming(false)}>
@@ -393,7 +393,8 @@ export default function Workspace({ report, round, viewer, swrKey, footer }: Pro
             <>
               <S.DockText>
                 {session ? <SaveText session={session} /> : <b>여는 중…</b>}
-                {remainText(round.dueAt, now)}
+                {/* 마감 때 비어 있던 글이다. 남은 시간 대신, 지금 내면 어떻게 되는지를 적는다. */}
+                {lateDraft ? "지금 내면 지각으로 감점됩니다" : remainText(round.dueAt, now)}
               </S.DockText>
               <S.Primary type="button" disabled={!session} onClick={() => setConfirming(true)}>
                 제출
