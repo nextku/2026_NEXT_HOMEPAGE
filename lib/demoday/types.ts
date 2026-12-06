@@ -250,7 +250,7 @@ export type SeasonSettings = Pick<
 export type MailLogEntry = {
   id: string;
   roundNumber: number;
-  /** remind-54 · remind-12 · submit-t3 같은 값. */
+  /** remind-54 · remind-1 · submit-t3 · review-request · published 같은 값. */
   kind: string;
   toEmail: string;
   sentAt: string;

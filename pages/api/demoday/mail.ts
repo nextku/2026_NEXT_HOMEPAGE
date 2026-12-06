@@ -12,14 +12,21 @@ import { sweepMemberMail } from "lib/memberMailSweep";
 /**
  * 데모데이 알림 메일.
  *
- * 두 가지를 보낸다.
- *   1) 마감 알림: 마감 54시간 전과 12시간 전(시즌 설정), 그 회차를 아직 안 낸 팀의
- *      팀원에게.
+ * 네 가지를 보낸다.
+ *   1) 마감 알림: 마감 54시간 전과 6시간 전(시즌 설정), 그리고 마감 1시간 전에 한 번 더.
+ *      그 회차를 아직 안 낸 팀의 팀원에게. 마지막 것은 지각 감점을 알린다.
  *   2) 제출 알림: 팀이 트래커를 내면 운영진에게 한 통.
+ *   3) 평가 요청: 마감이 지나 평가가 열리면 그 회차의 평가자에게. 평가 기한을 적는다.
+ *   4) 공개 알림: 회차의 평가가 공개되면 모든 팀원에게. 선정이 있는 회차는 선정 팀을 적는다.
  *
- * 부르는 곳도 둘이다.
- *   - Vercel 의 예약 작업이 하루 두 번(낮 12시, 저녁 6시) 부른다. CRON_SECRET 으로 확인한다.
- *   - 트래커를 낸 사람의 브라우저가 제출 직후에 부른다. 로그인 토큰으로 확인한다.
+ * 부르는 곳은 둘이다.
+ *   - Vercel 의 예약 작업이 하루 네 번 부른다(vercel.json). 낮 12시와 저녁 6시는 며칠
+ *     전부터 걸리는 마감 알림을, 밤 11시는 마감 1시간 전의 마지막 알림을, 밤 12시는
+ *     마감 직후의 평가 요청을 맡는다. CRON_SECRET 으로 확인한다. 이 계정에서는 예약
+ *     작업이 정시가 아니라 그 시각 뒤 한 시간 안에 돈다(지금까지는 매번 5분쯤 뒤였다).
+ *   - 학회원의 브라우저가 부른다. 트래커를 낸 직후, 평가를 마친 직후, 회차를 공개한
+ *     직후(lib/demoday/supabase.ts 의 pokeMail). 로그인 토큰으로 확인한다. 제출 알림과
+ *     공개 알림이 다음 예약 작업까지 기다리지 않게 하려는 것이다.
  *
  * 누가 부르든 하는 일은 같다: "지금 보내야 하는데 아직 안 보낸 것" 을 찾아 보낸다.
  * 무엇을 보낼지를 부르는 쪽이 정하지 않으므로, 아무리 여러 번 불려도 같은 메일이
@@ -94,14 +101,30 @@ async function caller(req: NextApiRequest): Promise<"cron" | "member" | null> {
 }
 
 /*
-   학회원의 브라우저가 부를 때 살피는 범위: 방금 낸 글의 제출 알림뿐이다.
+   학회원의 브라우저가 부를 때 살피는 범위는 좁다: 방금 낸 글의 제출 알림, 마감
+   1시간 전의 마지막 알림, 평가 요청, 공개 알림.
 
-   학회원은 이 자리를 몇 번이든 부를 수 있다. 마감 알림까지 여기서 보내면, 보내기에
-   실패한 주소가 있을 때 부를 때마다 다시 시도하게 된다(실패하면 기록을 지우므로).
-   마감 알림은 예약 작업만 보내고, 제출 알림도 낸 지 얼마 안 된 것만 본다. 그보다
-   오래된 것은 예약 작업이 챙긴다.
+   학회원은 이 자리를 몇 번이든 부를 수 있다. 며칠 전부터 걸리는 마감 알림까지 여기서
+   보내면, 보내기에 실패한 주소가 있을 때 부를 때마다 다시 시도하게 된다(실패하면
+   기록을 지우므로). 그것은 예약 작업만 보낸다. 마지막 알림은 마감까지 한 시간 동안만,
+   평가 요청은 공개 전까지만, 공개 알림은 공개 뒤 사흘 동안만 걸리므로 다시 시도하는
+   횟수에 끝이 있다. 제출 알림도 낸 지 얼마 안 된 것만 본다. 그보다 오래된 것은 예약
+   작업이 챙긴다.
 */
 const FRESH_MS = 15 * 60_000;
+
+/** 마지막 알림. 마감 이만큼 전부터 걸린다. 시즌 설정과 상관없이 늘 보낸다(대표가 정함, 2026-12-06). */
+const LAST_HOURS = 1;
+
+/**
+ * 평가 기한. 트래커 마감 뒤 이만큼 안에 평가를 마쳐 달라고 평가자에게 적어 보낸다.
+ * 일요일 밤 마감이면 화요일 밤이다. 기한이 지나도 평가 화면은 닫히지 않는다 -
+ * 메일에 적는 약속일 뿐이다.
+ */
+const REVIEW_HOURS = 48;
+
+/** 공개 알림은 공개 뒤 이만큼 동안만 챙긴다. 이 기능을 넣기 전에 공개된 회차에 뒤늦게 보내지 않게. */
+const PUBLISH_WINDOW_MS = 3 * 86_400_000;
 
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
@@ -190,19 +213,26 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
 
   try {
     const [seasons, rounds, teams] = await Promise.all([
-      rest(`demoday_seasons?select=remind_hours&season=eq.${SEASON}`),
-      rest(`demoday_rounds?select=id,number,due_at,published_at&season=eq.${SEASON}&order=number`),
+      rest(`demoday_seasons?select=remind_hours,late_penalty&season=eq.${SEASON}`),
+      rest(
+        `demoday_rounds?select=id,number,due_at,published_at,is_selection,selected_team_id&season=eq.${SEASON}&order=number`,
+      ),
       rest(`demoday_teams?select=id,number,name&season=eq.${SEASON}&order=number`),
     ]);
     if (!seasons[0] || teams.length === 0) return res.status(200).json({ ok: true, sent: 0 });
 
     const teamIds = teams.map((t) => t.id as string).join(",");
     const roundIds = rounds.map((r) => r.id as string).join(",");
-    const [members, reports, staff] = await Promise.all([
+    const [members, reports, staff, seats] = await Promise.all([
       rest(`demoday_team_members?select=team_id,name,email,profile_id,is_lead&team_id=in.(${teamIds})`),
       rest(`demoday_reports?select=id,team_id,round_id,status,submitted_at&round_id=in.(${roundIds})`),
       rest(`profiles?select=id,email,name&status=eq.approved&or=(role.eq.admin,is_owner.eq.true)`),
+      rest(`demoday_round_evaluators?select=round_id,profile_id&round_id=in.(${roundIds})`),
     ]);
+    const evaluatorIds = Array.from(new Set(seats.map((e) => e.profile_id as string)));
+    const evaluators = evaluatorIds.length
+      ? await rest(`profiles?select=id,email,name&status=eq.approved&id=in.(${evaluatorIds.join(",")})`)
+      : [];
 
     // 가입한 팀원은 계정의 주소로 보낸다. 명단에 적힌 주소와 다를 수 있다.
     const linked = members.map((m) => m.profile_id as string | null).filter(Boolean) as string[];
@@ -211,35 +241,57 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       : [];
     const accountMail = new Map(accounts.map((p) => [p.id as string, p.email as string]));
 
-    // 미리 세어 볼 때만 읽는다. 실제로 보낼 때는 적는 것 자체가 확인이다.
+    /*
+       이미 보낸 것. 미리 세어 볼 때는 이것으로 세고, 실제로 보낼 때는 이미 받은 사람을
+       건너뛰는 데 쓴다. 이것이 없으면 공개 알림이 걸려 있는 사흘 동안 불릴 때마다 팀원
+       수만큼 "적어 보기" 를 한다. 두 번 보내지 않게 막는 것은 여전히 claim 이다 - 이
+       목록은 일을 줄일 뿐이라, 한 번에 읽히는 1000줄을 넘겨 옛 줄이 빠져도 틀리지 않는다.
+    */
     const logged = new Set(
-      dry
-        ? (await rest(`demoday_mail_log?select=round_number,kind,to_email&season=eq.${SEASON}`)).map(
-            (l) => `${l.round_number}|${l.kind}|${l.to_email}`,
-          )
-        : [],
+      (
+        await rest(
+          `demoday_mail_log?select=round_number,kind,to_email&season=eq.${SEASON}&order=sent_at.desc&limit=1000`,
+        )
+      ).map((l) => `${l.round_number}|${l.kind}|${l.to_email}`),
     );
+    const already = (n: number, kind: string, to: string) => logged.has(`${n}|${kind}|${to}`);
 
     const teamLabel = (t: Row) => ((t.name as string) ?? "").trim() || `팀 ${t.number}`;
     const now = Date.now();
-    const remindHours = ((seasons[0].remind_hours as number[]) ?? []).filter((h) => h > 0);
+    const remindHours = Array.from(
+      new Set([...((seasons[0].remind_hours as number[]) ?? []).filter((h) => h > 0), LAST_HOURS]),
+    );
+    const penalty = Number(seasons[0].late_penalty ?? 0);
     let reminders = 0;
     let notices = 0;
+    let requests = 0;
+    let published = 0;
     const failed: string[] = [];
 
     /* 1) 마감 알림 */
-    for (const round of from === "cron" ? rounds : []) {
+    for (const round of rounds) {
       if (round.published_at) continue;
       const due = new Date(round.due_at as string).getTime();
       if (now >= due) continue;
       const hoursLeft = (due - now) / 3600_000;
       // 지금 걸리는 알림 가운데 마감에 가장 가까운 것 하나만 보낸다. 예약 작업이
       // 한 번 빠져서 두 알림이 한꺼번에 걸려도 두 통이 가지 않는다.
-      const dueNow = remindHours.filter((h) => hoursLeft <= h);
+      // 학회원의 브라우저가 불렀을 때는 마지막 알림만 본다(이유는 FRESH_MS 위에 적었다).
+      const dueNow = remindHours.filter(
+        (h) => hoursLeft <= h && (from === "cron" || h <= LAST_HOURS),
+      );
       if (dueNow.length === 0) continue;
       const h = Math.min(...dueNow);
       const n = round.number as number;
       const today = kstDay(now) === kstDay(due);
+      const dueText = today ? "오늘 밤 12시" : koDateTime(round.due_at as string);
+      // 마지막 알림은 말이 다르다. 남은 시간과 지각 감점을 적는다.
+      const last = h <= LAST_HOURS;
+      const minutes = Math.max(1, Math.round(hoursLeft * 60));
+      const cost =
+        penalty > 0
+          ? `마감을 넘겨 내면 지각으로 기록되고 평가 점수에서 ${penalty}점이 감점됩니다.`
+          : "마감을 넘겨 내면 지각으로 기록됩니다.";
 
       for (const team of teams) {
         const rep = reports.find((r) => r.team_id === team.id && r.round_id === round.id);
@@ -248,8 +300,9 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
         for (const m of members.filter((x) => x.team_id === team.id)) {
           const to = accountMail.get(m.profile_id as string) ?? m.email;
           if (!validEmail(to)) continue;
+          if (already(n, `remind-${h}`, to.trim().toLowerCase())) continue;
           if (dry) {
-            if (!logged.has(`${n}|remind-${h}|${to.trim().toLowerCase()}`)) reminders += 1;
+            reminders += 1;
             continue;
           }
           const id = await claim(n, `remind-${h}`, to.trim().toLowerCase());
@@ -259,10 +312,16 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
           const sent = await send({
             to: to.trim(),
             replyTo: REPLY_TO,
-            subject: `[NEXT] ${n}회차 위클리 트래커 마감은 ${today ? "오늘 밤 12시" : koDateTime(round.due_at as string)}입니다`,
+            subject: last
+              ? `[NEXT] ${n}회차 위클리 트래커가 곧 마감됩니다. 아직 제출되지 않았습니다`
+              : `[NEXT] ${n}회차 위클리 트래커 마감은 ${dueText}입니다`,
             html: shell({
-              title: `${n}회차 위클리 트래커를 아직 내지 않았습니다`,
-              lead: `${esc(m.name)}님, ${esc(teamLabel(team))}의 ${n}회차 위클리 트래커가 아직 제출되지 않았습니다. 마감 뒤에 내거나 고치면 기록이 남고 점수에서 빠집니다.`,
+              title: last
+                ? `${n}회차 마감까지 ${minutes}분 남았습니다`
+                : `${n}회차 위클리 트래커를 아직 내지 않았습니다`,
+              lead: last
+                ? `${esc(m.name)}님, ${esc(teamLabel(team))}의 ${n}회차 위클리 트래커가 아직 제출되지 않았습니다. ${cost}`
+                : `${esc(m.name)}님, ${esc(teamLabel(team))}의 ${n}회차 위클리 트래커가 아직 제출되지 않았습니다. 마감 뒤에 내거나 고치면 기록이 남고 점수에서 빠집니다.`,
               middle:
                 rows([
                   ["마감", koDateTime(round.due_at as string)],
@@ -306,8 +365,9 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
         }
         const n = round.number as number;
 
+        if (already(n, `submit-t${team.number}`, "staff")) continue;
         if (dry) {
-          if (!logged.has(`${n}|submit-t${team.number}|staff`)) notices += 1;
+          notices += 1;
           continue;
         }
         // 받는 사람 칸에는 주소 대신 "staff" 를 적는다. 운영진 전체에게 한 통이다.
@@ -354,11 +414,126 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       }
     }
 
+    /* 3) 평가 요청 */
+    /*
+       평가는 마감이 지나야 열린다(여섯 팀이 일찍 다 냈어도 마감 전에는 고칠 수 있다).
+       그래서 마감이 지난 뒤 처음 불릴 때, 그 회차의 평가자 한 사람에게 한 통씩 보낸다.
+       평가자를 나중에 더하면 그 사람에게만 다음에 불릴 때 나간다.
+    */
+    for (const round of rounds) {
+      if (round.published_at) continue;
+      const due = new Date(round.due_at as string).getTime();
+      if (now <= due) continue;
+      const n = round.number as number;
+      const judges = seats
+        .filter((e) => e.round_id === round.id)
+        .map((e) => evaluators.find((p) => p.id === e.profile_id))
+        .filter((p): p is Row => !!p && validEmail(p.email));
+      if (judges.length === 0) continue;
+
+      const sentTeams = teams.filter((t) =>
+        reports.some((r) => r.round_id === round.id && r.team_id === t.id && r.status === "submitted"),
+      );
+      const missing = teams.filter((t) => !sentTeams.includes(t));
+      const reviewDue = new Date(due + REVIEW_HOURS * 3600_000).toISOString();
+
+      for (const judge of judges) {
+        const to = (judge.email as string).trim();
+        if (already(n, "review-request", to.toLowerCase())) continue;
+        if (dry) {
+          requests += 1;
+          continue;
+        }
+        const id = await claim(n, "review-request", to.toLowerCase());
+        if (!id) continue;
+
+        const sent = await send({
+          to,
+          replyTo: REPLY_TO,
+          subject: `[NEXT] ${n}회차 평가를 ${koDateTime(reviewDue)}까지 부탁드립니다`,
+          html: shell({
+            title: `${n}회차 평가가 열렸습니다`,
+            lead: `${esc(judge.name)}님, ${n}회차 위클리 트래커가 마감되어 평가가 열렸습니다. ${teams.length}팀 중 ${sentTeams.length}팀이 냈습니다. ${esc(koDateTime(reviewDue))}까지 평가를 마쳐 주세요.`,
+            middle:
+              rows([
+                ["평가 기한", koDateTime(reviewDue)],
+                ["제출", sentTeams.length > 0 ? sentTeams.map(teamLabel).join(" · ") : "없음"],
+                ...(missing.length > 0
+                  ? ([["미제출", missing.map(teamLabel).join(" · ")]] as [string, string][])
+                  : []),
+              ]) + link(`${SITE}/members/demoday/review?round=${n}`, "평가 화면 열기"),
+            note: "이 회차의 평가자로 등록된 분께 자동으로 보내는 메일입니다. 마감 뒤에 낸 팀의 글은 지각으로 표시되어 평가 화면에 열립니다.",
+          }),
+        });
+        await wait(550);
+        if (sent.ok) requests += 1;
+        else {
+          await release(id);
+          failed.push("review-request");
+          await recordMailFailure({
+            kind: "demoday-review-request",
+            to_email: to,
+            name: String(judge.name ?? ""),
+            reason: sent.error,
+          });
+        }
+      }
+    }
+
+    /* 4) 공개 알림 */
+    for (const round of rounds) {
+      if (!round.published_at) continue;
+      if (now - new Date(round.published_at as string).getTime() > PUBLISH_WINDOW_MS) continue;
+      const n = round.number as number;
+      const picked = round.is_selection
+        ? teams.find((t) => t.id === round.selected_team_id)
+        : undefined;
+      const selection = `${Math.ceil(n / 2)}차 선정`;
+
+      for (const m of members) {
+        const to = accountMail.get(m.profile_id as string) ?? m.email;
+        if (!validEmail(to)) continue;
+        if (already(n, "published", to.trim().toLowerCase())) continue;
+        if (dry) {
+          published += 1;
+          continue;
+        }
+        const id = await claim(n, "published", to.trim().toLowerCase());
+        if (!id) continue;
+
+        const sent = await send({
+          to: to.trim(),
+          replyTo: REPLY_TO,
+          subject: `[NEXT] ${n}회차 평가가 공개되었습니다${picked ? ` · ${selection} ${teamLabel(picked)}` : ""}`,
+          html: shell({
+            title: `${n}회차 평가가 공개되었습니다`,
+            lead: `${esc(m.name)}님, ${n}회차 위클리 트래커의 평가가 공개되었습니다. 결과 화면에서 ${teams.length}팀의 글과 평가를 볼 수 있습니다.`,
+            middle:
+              (picked ? rows([[selection, teamLabel(picked)]]) : "") +
+              link(`${SITE}/members/demoday/tracker?round=${n}`, "결과 보기"),
+            note: "회차의 평가가 공개되면 팀원에게 자동으로 보내는 메일입니다.",
+          }),
+        });
+        await wait(550);
+        if (sent.ok) published += 1;
+        else {
+          await release(id);
+          failed.push("published");
+          await recordMailFailure({
+            kind: "demoday-published",
+            to_email: to.trim(),
+            name: String(m.name ?? ""),
+            reason: sent.error,
+          });
+        }
+      }
+    }
+
     /*
        예약 작업이 돌 때는 가입 승인 메일(lib/memberMailSweep.ts)도 함께 챙긴다. 그쪽은
        평소에 신청한 사람과 승인한 운영진의 브라우저가 부르는데, 창을 일찍 닫으면 빠질 수
-       있다. 예약 작업은 하루 두 개까지만 둘 수 있어서 여기에 얹는다. 그쪽이 실패해도
-       데모데이 알림의 결과는 그대로 돌려준다.
+       있다. 예약 작업을 따로 늘리지 않고 여기에 얹는다. 그쪽이 실패해도 데모데이 알림의
+       결과는 그대로 돌려준다.
     */
     let signups: Awaited<ReturnType<typeof sweepMemberMail>> | null = null;
     if (from === "cron") {
@@ -371,7 +546,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     // 주소는 돌려주지 않는다. 몇 통이 갔는지만 알린다.
     return res
       .status(200)
-      .json({ ok: true, dry, reminders, notices, failed: failed.length, signups });
+      .json({ ok: true, dry, reminders, notices, requests, published, failed: failed.length, signups });
   } catch (e) {
     console.error("[demoday/mail]", e);
     return res.status(502).json({ error: "mail run failed" });

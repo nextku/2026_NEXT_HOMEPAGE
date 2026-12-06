@@ -316,11 +316,12 @@ export function storageName(name: string) {
 }
 
 /**
- * 제출 알림을 바로 보내게 서버를 한 번 부른다.
+ * 알림 메일을 바로 보내게 서버를 한 번 부른다. 트래커를 낸 뒤(제출 알림), 평가를 마친
+ * 뒤와 회차를 공개한 뒤(공개 알림)에 부른다.
  *
  * 무엇을 보낼지는 서버가 정한다(pages/api/demoday/mail.ts). 여기서는 "지금 한 번
- * 살펴봐 달라" 고만 한다. 실패해도 제출은 이미 끝났으므로 화면에 올리지 않는다 -
- * 하루 두 번 도는 예약 작업이 빠진 알림을 다시 챙긴다.
+ * 살펴봐 달라" 고만 한다. 실패해도 하려던 일은 이미 끝났으므로 화면에 올리지 않는다 -
+ * 예약 작업이 빠진 알림을 다시 챙긴다.
  */
 async function pokeMail() {
   try {
@@ -701,7 +702,11 @@ export const supabaseStore: DemodayStore = {
     if (saved.error) fail(say(saved.error, "평가를 저장하지 못했습니다"), saved.error);
     const row = (saved.data ?? [])[0];
     if (!row) fail("이 글은 지금 평가할 수 없습니다. 공개됐거나 평가 대상이 아닙니다", null);
-    if (patch.done) announce();
+    if (patch.done) {
+      announce();
+      // 자동 공개인 회차는 마지막 평가가 끝나는 순간 DB 가 공개한다. 공개됐으면 알림이 나간다.
+      void pokeMail();
+    }
     return toEvaluation(row as Row);
   },
 
@@ -727,6 +732,7 @@ export const supabaseStore: DemodayStore = {
     });
     if (error) fail(say(error, "공개하지 못했습니다"), error);
     announce();
+    void pokeMail();
     const row = data as Row;
     const ev = await db().from("demoday_round_evaluators").select("profile_id").eq("round_id", roundId);
     return toRound(row, ((ev.data ?? []) as Row[]).map((e) => e.profile_id as string));
