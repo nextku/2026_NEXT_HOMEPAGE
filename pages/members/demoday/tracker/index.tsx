@@ -27,7 +27,7 @@ import {
   phaseOf,
   remainText,
 } from "lib/demoday/time";
-import type { Here, Overview, Round, Team } from "lib/demoday/types";
+import { writesTracker, type Here, type Overview, type Round, type Team } from "lib/demoday/types";
 import * as D from "styles/demoday/doc";
 import * as H from "styles/demoday/hub";
 import * as S from "styles/demoday/rounds";
@@ -296,6 +296,8 @@ function HereFaces({ who, people }: { who: Seat[]; people: Overview["people"] })
  *
  * 상태를 큰 글자로 말하고 단추는 하나만 둔다. 쓰는 중이면 "이어 쓰기", 냈으면
  * 조용한 "제출한 글 열기" - 끝낸 일에 주황 단추를 주면 또 눌러야 할 것처럼 보인다.
+ *
+ * 팀에 속한 운영진은 쓰지 않는다. 그렇다고 적고, 단추는 조용한 "팀 글 보기" 다.
  */
 function Mine({
   data,
@@ -315,6 +317,7 @@ function Mine({
   const { store } = useDemoday();
   const brief = data.board.find((b) => b.teamId === team.id && b.roundId === round.id);
   const submitted = brief?.status === "submitted";
+  const writes = writesTracker(data.viewer);
 
   // 내 팀 글은 본문까지 읽어 몇 항목을 채웠는지 센다. 개요와 같은 것을 읽으므로 대개 이미 있다.
   const { data: report } = useSWR(["dd/report", team.id, round.id], () => store.report(team.id, round.id));
@@ -341,6 +344,7 @@ function Mine({
         {!late && submitted && <p>마감 전까지는 다시 고칠 수 있습니다.</p>}
         {!late && !submitted && !!filled && <p>마감이 되면 쓰던 글이 그대로 제출됩니다.</p>}
         {writing.length > 0 && <p>지금 {writing.map((m) => m.name).join(", ")} 님이 쓰고 있습니다.</p>}
+        {!writes && <p>운영진은 위클리 트래커를 쓰지 않습니다. 글은 팀원이 쓰고 냅니다.</p>}
       </S.MineText>
 
       {submitted && brief?.submittedAt && (
@@ -352,6 +356,8 @@ function Mine({
       <Link href={link(`/members/demoday/tracker/${round.number}/${team.number}`)} passHref legacyBehavior>
         {submitted ? (
           <H.GhostButton>제출한 글 열기</H.GhostButton>
+        ) : !writes ? (
+          <H.GhostButton>팀 글 보기</H.GhostButton>
         ) : (
           <H.FieldButton>{late ? "지금 내기" : filled ? "이어 쓰기" : "쓰기 시작"}</H.FieldButton>
         )}

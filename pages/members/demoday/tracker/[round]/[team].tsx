@@ -26,6 +26,7 @@ import {
   remainText,
   submitWord,
 } from "lib/demoday/time";
+import { writesTracker } from "lib/demoday/types";
 import { NARROW, WIDE, poster } from "styles/demoday/base";
 import * as S from "styles/demoday/doc";
 import { Shift } from "styles/demoday/history";
@@ -89,6 +90,8 @@ export default function TrackerPage() {
   }
 
   const mine = data.viewer.teamId === team.id;
+  // 팀에 속한 운영진. 자기 팀 글을 읽기만 한다(lib/demoday/types.ts 의 writesTracker).
+  const staffOnTeam = mine && !writesTracker(data.viewer);
   const phase = phaseOf(round, data.rounds, now);
   /*
      아직 열리지 않은 회차. 앞 회차의 마감이 지나야 열린다(평가가 끝났는지와는
@@ -96,7 +99,7 @@ export default function TrackerPage() {
      다음 주 글을 이번 주에 미리 써 두면 "그 주에 한 것" 을 적는 글이 아니게 된다.
   */
   const closed = phase === "upcoming";
-  const canEdit = mine && !closed && phase !== "published";
+  const canEdit = mine && !staffOnTeam && !closed && phase !== "published";
   const sel = selectionName(round);
   const brief = data.board.find((b) => b.teamId === team.id && b.roundId === round.id);
   const lateEdits = brief?.lateEdits ?? 0;
@@ -157,7 +160,12 @@ export default function TrackerPage() {
           }
         : phase === "published"
           ? { lead: "공개된 글입니다.", rest: "더는 고칠 수 없습니다." }
-          : null;
+          : staffOnTeam
+            ? {
+                lead: "읽기 전용입니다.",
+                rest: "운영진은 위클리 트래커를 쓰지 않습니다. 글은 팀원이 쓰고 냅니다.",
+              }
+            : null;
 
   const hasContent = !!report && (report.charCount ?? 0) > 0;
 
@@ -269,7 +277,8 @@ export default function TrackerPage() {
             {mine && hasContent && report && (
               <>
                 <S.Notice>
-                  열리기 전에 적어 둔 내용입니다. 회차가 열리면 이어서 고칠 수 있습니다.
+                  열리기 전에 적어 둔 내용입니다. 회차가 열리면{staffOnTeam ? " 팀원이" : ""} 이어서 고칠 수
+                  있습니다.
                 </S.Notice>
                 <Reader content={report.content} />
               </>
