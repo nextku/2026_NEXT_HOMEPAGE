@@ -11,12 +11,13 @@ import styled from "styled-components";
 import useSWR from "swr";
 
 import Comments from "components/demoday/comments/Comments";
+import { HeadFacts, TeamKicker, type HeadFact } from "components/demoday/DocHead";
 import { HistoryPanel, HistoryView, useHistoryState } from "components/demoday/editor/History";
 import Reader from "components/demoday/editor/Reader";
 import Feedback, { FeedbackJump } from "components/demoday/review/Feedback";
 import DemodayLayout from "components/demoday/Shell";
 import { useDemoday, useLink, useNow, useOverview } from "lib/demoday/context";
-import { memberLine, selectionName, teamName } from "lib/demoday/labels";
+import { selectionName, teamName } from "lib/demoday/labels";
 import {
   currentRound,
   isAutoSubmit,
@@ -116,33 +117,29 @@ export default function TrackerPage() {
       ? link(`/members/demoday/review/${round.number}/${team.number}`)
       : null;
 
-  const meta = () => {
-    if (closed) {
-      return (
-        <>
-          <strong>{koDateTime(round.dueAt)} 마감</strong>
-        </>
-      );
-    }
-    if (report?.status === "submitted" && report.submittedAt) {
-      return (
-        <>
-          <strong>
-            {isAutoSubmit(report, round)
-              ? "마감 때 자동 제출"
-              : `${submitWord(report, round)} ${koDateTime(report.submittedAt)}`}
-          </strong>
-          {" · "}마감 {koDateTime(round.dueAt)}
-        </>
-      );
-    }
-    return (
-      <>
-        <strong>{koDateTime(round.dueAt)} 마감</strong>
-        {phase === "writing" ? ` · ${remainText(round.dueAt, now)}` : ""}
-      </>
-    );
-  };
+  /*
+     머리의 사실 줄. 팀원은 HeadFacts 가 맨 앞에 세우고, 여기서는 그 뒤의 것을 고른다.
+     제출한 글은 언제 어떻게 냈는지를 먼저, 쓰는 중인 글은 마감과 남은 시간을 말한다.
+  */
+  const facts: HeadFact[] = [];
+  if (!closed && report?.status === "submitted" && report.submittedAt) {
+    const auto = isAutoSubmit(report, round);
+    facts.push({
+      // 자동 제출은 값이 그 사실을 말한다. 이름표까지 "자동 제출" 이면 두 번 읽는다.
+      label: auto ? "제출" : submitWord(report, round),
+      value: auto ? "마감 때 자동 제출" : koDateTime(report.submittedAt),
+    });
+  }
+  facts.push({
+    label: "마감",
+    value: koDateTime(round.dueAt),
+    note:
+      !closed && report?.status !== "submitted" && phase === "writing"
+        ? remainText(round.dueAt, now)
+        : undefined,
+  });
+  if (sel) facts.push({ label: "선정", value: `이 회차 뒤에 ${sel}` });
+  if (phase === "published" && views > 0) facts.push({ label: "읽음", value: `${views}명` });
 
   /*
      고칠 수 없는 사람에게는 그렇다고 말한다. 평가자와 운영진도 남의 팀 글은 읽기만
@@ -168,18 +165,14 @@ export default function TrackerPage() {
             : null;
 
   const hasContent = !!report && (report.charCount ?? 0) > 0;
+  // 쓰는 화면이 도장을 찍는 때와 같은 조건이다(Workspace). 팀 이름 줄이 도장 밑으로 들어가지 않게 한다.
+  const stamped = canEdit && report?.status === "submitted" && !!report.submittedAt;
 
   return (
     <Frame
       title={`${round.number}회차 위클리 트래커`}
-      kicker={`${teamName(team)}${team.name ? ` · ${memberLine(team)}` : ""}`}
-      meta={
-        <>
-          {meta()}
-          {sel ? ` · 이 회차 뒤에 ${sel}` : ""}
-          {phase === "published" && views > 0 ? ` · ${views}명이 읽음` : ""}
-        </>
-      }
+      kicker={<TeamKicker team={team} stamped={stamped} />}
+      meta={<HeadFacts team={team} facts={facts} />}
       note={
         readOnly ? (
           <R.ReadOnly>
@@ -383,7 +376,9 @@ function Frame({
   children,
 }: {
   title: string;
-  kicker?: string;
+  /** 제목 위의 한 줄. 누구의 글인가(TeamKicker). */
+  kicker?: React.ReactNode;
+  /** 제목 아래의 사실 줄(HeadFacts). */
   meta?: React.ReactNode;
   /** 머리 아래의 한 줄(읽기 전용 안내). */
   note?: React.ReactNode;
@@ -406,9 +401,9 @@ function Frame({
         </S.Back>
       </Link>
       <S.Head>
-        {kicker && <S.Kicker>{kicker}</S.Kicker>}
+        {kicker}
         <S.Title>{title}</S.Title>
-        {meta && <S.Meta>{meta}</S.Meta>}
+        {meta}
         {note}
         {actions && <S.MetaActions>{actions}</S.MetaActions>}
       </S.Head>

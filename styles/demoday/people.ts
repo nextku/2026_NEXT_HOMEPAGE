@@ -1,4 +1,4 @@
-import styled, { keyframes } from "styled-components";
+import styled, { css, keyframes } from "styled-components";
 
 import { EASE, EASE_SHEET, NARROW, WIDE, float, poster, squircle } from "./base";
 import { rowHover } from "./motion";
@@ -15,7 +15,7 @@ import { rowHover } from "./motion";
 
 /* ─── 이름 ─────────────────────────────────────────────────────────────── */
 
-export const Trigger = styled.button`
+export const Trigger = styled.button<{ $face?: boolean }>`
   position: relative;
   display: inline;
   padding: 0;
@@ -51,6 +51,50 @@ export const Trigger = styled.button`
       inset: -15px -3px;
     }
   }
+
+  /*
+     얼굴이 붙은 이름. 글머리의 팀원 줄처럼 "이 사람들" 을 세워 보여주는 자리에 쓴다.
+     밑줄은 이름에만 선다 - 얼굴 아래까지 그으면 타일이 글자처럼 보인다.
+     얼굴만 있으면 지금 들어와 있는 사람이고, 이름이 붙어 있으면 그 사람을 가리키는
+     것이다(DESIGN.md 12).
+  */
+  ${(p) =>
+    p.$face &&
+    css`
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      vertical-align: middle;
+      text-decoration: none;
+      transition: transform 120ms ${EASE};
+
+      > span:last-child {
+        text-decoration: underline;
+        text-decoration-color: transparent;
+        text-decoration-thickness: 1px;
+        text-underline-offset: 4px;
+        transition: text-decoration-color 120ms ${EASE};
+      }
+      @media (hover: hover) {
+        &:hover > span:last-child {
+          text-decoration-color: currentColor;
+        }
+      }
+      &[aria-expanded="true"] > span:last-child {
+        text-decoration-color: currentColor;
+      }
+      &:active {
+        transform: scale(0.97);
+      }
+    `}
+`;
+
+/* 프로필이 없는 사람(아직 가입하지 않은 팀원). 얼굴 자리와 이름만 있고 눌리지 않는다. */
+export const Plain = styled.span`
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  vertical-align: middle;
 `;
 
 /* ─── 얼굴 ─────────────────────────────────────────────────────────────── */

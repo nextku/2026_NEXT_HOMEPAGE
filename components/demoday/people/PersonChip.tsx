@@ -6,6 +6,7 @@ import { useLink, useOverview } from "lib/demoday/context";
 import { teamName } from "lib/demoday/labels";
 import * as S from "styles/demoday/people";
 
+import Face from "./Face";
 import PersonCard from "./PersonCard";
 
 /**
@@ -39,11 +40,16 @@ type Props = {
   id: string | null | undefined;
   /** 사람을 못 찾았을 때 보여줄 이름. 팀 명단처럼 이름을 이미 아는 자리에서 준다. */
   name?: string;
+  /**
+   * 이름 앞에 얼굴을 붙일 때의 크기. 글 속의 이름에는 주지 않는다 - 줄이 흐트러진다.
+   * 팀원을 세워 보여주는 자리(글머리)에서만 쓴다.
+   */
+  face?: number;
 };
 
 type Mode = "closed" | "hover" | "pinned";
 
-export default function PersonChip({ id, name }: Props) {
+export default function PersonChip({ id, name, face }: Props) {
   const link = useLink();
   const { data } = useOverview();
   const person = id ? data?.people[id] : undefined;
@@ -169,7 +175,17 @@ export default function PersonChip({ id, name }: Props) {
   }, [mode, sheet]);
 
   // 가입하지 않았거나 명단에서 못 찾은 사람은 글자로만 둔다. 눌러도 보여줄 것이 없다.
-  if (!id || !person) return <>{person?.name ?? name ?? "이름 없음"}</>;
+  if (!id || !person) {
+    const label = person?.name ?? name ?? "이름 없음";
+    if (!face) return <>{label}</>;
+    return (
+      <S.Plain>
+        {/* 번호가 없으면 이름으로 색을 정한다. 같은 이름은 어디서나 같은 색이다. */}
+        <Face id={id ?? label} name={label} size={face} />
+        <span>{label}</span>
+      </S.Plain>
+    );
+  }
 
   const team = data?.teams.find((t) => t.members.some((m) => m.profileId === id));
   const cardTeam = team
@@ -190,6 +206,7 @@ export default function PersonChip({ id, name }: Props) {
       <S.Trigger
         ref={trigger}
         type="button"
+        $face={!!face}
         aria-haspopup="dialog"
         aria-expanded={mode !== "closed"}
         onPointerEnter={(e) => {
@@ -224,7 +241,14 @@ export default function PersonChip({ id, name }: Props) {
           open("pinned");
         }}
       >
-        {person.name}
+        {face ? (
+          <>
+            <Face id={person.id} name={person.name} src={person.avatarUrl} size={face} />
+            <span>{person.name}</span>
+          </>
+        ) : (
+          person.name
+        )}
       </S.Trigger>
 
       {mode !== "closed" &&

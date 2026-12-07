@@ -1,5 +1,7 @@
+import { FlagBanner } from "@phosphor-icons/react/dist/csr/FlagBanner";
 import React, { useCallback, useState } from "react";
 
+import Face from "components/demoday/people/Face";
 import { SECTIONS, type Person } from "lib/demoday/types";
 import * as H from "styles/demoday/history";
 import { Line } from "styles/demoday/shell";
@@ -15,8 +17,8 @@ import { KIND, useVersions, when } from "./useVersions";
  * 글의 자리에 대신 들어온다. 바로 앞 버전에서 바뀐 곳이 표시된다 - 생긴 글자는
  * 밑줄 친 면으로, 없어진 글자는 지운 줄로.
  *
- * 맨 위의 한 줄이 "지금 글이 아니라 이 버전을 보고 있다" 를 말하고, 지금 글로
- * 돌아가는 길을 준다. 버전은 읽기만 한다. 그 사이에도 쓰는 화면은 뒤에 그대로
+ * 맨 위의 한 줄이 "지금 글이 아니라 이 버전을 보고 있다" 를 말하고(누구의 버전인지
+ * 얼굴과 이름으로, 언제 것인지 날짜와 시각으로), 지금 글로 돌아가는 길을 준다. 버전은 읽기만 한다. 그 사이에도 쓰는 화면은 뒤에 그대로
  * 살아 있어서(부르는 쪽이 숨겨 둔다) 돌아가면 쓰던 자리에서 이어 쓴다.
  */
 type Props = {
@@ -76,28 +78,41 @@ export default function HistoryView({ state, reportId, people }: Props) {
   }
 
   const w = when(current.updatedAt);
-  const author = current.authorId ? people[current.authorId]?.name : undefined;
+  const person = current.authorId ? people[current.authorId] : undefined;
+  // 마감 시점은 누가 남긴 것이 아니라 마감 때의 글을 그대로 떠 둔 것이다(목록과 같은 규칙).
+  const milestone = current.kind === "deadline";
+  const author = milestone ? undefined : person?.name;
+  const d = diffs.get(current.id);
+  const changed = d && (d.added > 0 || d.removed > 0) ? `+${d.added} −${d.removed}` : "";
+  /** 누구의 버전인지 말하는 타일. 사람이면 얼굴, 마감 시점이면 색 없는 깃발. */
+  const tile = (size: number) =>
+    milestone ? (
+      <H.Mark $size={size} aria-hidden>
+        <FlagBanner size={Math.round(size / 2)} weight="bold" />
+      </H.Mark>
+    ) : person ? (
+      <Face id={person.id} name={person.name} src={person.avatarUrl} size={size} />
+    ) : null;
 
   return (
     // key 로 버전마다 다시 세운다. 옮길 때마다 옅은 데서 나타나 "다른 버전으로 바뀌었다" 가 보인다.
     <H.Stage key={current.id} aria-label={`${w.day} ${w.time} 버전`}>
       <H.Bar>
-        <p>
-          <b>
-            {w.short} {w.time}
-          </b>
-          <span>
-            {" · "}
-            {KIND[current.kind]}
-            {author ? ` · ${author}` : ""}
-          </span>
-          {current.late && (
-            <>
+        <H.BarWho>
+          <span className="face">{tile(30)}</span>
+          <p>
+            {author && <b className="who">{author}</b>}
+            <span className="what">
+              {author ? " · " : ""}
+              {KIND[current.kind]}
               {" · "}
-              <em>마감 뒤</em>
-            </>
-          )}
-        </p>
+            </span>
+            <b className="when">
+              {w.short} {w.time}
+            </b>
+            {current.late && <em>마감 뒤</em>}
+          </p>
+        </H.BarWho>
         <div>
           <H.BarQuiet type="button" onClick={state.openList}>
             다른 버전
@@ -111,12 +126,24 @@ export default function HistoryView({ state, reportId, people }: Props) {
 
       <H.Caption>
         {/* 좁은 화면의 윗줄은 날짜와 시각만 적는다. 누가 무엇을 한 버전인지는 여기서 마저 말한다. */}
-        <span>
+        <span className="narrow">
+          {tile(24)}
+          {author ? `${author} · ` : ""}
           {KIND[current.kind]}
-          {author ? ` · ${author}` : ""}
-          {" · "}
         </span>
-        {index > 0 ? "바로 앞 버전에서 바뀐 곳을 표시했습니다." : "가장 처음 남은 버전입니다."}
+        {index > 0 ? (
+          <>
+            바로 앞 버전에서 바뀐 곳을 표시했습니다.
+            {/* 본문과 같은 모양으로 한 번 보여준다. 읽어 주는 말은 아래 문장에 이미 있다. */}
+            <H.Legend>
+              <ins>넣은 글</ins>
+              <del>뺀 글</del>
+              {changed && <span>{changed}</span>}
+            </H.Legend>
+          </>
+        ) : (
+          "가장 처음 남은 버전입니다."
+        )}
       </H.Caption>
 
       {SECTIONS.map((sec) => {
