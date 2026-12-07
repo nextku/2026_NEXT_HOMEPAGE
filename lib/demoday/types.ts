@@ -266,6 +266,17 @@ export type Viewer = {
 };
 
 /**
+ * 위클리 트래커를 쓰는 사람인가.
+ *
+ * 팀에 속한 운영진은 자기 팀 글을 읽기만 한다. 글은 운영진이 아닌 팀원이 쓰고 낸다
+ * (대표가 정함, 2026-12-07). 막는 것은 DB 다(0038_demoday_staff_read_only.sql 의
+ * demoday_can_edit_report). 화면은 같은 규칙으로 쓰는 길을 보여주지 않을 뿐이다.
+ */
+export function writesTracker(viewer: Pick<Viewer, "isAdmin">) {
+  return !viewer.isAdmin;
+}
+
+/**
  * 지금 글을 쓰는 자리에 들어와 있는 사람 한 명.
  *
  * 누가 어느 팀의 몇 회차 글에 들어와 있는지만 말한다. 글의 내용도 커서 자리도

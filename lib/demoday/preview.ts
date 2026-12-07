@@ -2,6 +2,7 @@ import type { JSONContent } from "@tiptap/react";
 
 import { DELIVERABLE_MAX_TEXT } from "./resumable";
 import { StoreError, type DemodayStore } from "./store";
+import { writesTracker } from "./types";
 import type {
   Comment,
   Evaluation,
@@ -747,6 +748,8 @@ function canRead(db: Db, viewer: Viewer, r: Report) {
 function canEdit(db: Db, viewer: Viewer, r: Report) {
   const round = db.rounds.find((o) => o.id === r.roundId)!;
   if (round.publishedAt || viewer.teamId !== r.teamId) return false;
+  // 팀에 속한 운영진은 쓰지 않는다(0038_demoday_staff_read_only.sql 과 같다).
+  if (!writesTracker(viewer)) return false;
   /*
      앞 회차의 마감이 지나야 이 회차가 열린다(lib/demoday/time.ts 의 "upcoming").
      평가나 공개와는 상관없다. 열리기 전에는 쓰지도 내지도 못한다 - DB 의 정책과 같다.
@@ -1028,6 +1031,9 @@ export const previewStore: DemodayStore = {
     const { db, persona } = open();
     const r = db.reports.find((x) => x.id === reportId);
     const round = r && db.rounds.find((o) => o.id === r.roundId);
+    if (!writesTracker(viewerOf(db, persona))) {
+      throw new StoreError("운영진은 위클리 트래커를 쓰거나 낼 수 없습니다");
+    }
     if (
       !r ||
       !round ||

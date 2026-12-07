@@ -21,7 +21,7 @@ import { useDemoday, useLink, useNow, useOverview } from "lib/demoday/context";
 import { countWord, filledCount } from "lib/demoday/doc";
 import { memberLine, selectionName, statusText, teamName } from "lib/demoday/labels";
 import { currentRound, dotDate, isLate, koDate, koDateTime, phaseOf, remainText } from "lib/demoday/time";
-import { CRITERIA, type Overview, type Round, type Team } from "lib/demoday/types";
+import { CRITERIA, writesTracker, type Overview, type Round, type Team } from "lib/demoday/types";
 import * as S from "styles/demoday/hub";
 import { Line } from "styles/demoday/shell";
 import * as T from "styles/demoday/teams";
@@ -306,6 +306,9 @@ function ThisWeek({ data, round, myTeam }: { data: Overview; round: Round; myTea
         <Link href={tracker(round.number)} passHref legacyBehavior>
           {submitted ? (
             <S.GhostButton>제출한 글 열기</S.GhostButton>
+          ) : !writesTracker(viewer) ? (
+            // 팀에 속한 운영진은 쓰지 않는다. 쓰는 단추 대신 읽으러 가는 길만 둔다.
+            <S.GhostButton>팀 글 보기</S.GhostButton>
           ) : (
             <S.FieldButton>{filled ? "이어 쓰기" : "쓰기 시작"}</S.FieldButton>
           )}
