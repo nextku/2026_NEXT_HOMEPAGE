@@ -265,6 +265,16 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     const accountMail = new Map(accounts.map((p) => [p.id as string, p.email as string]));
 
     /*
+       팀에 속한 운영진은 위클리 트래커를 쓰지 않는다(0038_demoday_staff_read_only.sql).
+       쓰라는 마감 알림도 보내지 않는다. 팀 명단은 계정 없이 메일만 적혀 있을 수 있어
+       번호와 주소 둘 다로 가린다.
+    */
+    const staffIds = new Set(staff.map((p) => p.id as string));
+    const staffAddrs = new Set(
+      staff.map((p) => String(p.email ?? "").trim().toLowerCase()).filter(Boolean),
+    );
+
+    /*
        이미 보낸 것. 미리 세어 볼 때는 이것으로 세고, 실제로 보낼 때는 이미 받은 사람을
        건너뛰는 데 쓴다. 이것이 없으면 공개 알림이 걸려 있는 사흘 동안 불릴 때마다 팀원
        수만큼 "적어 보기" 를 한다. 두 번 보내지 않게 막는 것은 여전히 claim 이다 - 이
@@ -337,6 +347,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
         for (const m of members.filter((x) => x.team_id === team.id)) {
           const to = accountMail.get(m.profile_id as string) ?? m.email;
           if (!validEmail(to)) continue;
+          if (staffIds.has(m.profile_id as string) || staffAddrs.has(to.trim().toLowerCase())) continue;
           if (already(n, `remind-${h}`, to.trim().toLowerCase())) continue;
           if (dry) {
             reminders += 1;
