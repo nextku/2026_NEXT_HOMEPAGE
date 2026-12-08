@@ -279,14 +279,15 @@ export default function Workspace({ report, round, viewer, swrKey, footer }: Pro
   return (
     <>
       {submitted && submittedAt && (
-        <StampAt>
+        // 글머리의 오른쪽 위 구석에 선다. 자리는 조판이 잡는다(styles/demoday/doc.ts 의 StampAt).
+        <S.StampAt>
           <Stamp
             label={late ? "지각" : "제출"}
             date={dotDate(submittedAt)}
             size={92}
             play={justStamped}
           />
-        </StampAt>
+        </S.StampAt>
       )}
 
       {failed && <S.Notice $bad>글을 열지 못했습니다. 잠시 뒤에 다시 열어 주세요.</S.Notice>}
@@ -684,18 +685,5 @@ function Arrivals({ session }: { session: DocSession }) {
     <S.DockNote role="status" $plain>
       <span>{note}</span>
     </S.DockNote>
-  );
-}
-
-/** 제목 옆 도장 자리. 제목 줄을 밀어내지 않게 머리 위에 띄운다. */
-function StampAt({ children }: { children: React.ReactNode }) {
-  const ref = useRef<HTMLDivElement>(null);
-  return (
-    <div
-      ref={ref}
-      style={{ position: "relative", height: 0, display: "flex", justifyContent: "flex-end" }}
-    >
-      <div style={{ position: "absolute", bottom: 40, right: 0 }}>{children}</div>
-    </div>
   );
 }
