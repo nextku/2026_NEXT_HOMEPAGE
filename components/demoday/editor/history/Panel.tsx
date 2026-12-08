@@ -1,6 +1,9 @@
+import { FileText } from "@phosphor-icons/react/dist/csr/FileText";
+import { FlagBanner } from "@phosphor-icons/react/dist/csr/FlagBanner";
 import { X } from "@phosphor-icons/react/dist/csr/X";
 import React, { useEffect, useRef, useState } from "react";
 
+import Face from "components/demoday/people/Face";
 import type { Person, Round, Season } from "lib/demoday/types";
 import * as H from "styles/demoday/history";
 import { Line } from "styles/demoday/shell";
@@ -17,6 +20,9 @@ import { KIND, useVersions, when } from "./useVersions";
  *
  * 이 화면의 쓰임은 하나다: 마감 뒤에 무엇을 고쳤는지 누구나 확인하는 것.
  * 그래서 목록에서 마감 시점과 그 뒤의 수정이 한눈에 갈린다.
+ *
+ * 줄마다 그 버전을 남긴 사람의 얼굴이 앞에 선다. 사람이 남긴 것이 아닌 줄("지금 글",
+ * "마감 시점")에는 색 없는 타일이 선다 - 색 타일은 사람만 받는다.
  */
 type Props = {
   state: HistoryState;
@@ -157,10 +163,14 @@ function Open({ state, reportId, round, season, people, slot = false, mine = fal
 
         <H.List>
           <H.Item type="button" $on={live} aria-pressed={live} onClick={() => pick(null)}>
-            <i>지금</i>
+            <H.Mark aria-hidden>
+              <FileText size={17} weight="bold" />
+            </H.Mark>
             <span>
               <b>지금 글</b>
-              <small>가장 최근 상태입니다</small>
+              <small>
+                <span>가장 최근 상태입니다</span>
+              </small>
             </span>
           </H.Item>
 
@@ -187,22 +197,40 @@ function Open({ state, reportId, round, season, people, slot = false, mine = fal
               const newDay = i === 0 || when(rows[i - 1].updatedAt).day !== w.day;
               const d = diffs.get(v.id);
               const on = v.id === state.picked;
+              const person = v.authorId ? people[v.authorId] : undefined;
+              // 마감 시점은 누가 남긴 것이 아니라 마감 때의 글을 그대로 떠 둔 것이다.
+              const milestone = v.kind === "deadline";
+              const changed = d && (d.added > 0 || d.removed > 0) ? `+${d.added} −${d.removed}` : "";
               return (
                 // 줄을 한 겹 감싼다. 올라오는 움직임과 누르는 반응을 다른 요소에 건다.
                 <div key={v.id}>
                   {newDay && <H.Day>{w.day}</H.Day>}
                   <H.Item type="button" $on={on} aria-pressed={on} onClick={() => pick(v.id)}>
-                    <time>{w.time}</time>
+                    {milestone ? (
+                      <H.Mark aria-hidden>
+                        <FlagBanner size={17} weight="bold" />
+                      </H.Mark>
+                    ) : person ? (
+                      <Face id={person.id} name={person.name} src={person.avatarUrl} size={34} />
+                    ) : (
+                      // 누가 남겼는지 알 수 없는 줄. 빈 타일로 자리만 맞춘다.
+                      <H.Mark aria-hidden />
+                    )}
                     <span>
-                      <b>
-                        {KIND[v.kind]}
-                        {v.late && <em>마감 뒤</em>}
-                      </b>
+                      <b>{milestone ? KIND.deadline : (person?.name ?? "알 수 없음")}</b>
                       <small>
-                        {v.authorId && people[v.authorId] ? people[v.authorId].name : "알 수 없음"}
-                        {d && (d.added > 0 || d.removed > 0) ? ` · +${d.added} −${d.removed}` : ""}
+                        {milestone ? (
+                          <span>마감 때의 글입니다</span>
+                        ) : (
+                          <>
+                            <span>{KIND[v.kind]}</span>
+                            {v.late && <em>마감 뒤</em>}
+                            {changed && <span>{changed}</span>}
+                          </>
+                        )}
                       </small>
                     </span>
+                    <time dateTime={v.updatedAt}>{w.time}</time>
                   </H.Item>
                 </div>
               );

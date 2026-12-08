@@ -232,51 +232,75 @@ export const Day = styled.p`
   color: var(--ink-3);
 `;
 
-/* 고른 버전은 잉크 면이 된다. 회차 탭과 같은 규칙이다. 옆에 색 막대를 세우지 않는다. */
+/*
+ * 얼굴이 설 자리에 사람이 아닌 것("지금 글", "마감 시점")이 올 때의 타일.
+ * 색을 쓰지 않는다 - 색 타일은 사람의 것이다. 어느 바탕(종이, 올린 줄, 고른 줄) 위에서도
+ * 보이도록 반투명한 회색을 쓴다.
+ */
+export const Mark = styled.span<{ $size?: number }>`
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: ${(p) => p.$size ?? 34}px;
+  height: ${(p) => p.$size ?? 34}px;
+  background: rgba(128, 128, 128, 0.18);
+  color: inherit;
+  ${(p) => squircle(Math.round((p.$size ?? 34) * 0.27))}
+`;
+
+/*
+ * 버전 한 줄. 왼쪽에 누가(얼굴), 가운데에 이름과 무엇을 했는지, 오른쪽 끝에 시각.
+ * 전에는 시각이 가장 컸다. 이 목록에서 찾는 것은 "누가 언제 고쳤나" 라서 사람을
+ * 앞에 세우고 시각은 끝으로 보냈다(2026-12-07).
+ *
+ * 고른 버전은 잉크 면이 된다. 회차 탭과 같은 규칙이다. 옆에 색 막대를 세우지 않는다.
+ */
 export const Item = styled.button<{ $on: boolean }>`
   display: grid;
-  grid-template-columns: 64px minmax(0, 1fr);
+  grid-template-columns: 34px minmax(0, 1fr) auto;
   align-items: center;
+  column-gap: 12px;
   width: 100%;
   min-height: 60px;
-  padding: 8px 14px;
+  padding: 10px 14px 10px 12px;
   text-align: left;
   color: ${(p) => (p.$on ? "var(--paper)" : "var(--ink)")};
   background: ${(p) => (p.$on ? "var(--ink)" : "transparent")};
   ${squircle(16)}
   ${press}
 
+  b {
+    display: block;
+    overflow: hidden;
+    font-size: 15px;
+    font-weight: 650;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  /* 무엇을 했는지. 낱말 사이는 점 대신 간격으로 가른다. "마감 뒤" 만 색을 받는다. */
+  small {
+    display: flex;
+    flex-wrap: wrap;
+    column-gap: 8px;
+    margin-top: 3px;
+    font-size: 13.5px;
+    font-variant-numeric: tabular-nums;
+  }
+  small > span {
+    opacity: 0.72;
+  }
+  small > em {
+    font-style: normal;
+    font-weight: 700;
+    color: ${(p) => (p.$on ? "var(--field)" : "var(--stamp)")};
+  }
   time {
     ${posterLatin}
     font-variation-settings: "wdth" 75;
     font-weight: 700;
-    font-size: 21px;
+    font-size: 16px;
     line-height: 1;
-  }
-  /* "지금" 은 시각이 아니라 낱말이다. 숫자 서체로 쓰면 한글이 다른 굵기로 떨어진다. */
-  i {
-    font-style: normal;
-    font-size: 15px;
-    font-weight: 700;
-  }
-  b {
-    display: block;
-    font-size: 15px;
-    font-weight: 650;
-  }
-  em {
-    margin-left: 8px;
-    font-style: normal;
-    font-size: 13px;
-    font-weight: 700;
-    color: ${(p) => (p.$on ? "var(--field)" : "var(--stamp)")};
-  }
-  small {
-    display: block;
-    margin-top: 2px;
-    font-size: 13.5px;
     opacity: 0.72;
-    font-variant-numeric: tabular-nums;
   }
 
   @media (hover: hover) {
@@ -345,23 +369,61 @@ export const Bar = styled.div`
     color: var(--ink);
     white-space: nowrap;
   }
-  > p em {
+
+  /* 단추 묶음. 마지막 것만 고른다 - 왼쪽 묶음(BarWho)도 div 라서 "> div" 로 잡으면 줄어들지 못한다. */
+  > div:last-child {
+    flex: none;
+    display: flex;
+    gap: 4px;
+  }
+`;
+
+/*
+ * 윗줄의 왼쪽. 누구의 버전인지 얼굴과 이름으로 말하고, 언제 것인지가 뒤따른다.
+ * 좁은 화면에서는 날짜 · 시각과 "마감 뒤" 만 남긴다. 단추 둘과 한 줄에 서야 해서
+ * 얼굴이 들어갈 폭이 없다(360px 에서 넘친다). 얼굴과 이름은 바로 아래 글머리에 선다.
+ */
+export const BarWho = styled.div`
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+
+  p {
+    min-width: 0;
+    overflow: hidden;
+    color: var(--ink-3);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  b {
+    font-weight: 700;
+    color: var(--ink);
+  }
+  em {
+    margin-left: 8px;
     font-style: normal;
     font-weight: 700;
     color: var(--stamp);
-    white-space: nowrap;
   }
-  /* 좁은 화면에서는 날짜와 시각만 남긴다. 나머지는 아래 글머리에 다시 적혀 있다. */
-  > p span {
+  .face {
+    flex: none;
+    display: flex;
+  }
+  /* 위의 .face 보다 뒤에 둔다. 앞에 두면 display: flex 가 이 규칙을 덮는다. */
+  .face,
+  .who,
+  .what {
     ${NARROW} {
       display: none;
     }
   }
-
-  > div {
-    flex: none;
-    display: flex;
-    gap: 4px;
+  .when {
+    ${WIDE} {
+      font-weight: 500;
+      color: var(--ink-3);
+    }
   }
 `;
 
@@ -427,11 +489,51 @@ export const Caption = styled.p`
   line-height: 1.6;
   color: var(--ink-3);
 
-  /* 넓은 화면에서는 윗줄이 이미 말한 것이다. 두 번 적지 않는다. */
-  span {
+  /* 좁은 화면에서만. 넓은 화면에서는 윗줄이 이미 말한 것이라 두 번 적지 않는다. */
+  > .narrow {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 8px;
+    font-weight: 600;
+    color: var(--ink);
+
     ${WIDE} {
       display: none;
     }
+  }
+`;
+
+/*
+ * 표시 읽는 법. 본문에 쓰는 것과 같은 모양을 한 번 보여준다 - 밑줄 친 면이 넣은 글,
+ * 지운 줄이 뺀 글이다. 말로만 적으면 본문에서 다시 찾아 맞춰 봐야 한다.
+ */
+export const Legend = styled.span`
+  display: inline-flex;
+  align-items: baseline;
+  gap: 10px;
+  margin-left: 10px;
+  font-size: 13.5px;
+  white-space: nowrap;
+
+  /* 좁은 화면에서는 문장 뒤에 붙지 못하고 줄이 넘어간다. 들여 쓰지 않고 제 줄에 세운다. */
+  ${NARROW} {
+    display: flex;
+    margin: 6px 0 0;
+  }
+
+  ins {
+    padding: 1px 4px;
+    border-radius: 4px;
+    background: rgba(247, 148, 30, 0.26);
+    color: var(--ink);
+    text-decoration: underline;
+    text-decoration-thickness: 1.5px;
+    text-underline-offset: 3px;
+  }
+  del {
+    text-decoration: line-through;
+    text-decoration-thickness: 1.5px;
   }
 `;
 

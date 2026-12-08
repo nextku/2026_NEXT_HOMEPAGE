@@ -14,6 +14,8 @@ import { fade, press } from "./motion";
  */
 
 export const Page = styled.div`
+  /* 도장이 이 면의 오른쪽 위 구석을 기준으로 선다(StampAt). */
+  position: relative;
   width: 100%;
   max-width: 760px;
   margin: 0 auto;
@@ -61,6 +63,51 @@ export const Kicker = styled.p`
   color: var(--ink-2);
 `;
 
+/*
+ * 누구의 글인가. 팀 로고와 팀 이름이고, 누르면 그 팀의 소개로 간다.
+ * 제목("N회차 위클리 트래커")은 여섯 팀이 같아서, 이 줄이 글을 가른다.
+ */
+export const TeamKicker = styled.p<{ $stamped?: boolean }>`
+  display: flex;
+  min-width: 0;
+  font-size: 14.5px;
+  font-weight: 600;
+  color: var(--ink-2);
+
+  a {
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    min-width: 0;
+    min-height: 24px;
+    color: inherit;
+    transition: color 120ms ${EASE};
+  }
+  a > span:last-child {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    text-decoration: underline;
+    text-decoration-color: transparent;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 4px;
+    transition: text-decoration-color 120ms ${EASE};
+  }
+  @media (hover: hover) {
+    a:hover {
+      color: var(--ink);
+    }
+    a:hover > span:last-child {
+      text-decoration-color: currentColor;
+    }
+  }
+
+  /* 좁은 화면에서는 도장이 이 줄의 오른쪽 끝 위에 선다. 긴 팀 이름이 그 밑으로 들어가지 않게 한다. */
+  ${NARROW} {
+    padding-right: ${(p) => (p.$stamped ? 92 : 0)}px;
+  }
+`;
+
 export const Title = styled.h1`
   ${poster}
   margin-top: 8px;
@@ -85,11 +132,113 @@ export const Meta = styled.p`
   }
 `;
 
+/*
+ * 머리의 사실 줄: 팀원 · 제출 · 마감.
+ *
+ * 처음에는 회색 글 한 줄이었다("제출 12월 6일 23:41 · 마감 12월 6일 23:59"). 읽어야
+ * 찾을 수 있어서, 표지의 사실 줄처럼 이름표와 값으로 갈랐다(DESIGN.md 4). 면도
+ * 줄도 두르지 않는다. 값이 놓이는 자리가 늘 같아서 여섯 팀을 넘겨 볼 때 눈이
+ * 같은 곳으로 간다.
+ *
+ * 넓은 화면에서는 옆으로 늘어서고, 좁은 화면에서는 이름표가 왼쪽에 서는 표가 된다.
+ */
+export const Facts = styled.dl`
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px 40px;
+  margin-top: 22px;
+
+  ${NARROW} {
+    display: grid;
+    grid-template-columns: max-content minmax(0, 1fr);
+    gap: 10px 18px;
+    margin-top: 18px;
+  }
+
+  /* 바로 아래의 안내 한 줄(읽기 전용). 사실 줄에 붙어 보이지 않게 한 칸 띈다. */
+  & + p {
+    margin-top: 18px;
+  }
+`;
+
+export const Fact = styled.div`
+  min-width: 0;
+
+  dt {
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.4;
+    color: var(--ink-3);
+  }
+  dd {
+    display: flex;
+    align-items: center;
+    min-height: 24px;
+    margin-top: 7px;
+    font-size: 15px;
+    font-weight: 600;
+    line-height: 1.5;
+    color: var(--ink);
+    font-variant-numeric: tabular-nums;
+  }
+  /* 값에 덧붙는 말(남은 시간). 값보다 한 단계 옅다. */
+  dd small {
+    margin-left: 8px;
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--ink-3);
+  }
+
+  ${NARROW} {
+    display: contents;
+
+    dt {
+      /* 값의 첫 줄(얼굴 24px)과 가운데가 맞는다. */
+      line-height: 24px;
+    }
+    dd {
+      margin-top: 0;
+    }
+  }
+`;
+
+/* 팀원의 얼굴과 이름. 넘치면 다음 줄로 내려간다. */
+export const People = styled.span`
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+`;
+
+/*
+ * 도장의 자리: 글머리의 오른쪽 위 구석.
+ *
+ * 처음에는 머리 아래쪽 오른편(마감 줄 옆)에 띄웠다. 좁은 화면에서 마감 시각을
+ * 덮었고, 사실 줄이 옆으로 늘어서면서 넓은 화면에서도 겹치게 되었다. 서류에
+ * 접수 도장을 찍는 자리는 오른쪽 위다. 넓은 화면에서는 제목 옆에, 좁은 화면에서는
+ * 뒤로 가기 줄의 높이에 선다. 자리를 차지하지 않는다(글이 밀리지 않는다).
+ */
+export const StampAt = styled.div`
+  position: absolute;
+  z-index: 1;
+  top: 12px;
+  right: 18px;
+  pointer-events: none;
+  /* 좁은 화면에서는 조금 작게. 도장 자신의 움직임(찍힘)은 안쪽 요소가 한다. */
+  transform: scale(0.88);
+  transform-origin: top right;
+
+  ${WIDE} {
+    top: 162px;
+    right: 24px;
+    transform: none;
+  }
+`;
+
 export const MetaActions = styled.div`
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
-  margin-top: 16px;
+  margin-top: 20px;
 `;
 
 /* 머리 아래의 보조 동작. 주된 동작(제출)은 아래 막대에 있으므로 여기는 조용하게 둔다. */

@@ -10,13 +10,14 @@ import React, { useCallback, useEffect, useRef, useState } from "react";
 import styled from "styled-components";
 import useSWR, { useSWRConfig } from "swr";
 
+import { HeadFacts, TeamKicker } from "components/demoday/DocHead";
 import { HistoryPanel, HistoryView, useHistoryState } from "components/demoday/editor/History";
 import Reader from "components/demoday/editor/Reader";
 import { EvaluationList } from "components/demoday/review/Feedback";
 import ScoreForm, { ScoreSkeleton } from "components/demoday/review/ScoreForm";
 import DemodayLayout from "components/demoday/Shell";
 import { useDemoday, useLink, useNow, useOverview } from "lib/demoday/context";
-import { memberLine, teamName } from "lib/demoday/labels";
+import { teamName } from "lib/demoday/labels";
 import { fmtPenalty, penaltyOf } from "lib/demoday/review";
 import { isAutoSubmit, koDateTime, phaseOf, submitWord } from "lib/demoday/time";
 import {
@@ -324,25 +325,19 @@ function Loaded({
         {/* 좁은 화면에서는 채점 칸이 글 아래에 있다. 거기까지 가기 전에도 어디쯤인지 보여야 한다. */}
         {steps && <S.StepsTop>{steps}</S.StepsTop>}
         <D.Head>
-          <D.Kicker>
-            {teamName(team)}
-            {team.name ? ` · ${memberLine(team)}` : ""}
-          </D.Kicker>
+          <TeamKicker team={team} />
           <D.Title>{round.number}회차 위클리 트래커</D.Title>
-          <D.Meta>
-            {submitted && brief?.submittedAt ? (
-              <>
-                <strong>
-                  {isAutoSubmit(brief, round)
-                    ? "마감 때 자동 제출"
-                    : `${submitWord(brief, round)} ${koDateTime(brief.submittedAt)}`}
-                </strong>
-                {" · "}마감 {koDateTime(round.dueAt)}
-              </>
-            ) : (
-              <strong>내지 않았습니다</strong>
-            )}
-          </D.Meta>
+          <HeadFacts
+            team={team}
+            facts={[
+              submitted && brief?.submittedAt
+                ? isAutoSubmit(brief, round)
+                  ? { label: "제출", value: "마감 때 자동 제출" }
+                  : { label: submitWord(brief, round), value: koDateTime(brief.submittedAt) }
+                : { label: "제출", value: "내지 않았습니다" },
+              { label: "마감", value: koDateTime(round.dueAt) },
+            ]}
+          />
           {/*
             평가자도 운영진도 이 글을 고치지 못한다. 채점 칸이 옆에 붙어 있어 글까지
             고칠 수 있는 화면처럼 보일 수 있으므로 글자로 못박아 둔다.
