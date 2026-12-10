@@ -4,6 +4,7 @@ import useSWR from "swr";
 
 import Select from "components/demoday/ui/Select";
 import { useDemoday, useNow } from "lib/demoday/context";
+import { LAST_HOURS, NEAR_HOURS, hoursText } from "lib/demoday/remind";
 import { currentRound, koDateTime } from "lib/demoday/time";
 import type { MailLogEntry, Overview } from "lib/demoday/types";
 import * as H from "styles/demoday/hub";
@@ -19,15 +20,16 @@ const HOURS = [78, 72, 60, 54, 48, 36, 30, 24, 18, 12, 6];
 /**
  * 알림이 실제로 나가는 때.
  *
- * 메일은 하루 네 번, 0시 · 12시 · 18시 · 23시(한국 시각)에 도는 예약 작업이 보낸다
- * (vercel.json). "마감 54시간 전" 은 그때부터 알림이 걸린다는 뜻이고, 실제로는 그
- * 뒤에 처음 오는 발송 때 나간다. 화면에는 그 시각을 적어야 받는 사람이 언제
- * 받는지 운영진이 알 수 있다. 이른 것부터 적는다(slotAfter 가 앞에서부터 찾는다).
+ * 메일은 하루 다섯 번, 0시 · 12시 · 18시 · 22시 30분 · 23시(한국 시각)에 도는 예약
+ * 작업이 보낸다(vercel.json). "마감 54시간 전" 은 그때부터 알림이 걸린다는 뜻이고,
+ * 실제로는 그 뒤에 처음 오는 발송 때 나간다. 화면에는 그 시각을 적어야 받는 사람이
+ * 언제 받는지 운영진이 알 수 있다. 이른 것부터 적는다(slotAfter 가 앞에서부터 찾는다).
+ *
+ * 마감 1시간 30분 전과 1시간 전의 알림은 고르는 값이 아니라 늘 나간다
+ * (lib/demoday/remind.ts 의 NEAR_HOURS, LAST_HOURS).
  */
-const SLOTS = ["00:00", "12:00", "18:00", "23:00"];
+const SLOTS = ["00:00", "12:00", "18:00", "22:30", "23:00"];
 
-/** 마지막 알림. 고르는 값이 아니라 늘 나간다(pages/api/demoday/mail.ts 의 LAST_HOURS). */
-const LAST_HOURS = 1;
 function slotAfter(epoch: number) {
   const day = toKst(new Date(epoch));
   for (const d of [day, addDays(day, 1)]) {
@@ -43,8 +45,11 @@ const pad = (n: number) => String(n).padStart(2, "0");
 
 /** 기록의 종류를 우리말로. 모르는 값은 그대로 보여준다(숨기면 찾을 수 없다). */
 function kindText(kind: string): { title: string; who: string } {
-  const remind = kind.match(/^remind-(\d+)$/);
-  if (remind) return { title: `마감 ${remind[1]}시간 전 알림`, who: "아직 내지 않은 팀에게" };
+  // 1시간 30분 전 알림은 "remind-1.5" 로 적힌다.
+  const remind = kind.match(/^remind-(\d+(?:\.\d+)?)$/);
+  if (remind) {
+    return { title: `마감 ${hoursText(Number(remind[1]))} 전 알림`, who: "아직 내지 않은 팀에게" };
+  }
   const submit = kind.match(/^submit-t(\d+)$/);
   if (submit) return { title: `팀 ${submit[1]} 제출 알림`, who: "운영진에게" };
   if (kind === "review-request") return { title: "평가 요청", who: "평가자에게" };
@@ -94,7 +99,7 @@ export default function Mail({ data }: { data: Overview }) {
   // 아직 나가지 않은 알림. 지금 쓰는 회차의 것만 센다.
   const planned =
     target && due > now.getTime()
-      ? Array.from(new Set([first, second, LAST_HOURS]))
+      ? Array.from(new Set([first, second, NEAR_HOURS, LAST_HOURS]))
           .map((h) => ({ h, at: at(h) }))
           .filter((x) => x.at > now.getTime() && x.at < due)
       : [];
@@ -107,7 +112,7 @@ export default function Mail({ data }: { data: Overview }) {
         <span>
           {last
             ? `마지막 발송 ${koDateTime(last.sentAt)}`
-            : "마감 전에 세 번, 아직 내지 않은 팀에게 보냅니다"}
+            : "마감 전에 네 번, 아직 내지 않은 팀에게 보냅니다"}
         </span>
       </S.Head>
 
@@ -119,9 +124,15 @@ export default function Mail({ data }: { data: Overview }) {
               <small>회</small>
             </S.RoundNo>
             <S.Text>
-              <b>마감 {x.h}시간 전 알림</b>
+              <b>마감 {hoursText(x.h)} 전 알림</b>
               <small>
-                그때까지 내지 않은 팀에게{x.h === LAST_HOURS ? " · 마감 때 자동 제출을 알립니다" : ""} ·{" "}
+                그때까지 내지 않은 팀에게
+                {x.h === NEAR_HOURS
+                  ? " · 쓴 글이 있으면 자동 제출을, 없으면 지금 써 달라고 알립니다"
+                  : x.h === LAST_HOURS
+                    ? " · 마감 때 자동 제출을 알립니다"
+                    : ""}{" "}
+                ·{" "}
                 <time>{koDateTime(new Date(x.at).toISOString())}</time>
               </small>
             </S.Text>
@@ -135,10 +146,11 @@ export default function Mail({ data }: { data: Overview }) {
         <div>
           <h3>보내는 때</h3>
           <p>
-            메일은 하루 네 번, 0시 · 12시 · 18시 · 23시에 나갑니다. 고른 시간이 지난 뒤 처음 오는
-            발송 때 보내고, 그 전에 팀이 내면 보내지 않습니다. 마감 1시간 전에는 아직 내지 않은
-            팀에게 마지막 알림이 한 번 더 나갑니다. 마감이 되면 쓰던 글이 그대로 제출되고, 그
-            뒤에 고치면 감점된다는 내용입니다.
+            메일은 하루 다섯 번, 0시 · 12시 · 18시 · 22시 30분 · 23시에 나갑니다. 고른 시간이
+            지난 뒤 처음 오는 발송 때 보내고, 그 전에 팀이 내면 보내지 않습니다. 마감 1시간 30분
+            전과 1시간 전에는 아직 내지 않은 팀에게 알림이 한 번씩 더 나갑니다. 쓴 글이 있는
+            팀에는 마감이 되면 그 글이 그대로 제출되고 그 뒤에 고치면 감점된다는 것을, 쓴 글이
+            없는 팀에는 지금 써 달라는 것을 알립니다.
           </p>
           <p>
             마감이 지나면 그 회차의 평가자에게 평가 요청이, 평가가 공개되면 모든 팀원에게 공개

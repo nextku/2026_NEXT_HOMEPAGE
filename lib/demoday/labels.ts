@@ -21,6 +21,18 @@ export function selectionName(round: Pick<Round, "number" | "isSelection">) {
 }
 
 /**
+ * 상금이 있는 회차인가.
+ *
+ * 15기는 2회차와 4회차(1차 · 2차 선정)에 상금이 예정되어 있다(대표가 정함,
+ * 2026-12-10). 금액은 정해 주지 않아 화면에 적지 않는다. 회차가 바뀌면 여기만
+ * 고친다 - 화면은 전부 이 함수에 묻는다(docs/demoday/DESIGN.md 5-1).
+ */
+const PRIZE_ROUNDS = [2, 4];
+export function hasPrize(round: Pick<Round, "number" | "isSelection">) {
+  return round.isSelection && PRIZE_ROUNDS.includes(round.number);
+}
+
+/**
  * 목록에서 팀의 이번 회차 상태를 한마디로.
  *
  * 남의 팀이 얼마나 썼는지는 말하지 않는다. 낸 것, 쓰는 중인 것, 아직 없는 것

@@ -16,7 +16,7 @@ import TeamLogo, { hasLogo } from "components/demoday/teams/Logo";
 import { CountUp } from "components/demoday/ui/Motion";
 import { useDemoday, useHere, useLink, useNow, useOverview } from "lib/demoday/context";
 import { countWord, filledCount } from "lib/demoday/doc";
-import { memberLine, selectionName, statusText, teamName } from "lib/demoday/labels";
+import { hasPrize, memberLine, selectionName, statusText, teamName } from "lib/demoday/labels";
 import {
   currentRound,
   dotDate,
@@ -31,7 +31,7 @@ import { writesTracker, type Here, type Overview, type Round, type Team } from "
 import * as D from "styles/demoday/doc";
 import * as H from "styles/demoday/hub";
 import * as S from "styles/demoday/rounds";
-import { Line } from "styles/demoday/shell";
+import { Accent, Line } from "styles/demoday/shell";
 
 /**
  * 트래커.
@@ -149,6 +149,12 @@ function Open({
             <S.Due>{koDateTime(round.dueAt)}에 마감했습니다</S.Due>
             <S.Lead>운영진이 평가하고 있습니다. 평가가 끝나면 여섯 팀의 글이 모두 공개됩니다.</S.Lead>
           </>
+        )}
+        {/* 상금이 있는 회차에서만 서는 한 문장. 마감 다음에 읽힌다(DESIGN.md 5-1). */}
+        {hasPrize(round) && (
+          <S.Stake>
+            {sel}에 <Accent>상금</Accent>이 예정되어 있습니다
+          </S.Stake>
         )}
       </S.Head>
 

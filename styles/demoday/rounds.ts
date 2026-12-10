@@ -103,6 +103,24 @@ export const Title = styled.h1`
   }
 `;
 
+/*
+ * 상금이 있는 회차에서만 서는 한 문장(DESIGN.md 5-1). 마감 바로 아래에서 마감보다
+ * 한 단계 작게 읽힌다. 주황은 낱말 하나에만 들어간다.
+ */
+export const Stake = styled.p`
+  margin-top: 6px;
+  font-size: 15.5px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.5;
+  word-break: keep-all;
+
+  ${WIDE} {
+    margin-top: 8px;
+    font-size: 17px;
+  }
+`;
+
 /* 마감. 제목 다음으로 큰 글자다 - 이 화면에서 두 번째로 알아야 하는 것. */
 export const Due = styled.p`
   margin-top: 14px;

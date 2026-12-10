@@ -19,11 +19,11 @@ import { missingLine, missingOf, useTeamEdit } from "components/demoday/teams/us
 import { CountUp, useReveal } from "components/demoday/ui/Motion";
 import { useDemoday, useLink, useNow, useOverview } from "lib/demoday/context";
 import { countWord, filledCount } from "lib/demoday/doc";
-import { memberLine, selectionName, statusText, teamName } from "lib/demoday/labels";
+import { hasPrize, memberLine, selectionName, statusText, teamName } from "lib/demoday/labels";
 import { currentRound, dotDate, isLate, koDate, koDateTime, phaseOf, remainText } from "lib/demoday/time";
 import { CRITERIA, writesTracker, type Overview, type Round, type Team } from "lib/demoday/types";
 import * as S from "styles/demoday/hub";
-import { Line } from "styles/demoday/shell";
+import { Accent, Line } from "styles/demoday/shell";
 import * as T from "styles/demoday/teams";
 
 /**
@@ -68,6 +68,7 @@ function Loaded({ data }: { data: Overview }) {
 
   const myTeam = teams.find((t) => t.id === viewer.teamId);
   const published = rounds.filter((r) => r.publishedAt).sort((a, b) => b.number - a.number);
+  const prizes = rounds.filter(hasPrize).sort((a, b) => a.number - b.number);
 
   return (
     <>
@@ -129,8 +130,14 @@ function Loaded({ data }: { data: Overview }) {
             ))}
           </S.Criteria>
           <S.Note>
-            두 회차마다 한 팀을 뽑습니다. 마감 뒤에 내거나 고치면 기록이 남고 점수에서
-            빠집니다.
+            두 회차마다 한 팀을 뽑습니다.{" "}
+            {prizes.length > 0 && (
+              <>
+                {prizes.map((r) => `${r.number}회차`).join("와 ")} 선정에는 <Accent>상금</Accent>이
+                예정되어 있습니다.{" "}
+              </>
+            )}
+            마감 뒤에 내거나 고치면 기록이 남고 점수에서 빠집니다.
           </S.Note>
         </Reveal>
 

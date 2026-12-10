@@ -6,6 +6,7 @@ import { timingSafeEqual } from "crypto";
 */
 import type { NextApiRequest, NextApiResponse } from "next/types";
 
+import { reminderCopy, reminderDue, reminderHours } from "lib/demoday/remind";
 import { esc, recordMailFailure, rows, sendMail, shell } from "lib/mail";
 import { sweepMemberMail } from "lib/memberMailSweep";
 
@@ -19,18 +20,22 @@ import { sweepMemberMail } from "lib/memberMailSweep";
  *      이 자리가 처음 불릴 때 바뀐다.
  *
  * 그다음 네 가지를 보낸다.
- *   1) 마감 알림: 마감 54시간 전과 6시간 전(시즌 설정), 그리고 마감 1시간 전에 한 번 더.
- *      그 회차를 아직 안 낸 팀의 팀원에게. 마지막 것은 마감 때 일어나는 일을 알린다.
+ *   1) 마감 알림: 마감 54시간 전과 6시간 전(시즌 설정), 그리고 마감 1시간 30분 전과
+ *      1시간 전에 한 번씩 더. 그 회차를 아직 안 낸 팀의 팀원에게. 뒤의 둘은 마감 때
+ *      일어나는 일을 알린다 - 쓴 글이 있으면 그 글이 그대로 제출되고, 없으면 지각이 된다.
+ *      언제 걸리고 무슨 말을 하는지는 lib/demoday/remind.ts 에 있다.
  *   2) 제출 알림: 팀이 트래커를 내면 운영진에게 한 통. 자동으로 제출된 글은 보내지
  *      않는다 - 그것은 평가 요청에 한꺼번에 적힌다.
  *   3) 평가 요청: 마감이 지나 평가가 열리면 그 회차의 평가자에게. 평가 기한을 적는다.
  *   4) 공개 알림: 회차의 평가가 공개되면 모든 팀원에게. 선정이 있는 회차는 선정 팀을 적는다.
  *
  * 부르는 곳은 둘이다.
- *   - Vercel 의 예약 작업이 하루 네 번 부른다(vercel.json). 낮 12시와 저녁 6시는 며칠
- *     전부터 걸리는 마감 알림을, 밤 11시는 마감 1시간 전의 마지막 알림을, 밤 12시는
- *     마감 직후의 평가 요청을 맡는다. CRON_SECRET 으로 확인한다. 이 계정에서는 예약
- *     작업이 정시가 아니라 그 시각 뒤 한 시간 안에 돈다(지금까지는 매번 5분쯤 뒤였다).
+ *   - Vercel 의 예약 작업이 하루 다섯 번 부른다(vercel.json). 낮 12시와 저녁 6시는 며칠
+ *     전부터 걸리는 마감 알림을, 밤 10시 30분은 마감 1시간 30분 전의 알림을, 밤 11시는
+ *     마감 1시간 전의 마지막 알림을, 밤 12시는 마감 직후의 평가 요청을 맡는다.
+ *     CRON_SECRET 으로 확인한다. 이 계정에서는 예약 작업이 적어 둔 분이 아니라 그 시(時)
+ *     안의 어느 때에 돈다(저녁 6시 작업은 매번 18:05 였다). 밤 10시 30분 작업도 22시대의
+ *     어느 때에 돌 수 있어서, 그 알림은 22시부터 걸리게 해 두었다(remind.ts).
  *   - 학회원의 브라우저가 부른다. 트래커를 낸 직후, 평가를 마친 직후, 회차를 공개한
  *     직후, 그리고 마감이 지났는데 작성 중으로 남은 글이 보일 때(lib/demoday/supabase.ts
  *     의 pokeMail 과 settleDeadline). 로그인 토큰으로 확인한다. 제출 알림 · 공개 알림과
@@ -120,9 +125,6 @@ async function caller(req: NextApiRequest): Promise<"cron" | "member" | null> {
    작업이 챙긴다.
 */
 const FRESH_MS = 15 * 60_000;
-
-/** 마지막 알림. 마감 이만큼 전부터 걸린다. 시즌 설정과 상관없이 늘 보낸다(대표가 정함, 2026-12-06). */
-const LAST_HOURS = 1;
 
 /**
  * 평가 기한. 트래커 마감 뒤 이만큼 안에 평가를 마쳐 달라고 평가자에게 적어 보낸다.
@@ -292,9 +294,8 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
 
     const teamLabel = (t: Row) => ((t.name as string) ?? "").trim() || `팀 ${t.number}`;
     const now = Date.now();
-    const remindHours = Array.from(
-      new Set([...((seasons[0].remind_hours as number[]) ?? []).filter((h) => h > 0), LAST_HOURS]),
-    );
+    // 시즌에서 고른 값에 늘 보내는 둘(1시간 30분 전, 1시간 전)을 더한다.
+    const remindHours = reminderHours(seasons[0].remind_hours as number[] | null);
     const penalty = Number(seasons[0].late_penalty ?? 0);
     const editPenalty = Number(seasons[0].late_edit_penalty ?? 0);
     /** 누가 눌러서 낸 것이 아니라 마감 때 자동으로 제출된 글인가. 제출 시각이 마감 시각과 같다. */
@@ -314,36 +315,23 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       const due = new Date(round.due_at as string).getTime();
       if (now >= due) continue;
       const hoursLeft = (due - now) / 3600_000;
-      // 지금 걸리는 알림 가운데 마감에 가장 가까운 것 하나만 보낸다. 예약 작업이
-      // 한 번 빠져서 두 알림이 한꺼번에 걸려도 두 통이 가지 않는다.
-      // 학회원의 브라우저가 불렀을 때는 마지막 알림만 본다(이유는 FRESH_MS 위에 적었다).
-      const dueNow = remindHours.filter(
-        (h) => hoursLeft <= h && (from === "cron" || h <= LAST_HOURS),
-      );
-      if (dueNow.length === 0) continue;
-      const h = Math.min(...dueNow);
+      // 지금 걸리는 알림 가운데 마감에 가장 가까운 것 하나만 보낸다. 학회원의 브라우저가
+      // 불렀을 때는 마지막 알림만 본다(이유는 FRESH_MS 위에 적었다).
+      const h = reminderDue(hoursLeft, remindHours, from === "cron");
+      if (h === null) continue;
       const n = round.number as number;
       const today = kstDay(now) === kstDay(due);
       const dueText = today ? "오늘 밤 12시" : koDateTime(round.due_at as string);
-      // 마지막 알림은 말이 다르다. 남은 시간과, 마감 때 무슨 일이 일어나는지를 적는다.
-      const last = h <= LAST_HOURS;
-      const minutes = Math.max(1, Math.round(hoursLeft * 60));
 
       for (const team of teams) {
         const rep = reports.find((r) => r.team_id === team.id && r.round_id === round.id);
         if (rep?.status === "submitted") continue;
         /*
-           쓴 글이 있는 팀은 마감 때 그 글이 그대로 제출된다. 그래서 알릴 것은 "그 뒤에
-           고치면 감점" 이다. 쓴 글이 없는 팀은 자동으로 제출되지 않고, 마감 뒤에 내면 지각이다.
+           쓴 글이 있는 팀은 마감 때 그 글이 그대로 제출된다. 그래서 알릴 것은 "지금 내용이
+           그대로 나간다, 그 뒤에 고치면 감점" 이다. 쓴 글이 없는 팀은 자동으로 제출되지
+           않고, 마감 뒤에 내면 지각이다. 마감이 가까운 두 알림은 이 둘을 갈라 말한다.
         */
         const started = Number(rep?.char_count ?? 0) > 0;
-        const cost = started
-          ? `마감이 지나면 그때까지 쓴 글이 그대로 제출됩니다. 그 뒤에 고치면 수정 기록이 남고, 의미 있는 수정이면 평가 점수에서 ${
-              editPenalty > 0 ? `${editPenalty}점이 ` : ""
-            }감점됩니다.`
-          : `아직 쓴 글이 없습니다. 마감까지 쓴 글이 없으면 제출되지 않고, 마감을 넘겨 내면 지각으로 기록${
-              penalty > 0 ? `되고 평가 점수에서 ${penalty}점이 감점됩니다.` : "됩니다."
-            }`;
 
         for (const m of members.filter((x) => x.team_id === team.id)) {
           const to = accountMail.get(m.profile_id as string) ?? m.email;
@@ -358,24 +346,29 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
           if (!id) continue;
 
           const url = `${SITE}/members/demoday/tracker/${n}/${team.number}`;
+          const copy = reminderCopy({
+            h,
+            round: n,
+            name: esc(m.name),
+            team: esc(teamLabel(team)),
+            started,
+            minutesLeft: hoursLeft * 60,
+            dueText,
+            penalty,
+            editPenalty,
+          });
           const sent = await send({
             to: to.trim(),
             replyTo: REPLY_TO,
-            subject: last
-              ? `[NEXT] ${n}회차 위클리 트래커가 곧 마감됩니다. 아직 제출되지 않았습니다`
-              : `[NEXT] ${n}회차 위클리 트래커 마감은 ${dueText}입니다`,
+            subject: copy.subject,
             html: shell({
-              title: last
-                ? `${n}회차 마감까지 ${minutes}분 남았습니다`
-                : `${n}회차 위클리 트래커를 아직 내지 않았습니다`,
-              lead: last
-                ? `${esc(m.name)}님, ${esc(teamLabel(team))}의 ${n}회차 위클리 트래커가 아직 제출되지 않았습니다. ${cost}`
-                : `${esc(m.name)}님, ${esc(teamLabel(team))}의 ${n}회차 위클리 트래커가 아직 제출되지 않았습니다. 마감이 지나면 그때까지 쓴 글이 그대로 제출되고, 그 뒤에 고치면 기록이 남아 점수에서 빠집니다.`,
+              title: copy.title,
+              lead: copy.lead,
               middle:
                 rows([
                   ["마감", koDateTime(round.due_at as string)],
                   ["팀", teamLabel(team)],
-                ]) + link(url, "트래커 쓰러 가기"),
+                ]) + link(url, copy.cta),
               note: "데모데이 준비 일정에 맞춰 자동으로 보내는 메일입니다. 팀원 중 한 명이 내면 팀 전체가 낸 것으로 처리됩니다.",
             }),
           });

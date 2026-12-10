@@ -12,6 +12,10 @@
       "schedule": "0 3 * * *"
     },
     {
+      "path": "/api/demoday/mail?at=near",
+      "schedule": "30 13 * * *"
+    },
+    {
       "path": "/api/demoday/mail?at=last",
       "schedule": "0 14 * * *"
     },
