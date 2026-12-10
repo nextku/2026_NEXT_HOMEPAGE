@@ -17,7 +17,7 @@ import Reader from "components/demoday/editor/Reader";
 import Feedback, { FeedbackJump } from "components/demoday/review/Feedback";
 import DemodayLayout from "components/demoday/Shell";
 import { useDemoday, useLink, useNow, useOverview } from "lib/demoday/context";
-import { selectionName, teamName } from "lib/demoday/labels";
+import { hasPrize, selectionName, teamName } from "lib/demoday/labels";
 import {
   currentRound,
   isAutoSubmit,
@@ -32,7 +32,7 @@ import { NARROW, WIDE, poster } from "styles/demoday/base";
 import * as S from "styles/demoday/doc";
 import { Shift } from "styles/demoday/history";
 import * as R from "styles/demoday/review";
-import { Line } from "styles/demoday/shell";
+import { Accent, Line } from "styles/demoday/shell";
 
 /*
  * 쓰는 화면은 브라우저에서만 불러온다. Yjs 가 서버에서 한 번, 브라우저에서 한 번
@@ -138,7 +138,19 @@ export default function TrackerPage() {
         ? remainText(round.dueAt, now)
         : undefined,
   });
-  if (sel) facts.push({ label: "선정", value: `이 회차 뒤에 ${sel}` });
+  if (sel) {
+    facts.push({
+      label: "선정",
+      // 값의 칸은 가로로 늘어놓는 상자라, 한 덩어리로 묶지 않으면 글과 낱말 사이의 띄어쓰기가 사라진다.
+      value: hasPrize(round) ? (
+        <span>
+          이 회차 뒤에 {sel} · <Accent>상금 예정</Accent>
+        </span>
+      ) : (
+        `이 회차 뒤에 ${sel}`
+      ),
+    });
+  }
   if (phase === "published" && views > 0) facts.push({ label: "읽음", value: `${views}명` });
 
   /*

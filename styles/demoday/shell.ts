@@ -292,6 +292,22 @@ const sweep = keyframes`
  * 상자가 아니라 글줄 모양이다. 실제 내용이 글이므로 자리 표시도 글의 높이와
  * 길이를 가져야 내용이 들어올 때 화면이 덜 움직인다.
  */
+/**
+ * 주황 낱말. 글 사이에서 한 낱말만 주황으로 세운다. 지금은 `상금` 에만 쓴다
+ * (docs/demoday/DESIGN.md 5-1). 배지나 면으로 키우지 않는다.
+ *
+ * 선택자를 겹쳐 쓴다. 이 낱말이 들어가는 자리마다 `em` 이나 `small` 에 건 규칙이
+ * 있어서(팀 화면의 회차 줄은 `em` 이 도장 색이다) 한 겹으로는 그 규칙에 진다.
+ */
+export const Accent = styled.em`
+  && {
+    margin: 0;
+    font-style: normal;
+    font-weight: 700;
+    color: var(--accent-ink);
+  }
+`;
+
 export const Line = styled.span<{ $w?: string; $h?: number }>`
   display: block;
   width: ${(p) => p.$w ?? "100%"};

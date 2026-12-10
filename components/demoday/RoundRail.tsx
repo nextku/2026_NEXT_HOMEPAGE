@@ -2,10 +2,11 @@ import { CaretDown } from "@phosphor-icons/react/dist/csr/CaretDown";
 import Link from "next/link";
 import React, { useId, useState } from "react";
 
-import { selectionName } from "lib/demoday/labels";
+import { hasPrize, selectionName } from "lib/demoday/labels";
 import { dotDate, koDate, opensText, phaseOf, remainText } from "lib/demoday/time";
 import type { Round, Season } from "lib/demoday/types";
 import * as S from "styles/demoday/rounds";
+import { Accent } from "styles/demoday/shell";
 
 /**
  * 회차 일정.
@@ -59,6 +60,12 @@ export default function RoundRail({ season, rounds, now, viewing, hrefOf }: Prop
         <S.RailText>
           <b>{r.number}회차</b>
           {sel}
+          {hasPrize(r) && (
+            <>
+              {" · "}
+              <Accent>상금</Accent>
+            </>
+          )}
           <small>{note}</small>
         </S.RailText>
       </>
