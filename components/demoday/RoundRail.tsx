@@ -90,7 +90,7 @@ export default function RoundRail({ season, rounds, now, viewing, hrefOf }: Prop
   return (
     <S.Rail aria-label="회차 일정">
       <S.RailHead>
-        일정 <span>일요일 밤 12시 마감</span>
+        일정 <span>금요일 밤 12시 마감</span>
       </S.RailHead>
       <S.RailList>{reachable.map(row)}</S.RailList>
 
