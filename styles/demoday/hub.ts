@@ -112,6 +112,11 @@ export const Facts = styled.dl`
     color: #b5b5b5;
     margin-bottom: 3px;
   }
+  /* 상금 칸의 값. 표지는 모드와 상관없이 어두워서 색을 그대로 적는다(출항 글자와 같은 주황). */
+  > div[data-prize] dd {
+    color: #f7941e;
+    font-weight: 700;
+  }
 
   ${NARROW} {
     /* 행사 이름은 위 한 줄이 이미 말한다. */

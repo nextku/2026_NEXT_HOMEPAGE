@@ -12,6 +12,7 @@ import {
   phaseOf,
   weekdayTime,
 } from "lib/demoday/time";
+import { hasPrize } from "lib/demoday/labels";
 import type { Round, Season } from "lib/demoday/types";
 import { COVER_FONT_STYLESHEET } from "styles/demoday/base";
 import * as S from "styles/demoday/hub";
@@ -153,6 +154,7 @@ export default function Cover({
   };
 
   const compact = (iso: string) => dotDateFull(iso).replace(/ /g, "");
+  const prizes = rounds.filter(hasPrize).sort((a, b) => a.number - b.number);
   const weeks = Math.round((total - 1) / 7);
   const count = dday(season.eventAt, now);
   // 짚는 동안에는 "그날이면 D-며칠" 을 보여준다.
@@ -187,6 +189,13 @@ export default function Cover({
                 {season.season}기 {teams}팀
               </dd>
             </div>
+            {/* 상금이 있는 회차. 값만 주황이다(DESIGN.md 5-1). */}
+            {prizes.length > 0 && (
+              <div data-prize="">
+                <dt>상금</dt>
+                <dd>{prizes.map((r) => `${r.number}회차`).join(" · ")}</dd>
+              </div>
+            )}
           </S.Facts>
 
           <S.Scene>

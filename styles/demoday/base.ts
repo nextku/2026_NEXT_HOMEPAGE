@@ -121,7 +121,7 @@ export const DemodayBase = createGlobalStyle`
     --ink-3: #6b6b6b;
     --field: #f7941e;
     --on-field: #111111;
-    --accent-ink: #a85400;
+    --accent-ink: #9e5000;
     --stamp: #c8501a;
     --danger: #c0362c;
     --ok: #1e7a4c;
