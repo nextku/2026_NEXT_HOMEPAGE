@@ -105,6 +105,11 @@ export function reminderCopy(a: {
   team: string;
   /** 이 팀이 쓴 글이 있는가. 있으면 마감 때 그 글이 그대로 제출된다. */
   started: boolean;
+  /**
+   * 받는 사람이 이 글을 쓸 수 있는가. 팀에 속한 운영진은 쓰지 못한다(0038). 그 사람에게는
+   * 쓰라고 하지 않고 팀원에게 알려 달라고 하며, 단추도 화면과 같은 "팀 글 보기" 다.
+   */
+  writes: boolean;
   minutesLeft: number;
   /** "오늘 밤 12시" 처럼 마감을 부르는 말. */
   dueText: string;
@@ -122,15 +127,20 @@ export function reminderCopy(a: {
   const lateCost = `마감까지 쓴 글이 없으면 제출되지 않고, 마감을 넘겨 내면 지각으로 기록${
     a.penalty > 0 ? `되고 평가 점수에서 ${a.penalty}점이 감점됩니다.` : "됩니다."
   }`;
+  // 화면(트래커 목록)이 팀에 속한 운영진에게 하는 말과 같다.
+  const forStaff = a.writes
+    ? ""
+    : " 운영진은 위클리 트래커를 쓰지 않습니다. 글은 팀원이 쓰고 내니 팀원에게 알려 주세요.";
+  const go = a.writes ? "트래커 쓰러 가기" : "팀 글 보기";
 
   if (a.h <= LAST_HOURS) {
     return {
       subject: `[NEXT] ${n}회차 위클리 트래커가 곧 마감됩니다. 아직 제출되지 않았습니다`,
       title: `${n}회차 마감까지 ${left} 남았습니다`,
       lead: a.started
-        ? `${tracker}가 아직 제출되지 않았습니다. 마감이 지나면 그때까지 쓴 글이 그대로 제출됩니다. 그 뒤에 고치면 ${editCost}`
-        : `${tracker}가 아직 제출되지 않았습니다. 아직 쓴 글이 없습니다. ${lateCost}`,
-      cta: "트래커 쓰러 가기",
+        ? `${tracker}가 아직 제출되지 않았습니다. 마감이 지나면 그때까지 쓴 글이 그대로 제출됩니다. 그 뒤에 고치면 ${editCost}${forStaff}`
+        : `${tracker}가 아직 제출되지 않았습니다. 아직 쓴 글이 없습니다. ${lateCost}${forStaff}`,
+      cta: go,
     };
   }
 
@@ -139,21 +149,23 @@ export function reminderCopy(a: {
       ? {
           subject: `[NEXT] ${n}회차 위클리 트래커가 마감 때 지금 내용으로 자동 제출됩니다`,
           title: "지금 쓴 내용이 마감 때 그대로 제출됩니다",
-          lead: `${tracker}가 아직 제출되지 않았습니다. 마감까지 ${left} 남았습니다. 제출을 누르지 않아도 마감이 되면 지금까지 쓴 내용이 그대로 제출됩니다. 고칠 곳이 있으면 마감 전에 고쳐 주세요. 마감 뒤에 고치면 ${editCost}`,
-          cta: "트래커 확인하러 가기",
+          lead: `${tracker}가 아직 제출되지 않았습니다. 마감까지 ${left} 남았습니다. 제출을 누르지 않아도 마감이 되면 지금까지 쓴 내용이 그대로 제출됩니다. ${a.writes ? "고칠 곳이 있으면 마감 전에 고쳐 주세요. " : ""}마감 뒤에 고치면 ${editCost}${forStaff}`,
+          cta: a.writes ? "트래커 확인하러 가기" : "팀 글 보기",
         }
       : {
-          subject: `[NEXT] ${n}회차 위클리 트래커를 아직 쓰지 않았습니다. 지금 써 주세요`,
+          subject: `[NEXT] ${n}회차 위클리 트래커를 아직 쓰지 않았습니다. ${
+            a.writes ? "지금 써 주세요" : "팀원에게 알려 주세요"
+          }`,
           title: `${n}회차 마감까지 ${left} 남았습니다`,
-          lead: `${tracker}에 아직 쓴 글이 없습니다. 지금 바로 써 주세요. ${lateCost}`,
-          cta: "트래커 쓰러 가기",
+          lead: `${tracker}에 아직 쓴 글이 없습니다. ${a.writes ? "지금 바로 써 주세요. " : ""}${lateCost}${forStaff}`,
+          cta: go,
         };
   }
 
   return {
     subject: `[NEXT] ${n}회차 위클리 트래커 마감은 ${a.dueText}입니다`,
     title: `${n}회차 위클리 트래커를 아직 내지 않았습니다`,
-    lead: `${tracker}가 아직 제출되지 않았습니다. 마감이 지나면 그때까지 쓴 글이 그대로 제출되고, 그 뒤에 고치면 기록이 남아 점수에서 빠집니다.`,
-    cta: "트래커 쓰러 가기",
+    lead: `${tracker}가 아직 제출되지 않았습니다. 마감이 지나면 그때까지 쓴 글이 그대로 제출되고, 그 뒤에 고치면 기록이 남아 점수에서 빠집니다.${forStaff}`,
+    cta: go,
   };
 }
