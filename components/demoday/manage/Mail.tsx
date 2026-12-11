@@ -4,7 +4,7 @@ import useSWR from "swr";
 
 import Select from "components/demoday/ui/Select";
 import { useDemoday, useNow } from "lib/demoday/context";
-import { LAST_HOURS, NEAR_HOURS, hoursText } from "lib/demoday/remind";
+import { LAST_HOURS, NEAR_HOURS, hoursText, opensAt } from "lib/demoday/remind";
 import { currentRound, koDateTime } from "lib/demoday/time";
 import type { MailLogEntry, Overview } from "lib/demoday/types";
 import * as H from "styles/demoday/hub";
@@ -20,7 +20,7 @@ const HOURS = [78, 72, 60, 54, 48, 36, 30, 24, 18, 12, 6];
 /**
  * 알림이 실제로 나가는 때.
  *
- * 메일은 하루 다섯 번, 0시 · 12시 · 18시 · 22시 30분 · 23시(한국 시각)에 도는 예약
+ * 메일은 하루 다섯 번, 0시 · 12시 · 18시 · 22시 · 23시(한국 시각)에 도는 예약
  * 작업이 보낸다(vercel.json). "마감 54시간 전" 은 그때부터 알림이 걸린다는 뜻이고,
  * 실제로는 그 뒤에 처음 오는 발송 때 나간다. 화면에는 그 시각을 적어야 받는 사람이
  * 언제 받는지 운영진이 알 수 있다. 이른 것부터 적는다(slotAfter 가 앞에서부터 찾는다).
@@ -28,7 +28,7 @@ const HOURS = [78, 72, 60, 54, 48, 36, 30, 24, 18, 12, 6];
  * 마감 1시간 30분 전과 1시간 전의 알림은 고르는 값이 아니라 늘 나간다
  * (lib/demoday/remind.ts 의 NEAR_HOURS, LAST_HOURS).
  */
-const SLOTS = ["00:00", "12:00", "18:00", "22:30", "23:00"];
+const SLOTS = ["00:00", "12:00", "18:00", "22:00", "23:00"];
 
 function slotAfter(epoch: number) {
   const day = toKst(new Date(epoch));
@@ -81,7 +81,8 @@ export default function Mail({ data }: { data: Overview }) {
   const target = currentRound(data.rounds, now);
   const due = target ? new Date(target.dueAt).getTime() : 0;
   // 올림한다. 마감이 23:59:59 라 54시간 전은 17:59:59 인데, 그 1초 때문에 6시 발송을 놓친 것으로 세면 안 된다.
-  const at = (h: number) => slotAfter(Math.ceil((due - h * 3600_000) / 60000) * 60000);
+  // 1시간 30분 전 알림은 그보다 일찍, 22시 발송에 맞춰 걸린다(remind.ts 의 opensAt).
+  const at = (h: number) => slotAfter(Math.ceil((due - opensAt(h) * 3600_000) / 60000) * 60000);
   const when = (h: number) => {
     if (!target) return undefined;
     const k = toKst(new Date(at(h)));
@@ -146,7 +147,7 @@ export default function Mail({ data }: { data: Overview }) {
         <div>
           <h3>보내는 때</h3>
           <p>
-            메일은 하루 다섯 번, 0시 · 12시 · 18시 · 22시 30분 · 23시에 나갑니다. 고른 시간이
+            메일은 하루 다섯 번, 0시 · 12시 · 18시 · 22시 · 23시에 나갑니다. 고른 시간이
             지난 뒤 처음 오는 발송 때 보내고, 그 전에 팀이 내면 보내지 않습니다. 마감 1시간 30분
             전과 1시간 전에는 아직 내지 않은 팀에게 알림이 한 번씩 더 나갑니다. 쓴 글이 있는
             팀에는 마감이 되면 그 글이 그대로 제출되고 그 뒤에 고치면 감점된다는 것을, 쓴 글이
