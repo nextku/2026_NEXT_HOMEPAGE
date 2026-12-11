@@ -270,7 +270,9 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
 
     /*
        팀에 속한 운영진은 위클리 트래커를 쓰지 않는다(0038_demoday_staff_read_only.sql).
-       쓰라는 마감 알림도 보내지 않는다. 팀 명단은 계정 없이 메일만 적혀 있을 수 있어
+       마감 알림은 팀원과 같이 받는다 - 자기 팀이 냈는지는 이 사람도 알아야 한다
+       (2026-12-11 에 바꿈. 그 전에는 보내지 않았다). 다만 쓰라고 하지 않고 팀원에게 알려
+       달라고 적는다(remind.ts 의 writes). 팀 명단은 계정 없이 메일만 적혀 있을 수 있어
        번호와 주소 둘 다로 가린다.
     */
     const staffIds = new Set(staff.map((p) => p.id as string));
@@ -337,7 +339,9 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
         for (const m of members.filter((x) => x.team_id === team.id)) {
           const to = accountMail.get(m.profile_id as string) ?? m.email;
           if (!validEmail(to)) continue;
-          if (staffIds.has(m.profile_id as string) || staffAddrs.has(to.trim().toLowerCase())) continue;
+          const writes = !(
+            staffIds.has(m.profile_id as string) || staffAddrs.has(to.trim().toLowerCase())
+          );
           if (already(n, `remind-${h}`, to.trim().toLowerCase())) continue;
           if (dry) {
             reminders += 1;
@@ -353,6 +357,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
             name: esc(m.name),
             team: esc(teamLabel(team)),
             started,
+            writes,
             minutesLeft: hoursLeft * 60,
             dueText,
             penalty,
