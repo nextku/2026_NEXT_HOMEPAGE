@@ -13,7 +13,7 @@
     },
     {
       "path": "/api/demoday/mail?at=near",
-      "schedule": "30 13 * * *"
+      "schedule": "0 13 * * *"
     },
     {
       "path": "/api/demoday/mail?at=last",

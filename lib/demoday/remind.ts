@@ -22,14 +22,25 @@ export const NEAR_HOURS = 1.5;
 /**
  * 1시간 30분 전 알림은 이만큼 일찍부터 걸린다.
  *
- * Vercel 의 예약 작업은 요금제에 따라 적어 둔 분이 아니라 그 시(時) 안의 어느 때에
- * 돈다(22:30 으로 적어도 22:00~22:59 사이. 저녁 6시 작업은 매번 18:05 에 돌았다).
- * 22:10 에 돌았을 때 "1시간 30분 전" 이 아직 걸리지 않으면 그날 이 알림은 나가지
- * 않는다 - 다음 작업은 23시대이고, 그때는 마지막 알림이 대신 나간다. 그래서 그 시의
- * 처음부터 걸리게 둔다. 메일에는 실제로 남은 시간을 적으므로 일찍 나가도 틀린 말이
- * 되지 않는다.
+ * Vercel 의 예약 작업은 이 요금제에서 적어 둔 분에 돌지 않는다. 문서가 보장하는 것은
+ * 정시로 적은 작업이 그 시(時) 안에 돈다는 것까지다(저녁 6시 작업은 매번 18:05 였다).
+ * 처음에는 이 알림의 작업을 22:30 으로 적었는데, 2026-12-10 에 22시대에는 돌지 않았고
+ * 메일은 23:20 에 나갔다. 그래서 작업은 22:00 정시로 적고(vercel.json), 알림은 22:00
+ * 부터 걸리게 둔다. 22시대의 어느 때에 돌든 걸려 있어야 그날 이 알림이 나간다 - 다음
+ * 작업은 23시대이고, 그때는 마지막 알림이 대신 나간다. 메일에는 실제로 남은 시간을
+ * 적으므로 일찍 나가도 틀린 말이 되지 않는다.
  */
 export const NEAR_SLACK_HOURS = 0.5;
+
+/**
+ * 이 알림이 걸리기 시작하는 때. 마감 몇 시간 전부터인가.
+ *
+ * 보내는 쪽(reminderDue)과 "보낼 예정" 을 적는 운영 화면이 같은 값을 쓴다. 따로 셈하면
+ * 화면은 22:30 을 기다리는데 메일은 22시 발송 때 나가는 식으로 어긋난다.
+ */
+export function opensAt(h: number) {
+  return h + (h === NEAR_HOURS ? NEAR_SLACK_HOURS : 0);
+}
 
 /** 시즌에서 고른 값에, 늘 보내는 둘을 더한 것. 마감에서 먼 것부터. */
 export function reminderHours(chosen: number[] | null | undefined) {
@@ -48,8 +59,7 @@ export function reminderHours(chosen: number[] | null | undefined) {
 export function reminderDue(hoursLeft: number, hours: number[], byCron: boolean): number | null {
   if (hoursLeft <= 0) return null;
   const due = hours.filter(
-    (h) =>
-      hoursLeft <= h + (h === NEAR_HOURS ? NEAR_SLACK_HOURS : 0) && (byCron || h <= LAST_HOURS),
+    (h) => hoursLeft <= opensAt(h) && (byCron || h <= LAST_HOURS),
   );
   return due.length > 0 ? Math.min(...due) : null;
 }
