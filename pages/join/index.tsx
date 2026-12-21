@@ -12,10 +12,9 @@ import { RECRUIT_STAGES } from "constants/recruit";
 import { track } from "lib/analytics";
 import { useScrollLock } from "lib/useScrollLock";
 import RecruitTimeline, { Stage } from "components/join/RecruitTimeline";
+import LaunchScene, { LaunchSceneHandle } from "components/join/LaunchScene";
 
 // Static Assets
-import RocketImg from "public/assets/joinus_rocket.png";
-import PlanetImg from "public/assets/new_earth@4x.png";
 import Text from "public/assets/Accelerate_Your_Potential_new.svg";
 import Logo from "public/assets/new_logo(wh).svg";
 
@@ -48,8 +47,10 @@ export default function Join() {
   const [needsAccept, setNeedsAccept] = useState(false);
   // 알린 뒤 그 자리로 초점을 옮긴다. 눈으로 못 본 사람도 다음 탭에서 만난다.
   const acceptRef = useRef<HTMLInputElement>(null);
-  /* 로켓 점화 연출 중인지. 연출이 끝나갈 때쯤 안내를 띄운다. */
-  const [igniting, setIgniting] = useState(false);
+  /* 배경 장면(별, 지구, 로켓). 버튼과 로켓 어느 쪽을 눌러도 같은 발사가 시작된다. */
+  const sceneRef = useRef<LaunchSceneHandle>(null);
+  /* 발사 때 로켓과 함께 밀려나는 제목 묶음 */
+  const copyRef = useRef<HTMLDivElement>(null);
 
   /*
    * 화면 폭은 브라우저에서만 알 수 있다. 서버가 그린 것과 브라우저의 첫 그림이
@@ -115,26 +116,6 @@ export default function Join() {
     };
   }, [modalOpen]);
 
-  /*
-   * 로켓을 누르면 바로 모달을 띄우지 않고 잠깐 발사 연출을 보여준다.
-   * 모션을 줄이라고 설정한 사용자에게는 연출 없이 즉시 연다.
-   */
-  const igniteAndOpen = () => {
-    if (igniting) return;
-    const reduce =
-      typeof window !== "undefined" &&
-      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-
-    if (reduce) {
-      setModalOpen(true);
-      return;
-    }
-
-    setIgniting(true);
-    window.setTimeout(() => setModalOpen(true), 430);
-    window.setTimeout(() => setIgniting(false), 760);
-  };
-
   // TODO: Change download & apply link
   return (
     <div>
@@ -160,55 +141,74 @@ export default function Join() {
       {
         <S.Container style={loading ? { visibility: "hidden" } : undefined}>
           <SrOnly as="h1">고려대 소프트웨어 창업학회 NEXT 지원 안내</SrOnly>
-          {!launch && (
-            <S.TitleWrapper isMobile={isMobile}>
-              <Image
-                src={Text}
-                alt="Main Text"
-                layout="intrinsic"
-                width={Text.width / 2}
-                height={Text.height / 2}
-              />
-              <Image
-                src={Logo}
-                alt="Logo"
-                layout="intrinsic"
-                width={Logo.width / 2}
-                height={Logo.height / 2}
-              />
-              <div className="university-wrapper">
-                <span style={{ fontWeight: 400, fontSize: "2.5rem" }}>
-                  고려대학교 소프트웨어 창업학회
-                </span>
-              </div>
-              <p>15기 모집</p>
-              <S.RocketInfo className="rocket-info">
-                <p>
-                  아래 <span>로켓</span>을 누르면 지원 안내가 열립니다
-                </p>
-                <svg
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2.4"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  aria-hidden="true"
-                >
-                  <path d="M6 9l6 6 6-6" />
-                </svg>
-              </S.RocketInfo>
-            </S.TitleWrapper>
-          )}
-          {launch && (
-            <S.TitleWrapper isMobile={isMobile}>
-              <p>지원해주셔서 감사합니다</p>
-              <br />
-              <p style={{ fontSize: "1.8rem" }}>
-                NEXT에서 세상을 바꿔나갈 여러분의 도전을 응원합니다!
-              </p>
-            </S.TitleWrapper>
-          )}
+          {/*
+            지원 전에는 모집 안내를, 지원을 마친 뒤에는 감사 인사를 보여준다.
+            key 를 바꿔 주면 줄이 올라오는 연출이 인사에서도 다시 돈다.
+          */}
+          <S.Copy ref={copyRef} key={launch ? "thanks" : "recruit"}>
+            {!launch && (
+              <>
+                <S.CopyTagline $order={0}>
+                  <Image
+                    src={Text}
+                    alt="Accelerate Your Potential"
+                    width={Text.width / 2}
+                    height={Text.height / 2}
+                  />
+                </S.CopyTagline>
+                <S.CopyLogo $order={1}>
+                  <Image
+                    src={Logo}
+                    alt="NEXT"
+                    width={Logo.width / 2}
+                    height={Logo.height / 2}
+                  />
+                </S.CopyLogo>
+                <S.CopyLine $order={2}>
+                  <S.CopySchool>고려대학교 소프트웨어 창업학회</S.CopySchool>
+                </S.CopyLine>
+                <S.CopyLine $order={3}>
+                  <S.CopyTitle>15기 모집</S.CopyTitle>
+                </S.CopyLine>
+                <S.CopyAction $order={4}>
+                  <S.OpenButton
+                    type="button"
+                    onClick={() => sceneRef.current?.trigger()}
+                    onPointerEnter={(e) => {
+                      if (e.pointerType === "mouse")
+                        sceneRef.current?.setHover(true);
+                    }}
+                    onPointerLeave={() => sceneRef.current?.setHover(false)}
+                  >
+                    지원 안내 보기
+                    <svg
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2.4"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      aria-hidden="true"
+                    >
+                      <path d="M7 17L17 7M8 7h9v9" />
+                    </svg>
+                  </S.OpenButton>
+                </S.CopyAction>
+              </>
+            )}
+            {launch && (
+              <>
+                <S.CopyLine $order={0}>
+                  <S.CopyTitle>지원해주셔서 감사합니다</S.CopyTitle>
+                </S.CopyLine>
+                <S.CopyLine $order={1}>
+                  <S.CopyThanks>
+                    NEXT에서 세상을 바꿔나갈 여러분의 도전을 응원합니다!
+                  </S.CopyThanks>
+                </S.CopyLine>
+              </>
+            )}
+          </S.Copy>
           {/* 배경 가림막. 눌러도 닫힌다. */}
           <S.Scrim
             $open={modalOpen}
@@ -474,20 +474,13 @@ export default function Join() {
               )}
             </S.ModalContainer>
           </motion.div>
-          <S.SpaceContainer isMobile={isMobile}>
-            <S.RocketContainer onClick={igniteAndOpen} launched={launch}>
-              <S.Rocket igniting={igniting}>
-                <img src={RocketImg.src} />
-              </S.Rocket>
-              {/* <S.Fire launched={launch}>
-                                <FireLottie />
-                            </S.Fire> */}
-            </S.RocketContainer>
-
-            <S.Planet launched={launch}>
-              <img draggable={false} src={PlanetImg.src} />
-            </S.Planet>
-          </S.SpaceContainer>
+          <LaunchScene
+            ref={sceneRef}
+            copyRef={copyRef}
+            open={modalOpen}
+            launched={launch}
+            onOpen={() => setModalOpen(true)}
+          />
         </S.Container>
       }
     </div>

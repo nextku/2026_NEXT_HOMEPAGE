@@ -8,52 +8,6 @@ export const color = keyframes`
   filter: grayscale(0)
 }
 `;
-export const fadeIn = keyframes`
-0%{
-  opacity: 0;
-}
-100%{
-  opacity: 1;
-}
-`;
-export const slideIn = keyframes`
-0%{
-  transform: translate(-50%, 100%);
-}
-100%{
-  transform: translate(-50%, 70%);
-}
-`;
-export const slideOut = keyframes`
-0%{
-  transform: translate(-50%, 70%);
-}
-100%{
-  transform: translate(-50%, 150%);
-}
-`;
-export const stanby = keyframes`
-0%{
-  width:50%;
-  top:0;
-}
-50%{
-  width:100%;
-  top:30%;
-}
-100%{
-  width: 50%;
-  top:0;
-}
-`;
-export const launch = keyframes`
-0%{
-  bottom: 0;
-}
-100%{
-  bottom:200vh;
-}
-`;
 
 export const vibrate = keyframes`
 0%{
@@ -67,6 +21,8 @@ export const vibrate = keyframes`
 export const Container = styled.div`
     width: 100%;
     height: 100vh;
+    /* 모바일 브라우저의 주소창 높이만큼 아래가 잘리지 않도록 */
+    height: 100dvh;
     overflow: hidden;
     margin: 0 auto;
     display: flex;
@@ -75,151 +31,138 @@ export const Container = styled.div`
     align-items: center;
     background-color: #000;
 `;
-export const SpaceContainer = styled.div<{ isMobile: boolean }>`
-    width: 33%;
-    min-height: 100vh;
-    max-width: 800px;
+/**
+ * 배경 장면: 별, 지구, 로켓.
+ * 로켓과 지구의 크기와 자리는 components/join/launchEngine 이 정한다.
+ * 여기서는 겹치는 순서와 생김새만 둔다.
+ */
+export const Scene = styled.div`
     position: absolute;
+    inset: 0;
     z-index: 2;
-    left: 50%;
-    top: 0;
-    transform: translate(-50%, 0);
+    overflow: hidden;
     pointer-events: none;
-    ${(props) =>
-        props.isMobile &&
-        css`
-            width: 100%;
-            max-width: 430px;
-        `}
-`;
 
-export const Planet = styled.div<{ launched: boolean }>`
-    width: 180%;
-    /*
-       도착하기 전에 자리를 잡아둔다.
-
-       안에 든 그림이 정사각형(2400×2400)인데, 그것을 알려주지 않으면 그림이
-       올 때까지 이 상자의 높이가 0 이다. 아래의 translate 는 자기 높이의
-       퍼센트라 이동량도 0 이 되고, 그림이 도착하는 순간 높이와 이동량이 함께
-       튄다. 그 사이에 지구가 화면 위쪽에 잠깐 걸쳐 보였다.
-
-       비율을 적어두면 첫 프레임부터 높이가 정해져서 튀지 않는다.
-    */
-    aspect-ratio: 1;
-    position: absolute;
-    bottom: 0;
-    left: 50%;
-    transform: translate(-50%, 100%);
-    animation: ${slideIn} 1s 0.15s cubic-bezier(0.22, 1, 0.36, 1) forwards;
-    pointer-events: auto;
-    ${(props) =>
-        props.launched &&
-        css`
-            transform: translate(-50%, 70%);
-            animation: ${slideOut} 1.1s 0.2s cubic-bezier(0.5, 0, 0.75, 0) forwards;
-        `}
-    & img {
+    & canvas {
+        position: absolute;
+        inset: 0;
         width: 100%;
         height: 100%;
     }
 `;
-
-export const RocketContainer = styled.div<{ launched: boolean }>`
-    width: 30%;
+export const SceneWorld = styled.div`
     position: absolute;
-    left: 50%;
-    bottom: 0;
-    transform: translate(-50%, 0);
-    z-index: 4;
-    cursor: pointer;
-    pointer-events: auto;
-    &::after {
-        content: '';
-        display: block;
-        padding-bottom: 200%;
-    }
-    ${(props) =>
-        props.launched &&
-        css`
-            animation: ${launch} 2.6s 0.35s forwards;
-        `}
+    inset: 0;
+    will-change: transform;
 `;
-/**
- * 로켓을 눌렀을 때의 점화.
- * 바로 솟구치면 튕겨나간 것처럼 보인다. 잠깐 진동하며 힘을 모으다가
- * 밀려 올라가야 '발사'로 읽힌다.
- */
-const ignite = keyframes`
-  0%   { transform: translate3d(0, 0, 0) scale(1); }
-  12%  { transform: translate3d(-2px, 2px, 0) scale(0.985); }
-  22%  { transform: translate3d(2px, 1px, 0) scale(0.985); }
-  32%  { transform: translate3d(-2px, 2px, 0) scale(0.99); }
-  42%  { transform: translate3d(1px, 0, 0) scale(1); }
-  100% { transform: translate3d(0, -110px, 0) scale(1.04); }
+const spin = keyframes`
+  from { transform: rotate(140deg); }
+  to { transform: rotate(500deg); }
 `;
-
-const hover = keyframes`
-  0%, 100% { transform: translateY(0); }
-  50% { transform: translateY(-10px); }
-`;
-
-export const Rocket = styled.div<{ igniting?: boolean }>`
-    width: 100%;
+/* 지구는 화면보다 훨씬 큰 원이고 윗부분만 보인다. */
+export const Earth = styled.div`
     position: absolute;
     top: 0;
-    left: 0;
-    z-index: 5;
-    pointer-events: auto;
+    border-radius: 50%;
+    overflow: hidden;
+    will-change: transform;
 
-    /* 눌러야 할 대상이 가만히 있으면 누를 수 있는지 알 수 없다.
-       천천히 떠 있게 두고, 커서를 올리면 확실히 반응한다. */
-    animation: ${hover} 4.5s ease-in-out infinite;
-    transition:
-        transform 0.28s cubic-bezier(0.22, 1, 0.36, 1),
-        filter 0.28s ease;
+    /* 그림은 지구 경계에 맞춰 잘라 두었다. 가장자리의 검은 테두리가 보이지
+       않도록 살짝 키운다. 구름 낀 바다 쪽에서 시작해 천천히 돈다. */
+    & img {
+        position: absolute;
+        width: 101%;
+        height: 101%;
+        left: -0.5%;
+        top: -0.5%;
+        max-width: none;
+        display: block;
+        animation: ${spin} 480s linear infinite;
+    }
+
+    /* 해는 오른쪽 위에 있다. 그쪽 가장자리만 밝고 나머지는 밤으로 떨어진다.
+       가장자리로 갈수록 대기가 두껍게 겹쳐 푸르게 뜬다. */
+    &::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        border-radius: 50%;
+        background:
+            radial-gradient(
+                circle at 57% 0%,
+                rgba(0, 0, 0, 0.16) 0,
+                rgba(0, 0, 0, 0.42) 9%,
+                rgba(0, 0, 0, 0.82) 21%,
+                rgba(0, 0, 0, 0.97) 34%
+            ),
+            radial-gradient(
+                circle closest-side,
+                rgba(90, 155, 255, 0) 96.2%,
+                rgba(90, 155, 255, 0.16) 98.4%,
+                rgba(140, 195, 255, 0.42) 99.6%,
+                rgba(215, 236, 255, 0.8) 100%
+            );
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        & img {
+            animation: none;
+            transform: rotate(140deg);
+        }
+    }
+`;
+/* 지구 밖으로 번지는 대기층: 표면에 붙은 밝은 선, 그 위로 옅어지는 파란 띠. */
+export const Atmosphere = styled.div`
+    position: absolute;
+    top: 0;
+    pointer-events: none;
+
+    &::before {
+        content: '';
+        position: absolute;
+        inset: -64px;
+        border-radius: 50%;
+        background: radial-gradient(
+            circle closest-side,
+            rgba(215, 236, 255, 0) calc(100% - 65px),
+            rgba(215, 236, 255, 0.9) calc(100% - 63.5px),
+            rgba(120, 182, 255, 0.55) calc(100% - 59px),
+            rgba(66, 128, 255, 0.24) calc(100% - 46px),
+            rgba(40, 92, 255, 0.08) calc(100% - 24px),
+            rgba(40, 92, 255, 0) 100%
+        );
+        -webkit-mask-image: radial-gradient(circle at 57% 0%, #000 0, #000 11%, transparent 31%);
+        mask-image: radial-gradient(circle at 57% 0%, #000 0, #000 11%, transparent 31%);
+    }
+`;
+export const RocketButton = styled.button`
+    position: absolute;
+    left: 0;
+    top: 0;
+    aspect-ratio: 692 / 1200;
+    /* launchEngine 의 PIVOT 과 같아야 한다 */
+    transform-origin: 50% 60%;
+    will-change: transform;
+    padding: 0;
+    border: 0;
+    background: none;
+    cursor: pointer;
+    pointer-events: auto;
+    -webkit-tap-highlight-color: transparent;
 
     & img {
         width: 100%;
+        height: 100%;
         display: block;
+        pointer-events: none;
+        user-select: none;
     }
 
-    @media (any-hover: hover) {
-        ${RocketContainer}:hover & {
-            transform: scale(1.06) translateY(-6px);
-            filter: drop-shadow(0 0 28px rgba(247, 148, 30, 0.45));
-        }
+    &:focus-visible {
+        outline: 2px solid ${THEME.ORANGE};
+        outline-offset: 6px;
+        border-radius: 12px;
     }
-    ${RocketContainer}:active & {
-        transform: scale(0.98);
-    }
-
-    /* 점화 중에는 대기 모션과 hover 를 모두 덮어쓴다 */
-    ${(props) =>
-        props.igniting &&
-        css`
-            animation: ${ignite} 0.62s cubic-bezier(0.4, 0, 0.2, 1) forwards;
-            filter: drop-shadow(0 14px 34px rgba(247, 148, 30, 0.55));
-        `}
-
-    @media (prefers-reduced-motion: reduce) {
-        animation: none;
-    }
-`;
-export const Fire = styled.div<{ launched: boolean }>`
-    width: 50%;
-    position: absolute;
-    top: 0;
-    left: 50%;
-    z-index: 4;
-    transform: translateX(-50%);
-    animation: ${stanby} 2s;
-    transition: 3s;
-    ${(props) =>
-        props.launched &&
-        css`
-            width: 100%;
-            top: 30%;
-        `}
 `;
 
 /**
@@ -440,114 +383,159 @@ export const CloseBtnWrapper = styled.div`
         outline-offset: 2px;
     }
 `;
-export const TitleWrapper = styled.div<{ isMobile: boolean }>`
-    width: 80%;
-    max-width: 800px;
-    position: absolute;
-    z-index: 4;
-    top: 40vh;
-    left: 50%;
-    transform: translate(-50%, -50%);
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    color: white;
-    flex-direction: column;
-    flex-wrap: wrap;
-    pointer-events: none;
-    opacity: 0;
-    /* 이전: 4s 지연 + 2s 페이드 = 텍스트가 다 보이기까지 6초. 너무 느려 빈 화면으로 읽혔다. */
-    animation: ${fadeIn} 0.5s 0.25s forwards;
-
-    & > img {
-        width: 100%;
-        margin-bottom: 2.5rem;
-        ${(props) =>
-            !props.isMobile &&
-            css`
-                width: 60%;
-            `}
-    }
-
-    & > div.university-wrapper {
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        width: 100%;
-        margin-bottom: 2.5rem;
-        gap: 2rem;
-
-        & span {
-            font-size: 3rem;
-            font-family: 'GmarketSansMedium';
-            font-weight: 700;
-            white-space: nowrap;
-        }
-
-        & img {
-            height: 3rem;
-            width: auto;
-            margin: 0;
-        }
-    }
-
-    & > p {
-        font-family: 'GmarketSansMedium';
-        font-weight: 700;
-        font-size: 2.5rem;
-        width: 100%;
-        text-align: center;
-        margin: 0;
-        margin-bottom: 3.5rem;
-        position: relative;
-        top: 0;
-    }
+const rise = keyframes`
+  from { transform: translateY(108%); }
+  to { transform: none; }
 `;
 /**
- * 로켓을 누르라는 안내.
+ * 제목 묶음. 넓은 화면에서는 왼쪽, 좁은 화면에서는 위쪽 가운데.
  *
- * 이전에는 반투명 회색 박스에 담아 1초마다 깜빡였다. 대비가 거의 없어 읽히지 않았고,
- * 점멸은 시선을 뺏을 뿐 무엇을 눌러야 하는지는 알려주지 않는다.
- * 박스를 걷고, 시선이 로켓으로 내려가도록 아래를 가리키는 표시만 남긴다.
+ * 글자 크기는 rem 대신 px 와 vw 로 잡았다. 이 사이트는 좁은 화면에서
+ * html 의 글자 크기를 줄이는데, 여기는 화면 폭에 맞춰 직접 조절한다.
+ *
+ * --launch-shift 는 발사 때 launchEngine 이 넣는 값이다. 카메라가 로켓을
+ * 따라 올라가면 글도 아래로 밀려난다.
  */
-const nudge = keyframes`
-  0%, 100% { transform: translateY(0); opacity: 0.55; }
-  50% { transform: translateY(5px); opacity: 1; }
-`;
-
-export const RocketInfo = styled.div`
+export const Copy = styled.div`
+    --launch-shift: 0px;
+    position: absolute;
+    z-index: 4;
+    left: 8vw;
+    top: 50%;
+    width: min(40vw, 560px);
+    transform: translateY(calc(-50% + var(--launch-shift)));
     display: flex;
     flex-direction: column;
-    align-items: center;
-    gap: 0.8rem;
-    margin-top: 1.2rem;
-    opacity: 0;
-    animation: ${fadeIn} 0.5s 1s forwards;
+    align-items: flex-start;
+    color: #fff;
+    pointer-events: none;
+    will-change: transform, opacity;
 
-    & p {
-        margin: 0;
-        font-size: 1.6rem;
-        font-weight: 500;
-        letter-spacing: -0.025em;
-        color: rgba(255, 255, 255, 0.62);
+    @media (max-width: 1000px) {
+        left: 50%;
+        top: max(13svh, 96px);
+        width: min(84vw, 440px);
+        transform: translate(-50%, var(--launch-shift));
+        align-items: center;
+        text-align: center;
     }
-    & span {
-        color: #ffffff;
-        font-weight: 700;
-    }
+`;
+/* 한 줄씩 아래에서 올라온다. 줄마다 조금씩 늦게. */
+export const CopyLine = styled.span<{ $order: number }>`
+    display: block;
+    overflow: hidden;
+    max-width: 100%;
 
-    /* 아래로 살짝 내려갔다 오는 표시. 점멸이 아니라 방향을 가리킨다. */
-    & svg {
-        width: 1.8rem;
-        height: 1.8rem;
-        color: ${THEME.ORANGE};
-        animation: ${nudge} 1.8s ease-in-out infinite;
+    & > * {
+        display: block;
+        animation: ${rise} 1s cubic-bezier(0.19, 0.9, 0.22, 1) both;
+        animation-delay: ${(props) => 0.15 + props.$order * 0.11}s;
+    }
+    & img {
+        width: 100%;
+        height: auto;
     }
 
     @media (prefers-reduced-motion: reduce) {
-        & svg {
+        & > * {
             animation: none;
         }
+    }
+`;
+export const CopyTagline = styled(CopyLine)`
+    width: 78%;
+
+    @media (max-width: 1000px) {
+        width: 82%;
+    }
+`;
+export const CopyLogo = styled(CopyLine)`
+    width: 100%;
+    margin-top: 22px;
+
+    @media (max-width: 1000px) {
+        width: 78%;
+        margin-top: 16px;
+    }
+`;
+export const CopySchool = styled.span`
+    margin-top: 30px;
+    font-size: clamp(17px, 1.55vw, 24px);
+    font-weight: 400;
+    letter-spacing: -0.02em;
+    color: rgba(255, 255, 255, 0.86);
+
+    @media (max-width: 1000px) {
+        margin-top: 19px;
+    }
+`;
+export const CopyTitle = styled.span`
+    margin-top: 8px;
+    font-size: clamp(24px, 2.3vw, 35px);
+    font-weight: 700;
+    letter-spacing: -0.03em;
+
+    @media (max-width: 1000px) {
+        margin-top: 5px;
+    }
+`;
+export const CopyThanks = styled.span`
+    margin-top: 14px;
+    font-size: clamp(16px, 1.4vw, 20px);
+    line-height: 1.55;
+    color: rgba(255, 255, 255, 0.86);
+    word-break: keep-all;
+`;
+/* 버튼의 초점 테두리가 잘리지 않도록 줄에 여백을 둔다 */
+export const CopyAction = styled(CopyLine)`
+    margin-top: 31px;
+    margin-left: -4px;
+    padding: 4px;
+
+    @media (max-width: 1000px) {
+        margin-top: 17px;
+        margin-left: 0;
+    }
+`;
+export const OpenButton = styled.button`
+    display: inline-flex;
+    align-items: center;
+    gap: 11px;
+    padding: 16px 22px 16px 26px;
+    border: 0;
+    border-radius: 12px;
+    background: ${THEME.ORANGE};
+    color: #1b0f00;
+    font: inherit;
+    font-size: 17px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    cursor: pointer;
+    pointer-events: auto;
+    transition: background 0.2s;
+
+    & svg {
+        width: 18px;
+        height: 18px;
+        transition: transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
+    }
+
+    @media (any-hover: hover) {
+        &:hover {
+            background: #ffa63a;
+        }
+        &:hover svg {
+            transform: translate(3px, -3px);
+        }
+    }
+    &:focus-visible {
+        outline: 2px solid #fff;
+        outline-offset: 3px;
+    }
+
+    @media (max-width: 1000px) {
+        font-size: 16px;
+        padding: 14px 19px 14px 22px;
     }
 `;
 
