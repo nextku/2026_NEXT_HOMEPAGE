@@ -13,6 +13,7 @@ import { SEASON } from "constants/season";
 import { ORGANIZATION_LD, WEBSITE_LD } from "constants/seo";
 import Sticky from "components/sticky";
 import SeasonStrip from "components/home/SeasonStrip";
+import WrittenTagline from "components/hero/WrittenTagline";
 import { useScrollLock } from "lib/useScrollLock";
 
 // 히어로 워드마크는 canvas 기반이라 서버에서 그릴 수 없다.
@@ -239,13 +240,16 @@ export default function Main() {
         <S.MainContainer>
           <S.MainWrapper>
             <S.MainTextWrapper>
-              <Image src={Text} alt="Main Text" layout="intrinsic" />
+              <WrittenTagline />
             </S.MainTextWrapper>
             <S.VisuallyHidden>
               NEXT · 고려대학교 소프트웨어 창업학회
             </S.VisuallyHidden>
             <S.ParticleMark>
-              <ParticleWordmark src={Logo.src} />
+              <ParticleWordmark
+                src={Logo.src}
+                intro={{ delay: 500, duration: 1300 }}
+              />
             </S.ParticleMark>
             <S.MainTextLionWrapper>
               <h2>고려대학교</h2>
@@ -277,15 +281,24 @@ export default function Main() {
           {/*
               모바일에서 contain 이면 사진이 화면을 못 채워 위아래에 검정 띠가 남고
               텍스트가 사진 안에 갇혀 화면 중앙과 어긋난다. 항상 채운다.
+
+              로켓은 사진 가로의 41% 지점에 있다. 가운데 기준으로 자르면 세로로
+              긴 화면에서 로켓이 왼쪽 4분의 1까지 밀린다. 가로 기준을 36% 로 두면
+              좁은 화면에서 로켓이 가운데로 오고, 넓은 화면은 사진이 가로를 꽉
+              채우므로 달라지지 않는다.
             */}
-          <Image
-            src={MainBG}
-            alt=""
-            layout="fill"
-            objectFit="cover"
-            objectPosition="center"
-            priority
-          />
+          <S.HeroBackdrop>
+            <div>
+              <Image
+                src={MainBG}
+                alt=""
+                layout="fill"
+                objectFit="cover"
+                objectPosition="36% 50%"
+                priority
+              />
+            </div>
+          </S.HeroBackdrop>
         </S.MainContainer>
         <S.Section1>
           <div data-aos="fade-right">
