@@ -26,6 +26,11 @@ type Props = {
   src: string;
   /** 입자 간격. 작을수록 촘촘하고 무겁다. */
   density?: number;
+  /**
+   * 처음 나타날 때 왼쪽부터 써지는 연출. delay 뒤에 duration 동안(ms).
+   * 주지 않으면 처음부터 다 그려져 있다.
+   */
+  intro?: { delay: number; duration: number };
   className?: string;
 };
 
@@ -36,9 +41,17 @@ type P = {
   y: number;
   r: number;
   fill: string;
+  /** 써지기 전에 떠 있던 자리. 제자리에서 얼마나 떨어져 있었는지(-1..1). */
+  jx: number;
+  jy: number;
 };
 
-export default function ParticleWordmark({ src, density = 3, className }: Props) {
+export default function ParticleWordmark({
+  src,
+  density = 3,
+  intro,
+  className,
+}: Props) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const wrapRef = useRef<HTMLDivElement | null>(null);
   const bitmap = useRef<HTMLImageElement | null>(null);
@@ -53,6 +66,9 @@ export default function ParticleWordmark({ src, density = 3, className }: Props)
   const lastPointer = useRef({ x: 0, y: 0 });
   /** 모든 입자가 제자리면 원본만 그리고 입자 계산을 건너뛴다. */
   const settled = useRef(true);
+  /** 써지는 연출이 시작하는 시각과 길이. 끝나면 null. */
+  const writing = useRef<{ start: number; duration: number } | null>(null);
+  const introRef = useRef(intro);
 
   /** 로고를 한 번 그린 뒤 픽셀을 읽어 입자 좌표와 색으로 바꾼다. */
   const build = useCallback(() => {
@@ -110,6 +126,8 @@ export default function ParticleWordmark({ src, density = 3, className }: Props)
           y: y / dpr,
           r: step / dpr / 2,
           fill: `rgb(${rr},${gg},${bb})`,
+          jx: 0.25 + Math.random() * 0.75,
+          jy: Math.random() * 2 - 1,
         });
       }
     }
@@ -138,6 +156,56 @@ export default function ParticleWordmark({ src, density = 3, className }: Props)
      * 움직이는 입자 수가 커서 주변으로 한정돼 프레임도 훨씬 가볍다.
      */
     const box = drawBox.current;
+
+    /*
+     * 처음 한 번은 왼쪽부터 써진다.
+     *
+     * 펜 끝(front)이 왼쪽에서 오른쪽으로 간다. 펜이 완전히 지나간 곳은 선명한
+     * 원본을 그리고, 펜 끝 바로 뒤의 띠에서는 흩어져 있던 입자가 제자리로
+     * 모인다. 펜 앞쪽은 아직 비어 있다.
+     */
+    const w0 = writing.current;
+    if (w0) {
+      const t = (performance.now() - w0.start) / w0.duration;
+      if (t >= 1) {
+        writing.current = null;
+      } else {
+        if (t > 0) {
+          // 천천히 출발해 일정하게 가다가 천천히 멈춘다
+          const e = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+          const band = box.w * 0.2;
+          const front = box.x + e * (box.w + band);
+          const done = front - band;
+
+          if (done > box.x) {
+            ctx.save();
+            ctx.beginPath();
+            ctx.rect(0, 0, done, h);
+            ctx.clip();
+            ctx.drawImage(logo, box.x, box.y, box.w, box.h);
+            ctx.restore();
+          }
+          for (const s of particles.current) {
+            if (s.ox > front || s.ox < done - s.r * 2) continue;
+            // 0: 펜 끝에서 막 나타남, 1: 제자리에 앉음
+            const k = Math.min(1, (front - s.ox) / band);
+            const away = Math.pow(1 - k, 3);
+            ctx.globalAlpha = Math.min(1, k * 2.4);
+            ctx.fillStyle = s.fill;
+            ctx.fillRect(
+              s.ox + away * s.jx * band * 0.9 - s.r,
+              s.oy + away * s.jy * box.h * 0.6 - s.r,
+              s.r * 2,
+              s.r * 2,
+            );
+          }
+          ctx.globalAlpha = 1;
+        }
+        raf.current = requestAnimationFrame(draw);
+        return;
+      }
+    }
+
     ctx.drawImage(logo, box.x, box.y, box.w, box.h);
 
     const p = pointer.current;
@@ -210,6 +278,13 @@ export default function ParticleWordmark({ src, density = 3, className }: Props)
     const start = () => {
       if (!alive) return;
       build();
+      const first = introRef.current;
+      if (first && !reduced.current) {
+        writing.current = {
+          start: performance.now() + first.delay,
+          duration: first.duration,
+        };
+      }
       cancelAnimationFrame(raf.current);
       raf.current = requestAnimationFrame(draw);
     };

@@ -9,6 +9,11 @@ import { squircle } from "styles/surface";
  * 연혁(History)과 같은 문법을 쓴다 — 왼쪽 열에 시점을 고정하고 눈이 그 열을
  * 따라 내려가게 한다. 좌우를 번갈아 뒤집지 않는다. 시간축이 흔들리면 안 된다.
  *
+ * 자리가 곧 뜻이다. 왼쪽 열은 '언제'(달)만 말하고, 오른쪽은 '무엇'을 말한다.
+ * 항목 하나는 위에서 아래로 한 줄로 읽는다: 제목과 날짜 → 사진 → 설명.
+ * 전에는 왼쪽 열에 달과 항목 이름 열여섯 줄이 있었고, 항목 안에서도 글과
+ * 사진이 좌우로 나뉘어 한 화면에 열이 셋이었다. 눈이 지그재그로 움직였다.
+ *
  * 색·모서리·그림자는 styles/activities/shared.ts 와 같은 값을 쓴다.
  */
 
@@ -59,13 +64,13 @@ export const Section = styled.section`
 /* ------------------------------------------------------------------ */
 
 /**
- * 넓은 화면에서는 목차가 왼쪽에 붙어 따라오고 내용이 오른쪽에 온다.
- * 좁은 화면에서는 한 열로 쌓이고 목차는 위에 가로로 눕는다.
+ * 넓은 화면에서는 달이 왼쪽에 붙어 따라오고 내용이 오른쪽에 온다.
+ * 좁은 화면에서는 한 열로 쌓이고 달은 위에 가로로 눕는다.
  */
 export const Layout = styled.div`
   @media (min-width: 72rem) {
     display: grid;
-    grid-template-columns: 14rem minmax(0, 1fr);
+    grid-template-columns: 11rem minmax(0, 1fr);
     gap: clamp(4rem, 5vw, 7.2rem);
     align-items: start;
   }
@@ -76,11 +81,14 @@ export const Content = styled.div`
 `;
 
 /**
- * 탭 하나가 화면 여섯 개 분량이라 원하는 항목까지 내려가기가 멀다.
- * 항목 이름을 늘어놓고, 누르면 그 자리로 간다. 지금 읽는 곳은 표시해 둔다.
+ * 달 목차.
  *
- * 좁은 화면: 헤더 아래에 붙는 가로 줄. 옆으로 넘겨 고른다.
- * 넓은 화면: 달별로 묶은 세로 목록. 달 표시를 겸하므로 본문의 달 열은 숨긴다.
+ * 탭 하나가 화면 여섯 개 분량이라 원하는 달까지 내려가기가 멀다. 달 이름을
+ * 늘어놓고, 누르면 그 달의 첫 항목으로 간다. 지금 읽는 달은 표시해 둔다.
+ * 항목 이름까지 적으면 열여섯 줄이 되어 본문보다 목차가 먼저 읽힌다. 달만 둔다.
+ *
+ * 좁은 화면: 헤더 아래에 붙는 가로 줄.
+ * 넓은 화면: 왼쪽에 붙는 세로 목록. 본문의 달 표시를 겸한다.
  */
 export const Index = styled.nav`
   position: sticky;
@@ -101,9 +109,10 @@ export const Index = styled.nav`
 `;
 
 export const IndexList = styled.ul`
+  position: relative;
   list-style: none;
   margin: 0;
-  padding: 0 calc(var(--gutter) - 1rem);
+  padding: 0 calc(var(--gutter) - 1.2rem);
   display: flex;
   overflow-x: auto;
   scrollbar-width: none;
@@ -112,50 +121,16 @@ export const IndexList = styled.ul`
     display: none;
   }
 
+  /* 연혁의 세로선과 같은 문법. 옅은 선 위에 지금 달만 오렌지로 찬다. */
   @media (min-width: 72rem) {
     display: grid;
-    gap: 2.2rem;
     padding: 0;
     overflow: visible;
-  }
-`;
-
-export const IndexGroup = styled.li`
-  /* 좁은 화면에서는 묶음을 풀어 버튼들이 한 줄에 놓이게 한다 */
-  display: contents;
-
-  & > span {
-    display: none;
-  }
-  & > ul {
-    display: contents;
-    list-style: none;
-    margin: 0;
-    padding: 0;
-  }
-
-  @media (min-width: 72rem) {
-    display: block;
-
-    & > span {
-      display: block;
-      margin-bottom: 0.6rem;
-      font-size: 1.3rem;
-      font-weight: 700;
-      letter-spacing: -0.02em;
-      color: #17150f;
-      font-variant-numeric: tabular-nums;
-    }
-    /* 연혁의 세로선과 같은 문법. 옅은 선 위에 지금 위치만 오렌지로 찬다. */
-    & > ul {
-      display: grid;
-      box-shadow: inset 2px 0 0 #ece7de;
-    }
+    box-shadow: inset 2px 0 0 #ece7de;
   }
 `;
 
 export const IndexItem = styled.button<{ $active: boolean }>`
-  position: relative;
   flex: 0 0 auto;
   appearance: none;
   border: 0;
@@ -164,46 +139,23 @@ export const IndexItem = styled.button<{ $active: boolean }>`
   cursor: pointer;
   white-space: nowrap;
   /* 손가락으로 누르는 크기 */
-  min-height: 4.6rem;
-  padding: 0 1rem;
-  font-size: 1.45rem;
-  letter-spacing: -0.025em;
-  font-weight: ${({ $active }) => ($active ? 700 : 500)};
-  color: ${({ $active }) => ($active ? "#17150f" : "#8d877f")};
+  min-height: 4.8rem;
+  padding: 0 1.2rem;
+  font-size: 1.6rem;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+  color: ${({ $active }) => ($active ? "#17150f" : "#b3ada3")};
   transition: color 0.2s ease;
-
-  &::after {
-    content: "";
-    position: absolute;
-    left: 1rem;
-    right: 1rem;
-    bottom: 0.7rem;
-    height: 2px;
-    background: #17150f;
-    transform: scaleX(${({ $active }) => ($active ? 1 : 0)});
-    transform-origin: left center;
-    transition: transform 0.36s ${ease};
-  }
 
   @media (min-width: 72rem) {
     display: block;
     width: 100%;
-    min-height: 3.4rem;
-    padding: 0 0 0 1.6rem;
+    min-height: 4.4rem;
+    padding: 0 0 0 1.8rem;
     text-align: left;
-    white-space: normal;
-
-    &::after {
-      left: 0;
-      right: auto;
-      top: 0.5rem;
-      bottom: 0.5rem;
-      width: 2px;
-      height: auto;
-      background: #f7941e;
-      transform: scaleY(${({ $active }) => ($active ? 1 : 0)});
-      transform-origin: center top;
-    }
+    font-size: 2rem;
+    font-weight: 800;
   }
 
   @media (any-hover: hover) {
@@ -215,10 +167,42 @@ export const IndexItem = styled.button<{ $active: boolean }>`
     outline: 2px solid #f7941e;
     outline-offset: -2px;
   }
+`;
+
+/**
+ * 지금 읽는 달의 표시.
+ *
+ * 달마다 선을 두고 켜고 끄면 스크롤할 때 선이 꺼졌다가 다른 곳에서 켜진다.
+ * 선 하나가 달 사이를 옮겨 가게 해서 읽는 위치가 이어져 보이게 한다.
+ * 자리와 길이는 Index 가 재서 --x --y --w --h 로 넘긴다.
+ *
+ * 좁은 화면: 달 이름 아래의 검은 밑줄이 가로로 움직인다.
+ * 넓은 화면: 왼쪽 세로선 위의 오렌지 선이 세로로 움직인다.
+ */
+export const IndexMarker = styled.li<{ $ready: boolean }>`
+  position: absolute;
+  left: 0;
+  bottom: 0.8rem;
+  width: var(--w, 0px);
+  height: 2px;
+  background: #17150f;
+  transform: translate3d(var(--x, 0px), 0, 0);
+  opacity: ${({ $ready }) => ($ready ? 1 : 0)};
+  pointer-events: none;
+  transition:
+    transform 0.28s ${ease},
+    width 0.28s ${ease};
+
+  @media (min-width: 72rem) {
+    top: 0;
+    bottom: auto;
+    width: 2px;
+    height: var(--h, 0px);
+    background: #f7941e;
+    transform: translate3d(0, var(--y, 0px), 0);
+  }
   @media (prefers-reduced-motion: reduce) {
-    &::after {
-      transition: none;
-    }
+    transition: none;
   }
 `;
 
@@ -233,20 +217,14 @@ export const Months = styled.div`
 
 export const Month = styled.section`
   display: grid;
-  gap: 2.4rem;
+  gap: clamp(2rem, 3vw, 2.8rem);
   min-width: 0;
-
-  @media (min-width: 48rem) {
-    grid-template-columns: 8rem minmax(0, 1fr);
-    gap: clamp(2rem, 3vw, 4rem);
-    align-items: start;
-  }
-  /* 넓은 화면에서는 왼쪽 목차가 달을 보여주므로 이 열을 접는다 */
-  @media (min-width: 72rem) {
-    display: block;
-  }
+  scroll-margin-top: var(--anchor);
 `;
 
+/**
+ * 달 제목. 좁은 화면에서만 보인다. 넓은 화면에서는 왼쪽 열이 달을 말한다.
+ */
 export const MonthLabel = styled.div`
   font-size: clamp(2.2rem, 2.6vw, 2.8rem);
   font-weight: 800;
@@ -255,15 +233,11 @@ export const MonthLabel = styled.div`
   color: #17150f;
   font-variant-numeric: tabular-nums;
 
-  /*
-   * 한 달 안에 항목이 여러 개라 스크롤하면 달 표시가 금방 화면 밖으로 나간다.
-   * 그 달을 읽는 동안에는 붙어 있게 한다. 좁은 화면에서는 달이 항목 위에 오므로
-   * 붙이면 사진을 가린다.
-   */
-  @media (min-width: 48rem) {
-    position: sticky;
-    top: calc(var(--header) + 6.4rem);
+  /* 첫 달은 바로 위 목차가 이미 말하고 있다 */
+  ${Month}:first-child > & {
+    display: none;
   }
+
   @media (min-width: 72rem) {
     display: none;
   }
@@ -279,40 +253,26 @@ export const Entry = styled.article<{ $shown: boolean }>`
   min-width: 0;
   scroll-margin-top: var(--anchor);
   ${reveal}
-
-  /*
-   * 글과 사진을 나란히 두는 것은 폭이 충분할 때만. 중간 폭에서 나누면
-   * 작은 사진 두 장이 우표만 해진다.
-   */
-  @media (min-width: 72rem) {
-    display: grid;
-    grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
-    gap: 2.8rem clamp(3.2rem, 4vw, 5.6rem);
-    align-items: start;
-  }
-`;
-
-export const Copy = styled.div`
-  min-width: 0;
 `;
 
 /**
- * 항목 머리의 사선 세 개.
+ * 항목의 머리. 제목이 왼쪽, 날짜와 장소가 같은 줄 오른쪽 끝에 온다.
  *
- * 학회 인스타그램 카드뉴스가 제목 위에 늘 붙이는 표시다. 굵은 제목 아래 회색
- * 날짜만 두면 어디서나 보는 목록이 된다. 카드뉴스와 같은 표시를 써서 '그 게시물의
- * 이 항목' 으로 읽히게 한다. 오렌지는 여기 한 군데만 쓴다.
+ * 굵은 제목 아래에 작은 회색 날짜를 두면 어디서나 보는 목록이 된다. 날짜를
+ * 제목과 같은 줄, 같은 먹색으로 두어 '언제 한 무엇' 이 한 줄로 읽히게 한다.
+ * 좁은 화면에서는 제목 아래로 내려온다.
  */
-export const Slashes = styled.svg`
-  display: block;
-  width: 2.6rem;
-  height: 1.2rem;
-  margin-bottom: 1.4rem;
-  fill: #f7941e;
+export const EntryHead = styled.header`
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.6rem 2.4rem;
+  margin-bottom: clamp(1.6rem, 2vw, 2rem);
 `;
 
 export const Title = styled.h3`
-  margin: 0 0 1rem;
+  margin: 0;
   font-size: clamp(2.5rem, 3vw, 3.2rem);
   font-weight: 800;
   letter-spacing: -0.045em;
@@ -332,8 +292,8 @@ export const Meta = styled.p`
   align-items: center;
   flex-wrap: wrap;
   gap: 0.4rem 1.1rem;
-  margin: 0 0 1.8rem;
-  font-size: 1.4rem;
+  margin: 0;
+  font-size: 1.5rem;
   letter-spacing: 0.01em;
   font-variant-numeric: tabular-nums;
 
@@ -357,14 +317,29 @@ export const Meta = styled.p`
   }
 `;
 
+/**
+ * 사진 아래의 설명. 글이 왼쪽, 숫자로 말할 수 있는 결과가 있으면 오른쪽.
+ */
+export const EntryBody = styled.div`
+  display: grid;
+  gap: 2rem;
+  margin-top: clamp(1.8rem, 2.2vw, 2.4rem);
+
+  @media (min-width: 48rem) {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: clamp(3.2rem, 5vw, 6.4rem);
+    align-items: start;
+  }
+`;
+
 export const Body = styled.p`
   margin: 0;
-  font-size: clamp(1.45rem, 1.5vw, 1.6rem);
+  font-size: clamp(1.5rem, 1.5vw, 1.6rem);
   line-height: 1.8;
   letter-spacing: -0.025em;
-  color: #7d766c;
+  color: #6f685e;
   word-break: keep-all;
-  max-width: 42ch;
+  max-width: 46ch;
 `;
 
 /**
@@ -374,8 +349,6 @@ export const Body = styled.p`
  * 색은 쓰지 않는다. 크기와 굵기로 충분하다.
  */
 export const Figure = styled.div`
-  margin-top: 2.2rem;
-
   /* 숫자 안에도 span 이 있어서 바로 아래 자식만 고른다 */
   & > strong {
     display: block;
@@ -412,7 +385,6 @@ export const Figure = styled.div`
 export const Shots = styled.div`
   display: flex;
   gap: 0.8rem;
-  margin-top: 2.4rem;
   margin-inline: calc(var(--gutter) * -1);
   padding: 0 var(--gutter);
   overflow-x: auto;
@@ -433,11 +405,6 @@ export const Shots = styled.div`
     margin-inline: 0;
     padding: 0;
     overflow: visible;
-  }
-
-  /* 사선 표시 높이만큼 내려 사진 윗선을 제목 윗선에 맞춘다 */
-  @media (min-width: 72rem) {
-    margin-top: 2.6rem;
   }
 `;
 
@@ -518,10 +485,6 @@ export const Partners = styled.div`
 
   @media (min-width: 48rem) {
     margin-top: 2.4rem;
-  }
-  @media (min-width: 72rem) {
-    grid-column: 1 / -1;
-    margin-top: 0;
   }
 
   & small {

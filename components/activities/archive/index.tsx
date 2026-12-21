@@ -30,35 +30,23 @@ const MONTHS = groupByMonth();
 const DEMODAY_PERIOD = "12월 - 1월";
 
 /**
- * 목차. 달별 기록 뒤에 데모데이 준비 기간과 연사가 온다. id 는 화면의 `archive-{id}` 와 짝이다.
- * 데모데이 묶음은 '지금' 대신 기간으로 적는다. 다른 묶음이 전부 달 이름이라 같은 문법으로 맞춘다.
+ * 달 목차. 달마다 그 달의 첫 항목으로 간다. 달별 기록 뒤에 데모데이 준비
+ * 기간과 연사가 온다. id 는 화면의 `archive-{id}` 와 짝이다.
  */
-const INDEX: { group: string; items: { id: string; label: string }[] }[] = [
-  ...MONTHS.map(({ month, entries }) => ({
-    group: month,
-    items: entries.map((e) => ({ id: e.id, label: e.short ?? e.title })),
-  })),
-  {
-    group: DEMODAY_PERIOD,
-    items: [{ id: "now", label: "데모데이 출항(Ship)" }],
-  },
-  {
-    group: "연사",
-    items: [
-      { id: "speakers", label: `${SEASON.generation}기 연사` },
-      { id: "past", label: "이전 기수" },
-    ],
-  },
+const INDEX: { id: string; label: string }[] = [
+  ...MONTHS.map(({ month, entries }) => ({ id: entries[0].id, label: month })),
+  { id: "now", label: DEMODAY_PERIOD },
+  { id: "speakers", label: "연사" },
 ];
-const INDEX_IDS = INDEX.flatMap((g) => g.items.map((i) => i.id));
+const INDEX_IDS = INDEX.map((i) => i.id);
 const anchor = (id: string) => `archive-${id}`;
 
 /**
- * 지금 읽고 있는 항목.
+ * 지금 읽고 있는 달.
  *
- * 화면 위에서 38% 지점에 선을 긋고, 그 선을 지나간 마지막 항목을 고른다.
- * IntersectionObserver 로 하면 긴 항목과 짧은 항목이 섞였을 때 둘이 동시에
- * 잡히거나 아무것도 안 잡히는 구간이 생긴다. 항목이 아홉 개뿐이라 직접 잰다.
+ * 화면 위에서 38% 지점에 선을 긋고, 그 선을 지나간 마지막 달을 고른다.
+ * IntersectionObserver 로 하면 긴 달과 짧은 달이 섞였을 때 둘이 동시에
+ * 잡히거나 아무것도 안 잡히는 구간이 생긴다. 다섯 개뿐이라 직접 잰다.
  */
 function useActiveSection() {
   const [active, setActive] = useState(INDEX_IDS[0]);
@@ -95,18 +83,43 @@ function useActiveSection() {
 function Index() {
   const active = useActiveSection();
   const listRef = useRef<HTMLUListElement | null>(null);
+  const markerRef = useRef<HTMLLIElement | null>(null);
+  const [ready, setReady] = useState(false);
 
-  // 가로 목차에서 지금 항목이 화면 밖에 있으면 가운데로 끌어온다.
+  // 지금 달의 자리와 크기를 재서 표시 선을 그리로 옮긴다.
+  useEffect(() => {
+    const list = listRef.current;
+    const marker = markerRef.current;
+    if (!list || !marker) return;
+
+    const place = () => {
+      const item = list.querySelector<HTMLElement>(`[data-id="${active}"]`);
+      if (!item) return;
+      const pad = parseFloat(getComputedStyle(item).paddingRight) || 0;
+      const inset = item.offsetHeight * 0.22;
+      marker.style.setProperty("--x", `${item.offsetLeft + pad}px`);
+      marker.style.setProperty("--w", `${item.offsetWidth - pad * 2}px`);
+      marker.style.setProperty("--y", `${item.offsetTop + inset}px`);
+      marker.style.setProperty("--h", `${item.offsetHeight - inset * 2}px`);
+      setReady(true);
+    };
+
+    place();
+    if (typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver(place);
+    ro.observe(list);
+    return () => ro.disconnect();
+  }, [active]);
+
+  // 가로 목차에서 지금 달이 화면 밖에 있으면 가운데로 끌어온다.
   // scrollIntoView 를 쓰면 진행 중인 페이지 스크롤이 끊기므로 목차만 직접 민다.
   useEffect(() => {
     const list = listRef.current;
     if (!list || list.scrollWidth <= list.clientWidth) return;
     const item = list.querySelector<HTMLElement>(`[data-id="${active}"]`);
     if (!item) return;
-    const left =
-      item.offsetLeft -
-      list.offsetLeft -
-      (list.clientWidth - item.offsetWidth) / 2;
+    // 목차가 기준 상자라 offsetLeft 는 목차 안에서의 자리다.
+    const left = item.offsetLeft - (list.clientWidth - item.offsetWidth) / 2;
     list.scrollTo({ left, behavior: "smooth" });
   }, [active]);
 
@@ -122,26 +135,20 @@ function Index() {
   return (
     <S.Index aria-label="Archive 목차">
       <S.IndexList ref={listRef}>
-        {INDEX.map(({ group, items }) => (
-          <S.IndexGroup key={group}>
-            <span>{group}</span>
-            <ul>
-              {items.map(({ id, label }) => (
-                <li key={id}>
-                  <S.IndexItem
-                    type="button"
-                    data-id={id}
-                    $active={active === id}
-                    aria-current={active === id ? "true" : undefined}
-                    onClick={() => go(id)}
-                  >
-                    {label}
-                  </S.IndexItem>
-                </li>
-              ))}
-            </ul>
-          </S.IndexGroup>
+        {INDEX.map(({ id, label }) => (
+          <li key={id}>
+            <S.IndexItem
+              type="button"
+              data-id={id}
+              $active={active === id}
+              aria-current={active === id ? "true" : undefined}
+              onClick={() => go(id)}
+            >
+              {label}
+            </S.IndexItem>
+          </li>
         ))}
+        <S.IndexMarker ref={markerRef} $ready={ready} aria-hidden="true" />
       </S.IndexList>
     </S.Index>
   );
@@ -227,25 +234,13 @@ function Entry({
 
   return (
     <S.Entry ref={ref} id={anchor(entry.id)} $shown={shown}>
-      <S.Copy>
-        <S.Slashes viewBox="0 0 26 12" aria-hidden="true">
-          <path d="M4 0h5L5 12H0zM12.5 0h5l-4 12h-5zM21 0h5l-4 12h-5z" />
-        </S.Slashes>
+      <S.EntryHead>
         <S.Title>{entry.title}</S.Title>
         <S.Meta>
           <time>{formatWhen(entry.when)}</time>
           {entry.where && <span>{entry.where}</span>}
         </S.Meta>
-        <S.Body>{entry.body}</S.Body>
-        {entry.figure && (
-          <S.Figure>
-            <strong>
-              <CountUp value={entry.figure.value} />
-            </strong>
-            <span>{entry.figure.label}</span>
-          </S.Figure>
-        )}
-      </S.Copy>
+      </S.EntryHead>
 
       {/* 사진을 누르면 뷰어에서 크게 넘겨 본다. */}
       <S.Shots role="group" aria-label={`${entry.title} 사진`}>
@@ -282,6 +277,18 @@ function Entry({
           </S.Shot>
         ))}
       </S.Shots>
+
+      <S.EntryBody>
+        <S.Body>{entry.body}</S.Body>
+        {entry.figure && (
+          <S.Figure>
+            <strong>
+              <CountUp value={entry.figure.value} />
+            </strong>
+            <span>{entry.figure.label}</span>
+          </S.Figure>
+        )}
+      </S.EntryBody>
 
       {entry.partners && <Logos partners={entry.partners} />}
     </S.Entry>
