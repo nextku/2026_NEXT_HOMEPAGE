@@ -198,3 +198,170 @@ export const Answer = styled.div<{ $open: boolean }>`
     }
   }
 `;
+
+/* ------------------------------------------------------------------ */
+/* 옆 목차                                                             */
+/*                                                                    */
+/* 전에는 Archive 탭의 목차 스타일을 그대로 가져다 썼다. Archive 목차를     */
+/* 달 다섯 줄로 고치면서 묶음(IndexGroup)이 없어졌고, 여기서 그것을 그리려다 */
+/* 화면이 통째로 죽었다. 남의 화면 스타일에 기대지 않게 여기에 따로 둔다.    */
+/* ------------------------------------------------------------------ */
+
+export const Layout = styled.div`
+  @media (min-width: 72rem) {
+    display: grid;
+    grid-template-columns: 14rem minmax(0, 1fr);
+    gap: clamp(4rem, 5vw, 7.2rem);
+    align-items: start;
+  }
+`;
+
+export const Content = styled.div`
+  min-width: 0;
+`;
+
+/**
+ * 묶음 이름을 늘어놓고, 누르면 그 자리로 간다. 지금 읽는 곳은 표시해 둔다.
+ *
+ * 좁은 화면: 헤더 아래에 붙는 가로 줄. 옆으로 넘겨 고른다.
+ * 넓은 화면: 왼쪽에 붙는 세로 목록.
+ */
+export const Index = styled.nav`
+  position: sticky;
+  top: var(--header);
+  z-index: 4;
+  margin: 0 calc(var(--gutter) * -1) clamp(2.8rem, 4vw, 4rem);
+  background: rgba(255, 255, 255, 0.9);
+  -webkit-backdrop-filter: saturate(1.4) blur(12px);
+  backdrop-filter: saturate(1.4) blur(12px);
+
+  @media (min-width: 72rem) {
+    top: 13rem;
+    margin: 0;
+    background: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+`;
+
+export const IndexList = styled.ul`
+  list-style: none;
+  margin: 0;
+  padding: 0 calc(var(--gutter) - 1rem);
+  display: flex;
+  overflow-x: auto;
+  scrollbar-width: none;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
+
+  @media (min-width: 72rem) {
+    display: grid;
+    gap: 2.2rem;
+    padding: 0;
+    overflow: visible;
+  }
+`;
+
+export const IndexGroup = styled.li`
+  /* 좁은 화면에서는 묶음을 풀어 버튼들이 한 줄에 놓이게 한다 */
+  display: contents;
+
+  & > span {
+    display: none;
+  }
+  & > ul {
+    display: contents;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  @media (min-width: 72rem) {
+    display: block;
+
+    & > span {
+      display: block;
+      margin-bottom: 0.6rem;
+      font-size: 1.3rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: #17150f;
+      font-variant-numeric: tabular-nums;
+    }
+    /* 연혁의 세로선과 같은 문법. 옅은 선 위에 지금 위치만 오렌지로 찬다. */
+    & > ul {
+      display: grid;
+      box-shadow: inset 2px 0 0 #ece7de;
+    }
+  }
+`;
+
+export const IndexItem = styled.button<{ $active: boolean }>`
+  position: relative;
+  flex: 0 0 auto;
+  appearance: none;
+  border: 0;
+  background: none;
+  font: inherit;
+  cursor: pointer;
+  white-space: nowrap;
+  /* 손가락으로 누르는 크기 */
+  min-height: 4.6rem;
+  padding: 0 1rem;
+  font-size: 1.45rem;
+  letter-spacing: -0.025em;
+  font-weight: ${({ $active }) => ($active ? 700 : 500)};
+  color: ${({ $active }) => ($active ? "#17150f" : "#8d877f")};
+  transition: color 0.2s ease;
+
+  &::after {
+    content: "";
+    position: absolute;
+    left: 1rem;
+    right: 1rem;
+    bottom: 0.7rem;
+    height: 2px;
+    background: #17150f;
+    transform: scaleX(${({ $active }) => ($active ? 1 : 0)});
+    transform-origin: left center;
+    transition: transform 0.36s ${ease};
+  }
+
+  @media (min-width: 72rem) {
+    display: block;
+    width: 100%;
+    min-height: 3.4rem;
+    padding: 0 0 0 1.6rem;
+    text-align: left;
+    white-space: normal;
+
+    &::after {
+      left: 0;
+      right: auto;
+      top: 0.5rem;
+      bottom: 0.5rem;
+      width: 2px;
+      height: auto;
+      background: #f7941e;
+      transform: scaleY(${({ $active }) => ($active ? 1 : 0)});
+      transform-origin: center top;
+    }
+  }
+
+  @media (any-hover: hover) {
+    &:hover {
+      color: #17150f;
+    }
+  }
+  &:focus-visible {
+    outline: 2px solid #f7941e;
+    outline-offset: -2px;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    &::after {
+      transition: none;
+    }
+  }
+`;

@@ -2,8 +2,6 @@ import React, { useEffect, useRef, useState } from "react";
 import Head from "next/head";
 import Link from "next/link";
 import * as A from "styles/activities/shared";
-// 옆 목차는 Archive 탭의 것과 같은 모양이다. 그 스타일을 그대로 가져다 쓴다.
-import * as X from "styles/activities/components/archive/style";
 import * as S from "styles/about/components/faq/style";
 import { FAQ_GROUPS } from "constants/faq";
 import { useActiveAnchor } from "lib/useActiveAnchor";
@@ -85,9 +83,9 @@ function Index({ active }: { active: string }) {
   };
 
   return (
-    <X.Index aria-label="자주 묻는 질문 목차">
-      <X.IndexList ref={listRef}>
-        <X.IndexGroup>
+    <S.Index aria-label="자주 묻는 질문 목차">
+      <S.IndexList ref={listRef}>
+        <S.IndexGroup>
           <ul>
             {FAQ_GROUPS.map(({ id, title }) => {
               const target = anchor(id);
@@ -95,7 +93,7 @@ function Index({ active }: { active: string }) {
 
               return (
                 <li key={id}>
-                  <X.IndexItem
+                  <S.IndexItem
                     type="button"
                     data-id={target}
                     $active={on}
@@ -103,14 +101,14 @@ function Index({ active }: { active: string }) {
                     onClick={() => go(target)}
                   >
                     {title}
-                  </X.IndexItem>
+                  </S.IndexItem>
                 </li>
               );
             })}
           </ul>
-        </X.IndexGroup>
-      </X.IndexList>
-    </X.Index>
+        </S.IndexGroup>
+      </S.IndexList>
+    </S.Index>
   );
 }
 
@@ -134,10 +132,10 @@ export default function Faq() {
         />
       </Head>
 
-      <X.Layout>
+      <S.Layout>
         <Index active={active} />
 
-        <X.Content>
+        <S.Content>
           <A.Intro>
             <h2>자주 묻는 질문</h2>
             <p>지원하기 전에 많이 물어보는 것들입니다.</p>
@@ -185,8 +183,8 @@ export default function Faq() {
               </S.Group>
             ))}
           </S.Groups>
-        </X.Content>
-      </X.Layout>
+        </S.Content>
+      </S.Layout>
     </S.Section>
   );
 }
