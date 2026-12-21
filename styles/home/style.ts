@@ -546,46 +546,177 @@ export const MainContainerLogo = styled.div`
     width: 100%;
   }
 `;
+/**
+ * 히어로가 처음 나타나는 순서.
+ *
+ * 전에는 가운데 묶음 전체가 1초를 기다렸다가 2초에 걸쳐 한꺼번에 떠올랐다.
+ * 지금은 위에서부터 한 줄씩 써진다: 문구 → NEXT → 고려대학교.
+ * NEXT 는 캔버스라 components/hero/ParticleWordmark 가 같은 방향으로 직접 그린다.
+ */
+const HERO_WRITE = {
+  tagline: { delay: 0.2, duration: 1.15 },
+  school: { delay: 1.75, duration: 0.7 },
+};
+
+/**
+ * 왼쪽부터 드러난다. 마스크의 검은 부분이 요소 폭과 같고 그 오른쪽 끝이
+ * 흐려져 있어서, 위치만 밀면 부드러운 경계가 왼쪽에서 오른쪽으로 지나간다.
+ */
+const written = css`
+  -webkit-mask-image: linear-gradient(90deg, #000 0, #000 45.4%, transparent 54.5%);
+  mask-image: linear-gradient(90deg, #000 0, #000 45.4%, transparent 54.5%);
+  -webkit-mask-size: 220% 100%;
+  mask-size: 220% 100%;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+`;
+const write = keyframes`
+  from { -webkit-mask-position: 100% 0; mask-position: 100% 0; }
+  to { -webkit-mask-position: 0% 0; mask-position: 0% 0; }
+`;
+/* 윤곽선은 색이 다 차면 사라진다 */
+const penLift = keyframes`
+  to { opacity: 0; }
+`;
+/* 스크롤하면 가운데 묶음이 사진보다 먼저 올라가며 옅어진다 */
+const heroLeave = keyframes`
+  to { translate: 0 -9vh; opacity: 0; }
+`;
+const backdropLeave = keyframes`
+  to { transform: translate3d(0, 13%, 0); }
+`;
+/* 사진이 조금 당겨진 채로 시작해 천천히 물러난다 */
+const backdropSettle = keyframes`
+  from { transform: scale(1.1); }
+  to { transform: scale(1); }
+`;
+
+/**
+ * 히어로의 글 묶음.
+ *
+ * 전에는 화면 한가운데에 문구 · 로고 · 학교 이름을 가운데 정렬로 쌓았다.
+ * 사진의 로켓이 바로 그 자리에 있어서 로고가 로켓 머리를 덮었고, 사진의
+ * 주인공과 로고가 한 자리를 다퉜다. 로고도 화면 폭의 3분의 1 남짓이라 작았다.
+ *
+ * 위쪽 하늘로 올려 로켓을 비우는 배치도 해 봤는데, 가운데에 있을 때의
+ * 무게가 사라져서 되돌렸다. 자리는 화면 한가운데 그대로 둔다.
+ *
+ * 묶음의 폭이 곧 로고의 폭이다. 문구는 로고의 왼쪽 위 모서리에, 학교 이름은
+ * 오른쪽 아래 모서리에 맞춘다. 세 줄을 가운데로 쌓는 대신 로고 하나에 두 줄이
+ * 모서리로 붙는다. 읽는 순서(왼쪽 위 → 오른쪽 아래)와 써지는 순서가 같다.
+ */
 export const MainWrapper = styled.div`
   position: absolute;
   z-index: 2;
   top: 50%;
   left: 50%;
   transform: translate(-50%, -50%);
-  width: 60%;
-
-  @media (max-width: 820px) {
-    width: 80%;
-  }
+  /* 학교 이름의 크기를 로고 폭에 맞추려고 변수로 둔다 */
+  --mark: min(54vw, 100vh);
+  width: var(--mark);
   display: flex;
   flex-direction: column;
-  align-items: center;
-  opacity: 0;
-  animation: ${fadeIn} 2s 1s forwards;
+
+  @media (max-width: 820px) {
+    --mark: 84vw;
+  }
+
+  @supports (animation-timeline: scroll()) {
+    @media (prefers-reduced-motion: no-preference) {
+      animation: ${heroLeave} linear both;
+      animation-timeline: scroll(root);
+      animation-range: 0 70vh;
+    }
+  }
 `;
 export const MainTextWrapper = styled.div`
   width: 100%;
-  /* 워드마크 박스를 로고 실제 비율(4.43:1)로 잡으면서 세로가 납작해졌다.
-     5rem 그대로 두면 세 요소가 뿔뿔이 떨어져 보인다. */
-  margin-bottom: 3.8rem;
-  & img {
-    min-width: 300px;
-    width: 40%;
-  }
+  margin-bottom: clamp(14px, 2.4vh, 26px);
   display: flex;
-  justify-content: center;
+  justify-content: flex-start;
+`;
+/* 문구. 두 겹의 svg 가 같은 자리에 겹쳐 있다(components/hero/WrittenTagline). */
+export const Tagline = styled.div`
+  position: relative;
+  /* 로고 폭의 절반쯤. 좁은 화면에서는 글자가 읽히는 크기를 지킨다 */
+  width: 48%;
+  min-width: min(230px, 100%);
+  aspect-ratio: 1684 / 126;
+
+  & svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    & svg {
+      ${written}
+    }
+    /* 색을 채운 겹은 윤곽선보다 조금 늦게 따라온다 */
+    & svg:first-child {
+      animation: ${write} ${HERO_WRITE.tagline.duration}s
+        ${HERO_WRITE.tagline.delay + 0.22}s cubic-bezier(0.45, 0, 0.3, 1) both;
+    }
+    & svg:last-child {
+      animation:
+        ${write} ${HERO_WRITE.tagline.duration}s ${HERO_WRITE.tagline.delay}s
+          cubic-bezier(0.45, 0, 0.3, 1) both,
+        ${penLift} 0.5s
+          ${HERO_WRITE.tagline.delay + HERO_WRITE.tagline.duration + 0.1}s
+          ease-out forwards;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    & svg:last-child {
+      display: none;
+    }
+  }
 `;
 export const MainTextLionWrapper = styled.div`
-  margin-top: 2.4rem;
-  display: flex;
+  /* 로고의 오른쪽 아래 모서리에 붙는다. 폭을 글자만큼만 잡아야 써지는 경계가
+     빈 자리를 지나느라 늦지 않는다. */
+  width: fit-content;
+  margin-top: clamp(10px, 1.8vh, 20px);
+  margin-left: auto;
   color: white;
   font-weight: 700;
-  gap: 16px;
   h2 {
-    font-size: 3rem;
+    font-size: clamp(18px, calc(var(--mark) * 0.044), 34px);
+    letter-spacing: -0.02em;
+    line-height: 1.3;
   }
-  img {
-    width: 200px;
+
+  @media (prefers-reduced-motion: no-preference) {
+    ${written}
+    animation: ${write} ${HERO_WRITE.school.duration}s ${HERO_WRITE.school.delay}s
+      cubic-bezier(0.45, 0, 0.3, 1) both;
+  }
+`;
+/**
+ * 배경 사진. 바깥 겹은 스크롤을 따라 천천히 내려가고(사진이 글보다 늦게 떠난다),
+ * 안쪽 겹은 처음에 한 번 물러난다. 두 움직임이 같은 transform 을 쓰므로 겹을 나눴다.
+ */
+export const HeroBackdrop = styled.div`
+  position: absolute;
+  inset: 0;
+
+  & > div {
+    position: absolute;
+    inset: 0;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    & > div {
+      animation: ${backdropSettle} 2.6s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+    @supports (animation-timeline: scroll()) {
+      animation: ${backdropLeave} linear both;
+      animation-timeline: scroll(root);
+      animation-range: 0 100vh;
+    }
   }
 `;
 
@@ -1215,7 +1346,8 @@ export const ParticleMark = styled.div`
   /* 로고 원본이 7789 x 1757 이라 정확히 그 비율로 박스를 잡는다.
      비율이 안 맞으면 캔버스 안에 위아래 빈 공간이 생겨
      'Accelerate Your Potential' 과 '고려대학교' 사이가 벌어진다. */
-  width: 61%;
+  /* 글 묶음의 폭이 곧 로고의 폭이다(MainWrapper) */
+  width: 100%;
   aspect-ratio: 7789 / 1757;
   position: relative;
   cursor: crosshair;
@@ -1233,11 +1365,6 @@ export const ParticleMark = styled.div`
     display: block;
     width: 100%;
     height: 100%;
-  }
-
-  /* 좁은 화면에서는 폭을 더 넓혀 글자가 작아지지 않게 한다 */
-  @media (max-width: 820px) {
-    width: 80%;
   }
 `;
 
