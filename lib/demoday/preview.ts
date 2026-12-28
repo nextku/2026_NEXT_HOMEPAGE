@@ -949,7 +949,9 @@ export const previewStore: DemodayStore = {
         { id: "d-logo-wordmark", key: "logo-wordmark", title: "팀 로고 · 워드마크", description: "서비스 이름을 글자로만 쓴 로고입니다. 현수막과 안내물처럼 가로로 긴 자리에 씁니다.", dueAt: null, accept: ["svg", "png", "ai", "pdf"] },
         { id: "d-logo", key: "logo", title: "팀 로고 · 조합형", description: "심볼과 워드마크를 함께 놓은 로고입니다. 부스와 발표 자료 표지에 씁니다.", dueAt: null, accept: ["svg", "png", "ai", "pdf"] },
         { id: "d-xbanner", key: "xbanner", title: "X배너 디자인", description: "부스에 세웁니다. 600 x 1800mm 인쇄용 파일로 올려 주세요.", dueAt: null, accept: ["pdf", "ai", "png", "jpg"] },
-        { id: "d-deck", key: "deck", title: "발표 자료", description: "7분 발표에 쓰는 자료입니다.", dueAt: null, accept: ["pdf", "pptx", "key"] },
+        // 발표 자료는 중간 발표와 데모데이 발표에 따로 받는다(0041). "deck" 이 데모데이 것이다.
+        { id: "d-deck-interim", key: "deck-interim", title: "중간 발표 자료", description: "중간 발표에 쓰는 자료입니다.", dueAt: null, accept: ["pdf", "pptx", "key"] },
+        { id: "d-deck", key: "deck", title: "데모데이 발표 자료", description: "데모데이 당일 7분 발표에 쓰는 자료입니다.", dueAt: null, accept: ["pdf", "pptx", "key"] },
       ],
       viewer: viewerOf(db, persona),
     });
