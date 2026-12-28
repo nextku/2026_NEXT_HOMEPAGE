@@ -19,7 +19,9 @@ import { useEffect } from "react";
 function placeOf(el: Element) {
   if (el.closest("header")) return "nav";
   if (el.closest("footer")) return "footer";
-  const label = el.closest("section[aria-labelledby]")?.getAttribute("aria-labelledby");
+  const label = el
+    .closest("section[aria-labelledby]")
+    ?.getAttribute("aria-labelledby");
   return label ? label.replace(/-title$/, "") : "page";
 }
 
@@ -57,20 +59,35 @@ export function Analytics() {
 
     /* ── 구역: 화면 가운데 띠를 지나갈 때 한 번. 구역이 화면보다 길어도 잡힌다. ── */
     const seen = new Set<string>();
-    const io = new IntersectionObserver(
-      (entries) => {
+    const see =
+      (observer: IntersectionObserver, name: (el: Element) => string) =>
+      (entries: IntersectionObserverEntry[]) => {
         for (const entry of entries) {
           if (!entry.isIntersecting) continue;
-          const name = entry.target.tagName === "FOOTER" ? "footer" : placeOf(entry.target);
-          if (seen.has(name)) continue;
-          seen.add(name);
-          track("section_view", name);
-          io.unobserve(entry.target);
+          observer.unobserve(entry.target);
+          const key = name(entry.target);
+          if (seen.has(key)) continue;
+          seen.add(key);
+          track("section_view", key);
         }
+      };
+    const io: IntersectionObserver = new IntersectionObserver(
+      (e) => see(io, placeOf)(e),
+      {
+        rootMargin: "-45% 0px -45% 0px",
       },
-      { rootMargin: "-45% 0px -45% 0px" },
     );
-    document.querySelectorAll("section[aria-labelledby], footer").forEach((el) => io.observe(el));
+    document
+      .querySelectorAll("section[aria-labelledby]")
+      .forEach((el) => io.observe(el));
+    // 푸터는 맨 아래에 붙은 낮은 띠라 넓은 화면에서는 가운데까지 올라오지 않는다. 절반이 보이면 본 것으로 친다.
+    const foot: IntersectionObserver = new IntersectionObserver(
+      (e) => see(foot, () => "footer")(e),
+      {
+        threshold: 0.5,
+      },
+    );
+    document.querySelectorAll("footer").forEach((el) => foot.observe(el));
 
     /* ── 스크롤 깊이: 페이지의 25, 50, 75, 100% 지점에 처음 닿을 때 ── */
     const reached = new Set<number>();
@@ -98,7 +115,8 @@ export function Analytics() {
     const clock = window.setInterval(() => {
       if (document.visibilityState !== "visible") return;
       seconds += 1;
-      if ((STAYS as readonly number[]).includes(seconds)) track("stay", undefined, `t${seconds}`);
+      if ((STAYS as readonly number[]).includes(seconds))
+        track("stay", undefined, `t${seconds}`);
       if (seconds % 60 === 0) ping();
     }, 1000);
 
@@ -109,11 +127,14 @@ export function Analytics() {
       const place = placeOf(el);
       const mark = el.getAttribute("data-track");
 
-      if (mark === "signup") return track("signup_click", place, undefined, true);
-      if (el.tagName === "BUTTON") return track("ui_click", place, mark ?? "button");
+      if (mark === "signup")
+        return track("signup_click", place, undefined, true);
+      if (el.tagName === "BUTTON")
+        return track("ui_click", place, mark ?? "button");
 
       const href = el.getAttribute("href") ?? "";
-      if (href.startsWith("#")) return track("nav_click", place, href.slice(1) || "top");
+      if (href.startsWith("#"))
+        return track("nav_click", place, href.slice(1) || "top");
       // 나가는 링크는 누른 뒤 화면을 떠나므로 바로 보낸다.
       track("link_click", place, mark ?? destination(href), true);
     };
@@ -130,6 +151,7 @@ export function Analytics() {
 
     return () => {
       io.disconnect();
+      foot.disconnect();
       cancelAnimationFrame(raf);
       window.removeEventListener("scroll", onScroll);
       window.clearInterval(clock);

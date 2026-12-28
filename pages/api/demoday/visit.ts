@@ -80,7 +80,11 @@ export default async function handler(
 
   const session = text(b.s, 64);
   const internal = b.i === true;
-  const events = Array.isArray(b.e) ? b.e.slice(0, 40) : [];
+  // 줄마다 이름·자리·내용 세 칸만 넘긴다. 그 밖에 실려 온 것은 버린다.
+  const events = (Array.isArray(b.e) ? b.e.slice(0, 40) : [])
+    .filter((e): e is Record<string, unknown> => !!e && typeof e === "object")
+    .map((e) => ({ n: text(e.n, 24), p: text(e.p, 24), d: text(e.d, 24) }))
+    .filter((e) => e.n);
 
   const jobs: Promise<void>[] = [];
   if (events.length > 0) {
