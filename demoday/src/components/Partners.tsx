@@ -7,7 +7,7 @@ import { SectionHead } from "./SectionHead";
 const half = Math.ceil(PARTNERS.length / 2);
 const ROWS = [PARTNERS.slice(0, half), PARTNERS.slice(half)];
 
-const TICKER = ["SHIP", "2027. 01. 23 SAT", "NEXT 15TH DEMO DAY", "D.CAMP SEOLLEUNG"];
+const TICKER = ["SHIP", "2027. 01. 23 SAT", "NEXT 15TH DEMO DAY", "DCAMP SEOLLEUNG"];
 
 /** 파트너. 로고가 두 줄로 서로 반대쪽으로 흐르고, 그 아래로 큰 글자 띠가 지나간다. */
 export function Partners() {
@@ -25,8 +25,11 @@ export function Partners() {
             {row.map((partner) => (
               <span
                 key={partner.label}
-                className="squircle grid h-[72px] w-[150px] flex-none place-items-center bg-fg [--r:14px] md:h-[96px] md:w-[200px] md:[--r:18px]"
+                className="squircle flex h-[72px] w-[150px] flex-none flex-col items-center justify-center gap-1 bg-fg [--r:14px] md:h-[96px] md:w-[200px] md:gap-1.5 md:[--r:18px]"
               >
+                {partner.caption ? (
+                  <span className="text-[11px] leading-none font-semibold text-bg md:text-[13px]">{partner.caption}</span>
+                ) : null}
                 {/* eslint-disable-next-line @next/next/no-img-element -- 형식이 제각각인 로고(svg, png, jpg) */}
                 <img
                   src={asset(partner.src)}
