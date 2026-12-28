@@ -1,0 +1,194 @@
+/*
+ * 공유 미리보기 그림의 원본(1200 x 630).
+ *
+ * 그림판의 치수는 표지(Hero.module.css)와 같은 수다. 거기서는 화면 폭에서 나오는 --u 를
+ * 여기서는 고정한다. 표지의 그림을 고치면 여기도 같은 수로 고친다.
+ *
+ * 네 귀퉁이에 글, 가운데에 그림. 메신저가 미리보기의 가운데만 잘라 보여 줄 때에도
+ * SHIP 은 남는다.
+ */
+
+.card {
+  --u: 0.6px;
+  --ox: 40;
+  --edge: 56px;
+  /* 그림판의 왼쪽 위 모서리. SHIP 이 카드 가운데에 오는 자리다. */
+  --ax: 242px;
+  --ay: 60px;
+
+  position: fixed;
+  inset: 0 auto auto 0;
+  z-index: 100;
+  width: 1200px;
+  height: 630px;
+  overflow: hidden;
+  background: var(--bg);
+}
+
+.art {
+  position: absolute;
+  left: var(--ax);
+  top: var(--ay);
+}
+
+/* 표지보다 위쪽을 덜 푼다. 카드에는 뒤에 깔리는 별이 없어서 사진의 하늘을 그대로 쓴다. */
+.photo {
+  position: absolute;
+  top: calc(-938 * var(--u));
+  left: calc((-1448 - var(--ox)) * var(--u));
+  width: calc(4581 * var(--u));
+  height: calc(1909 * var(--u));
+  max-width: none;
+  mask-image: linear-gradient(to bottom, transparent 30%, #000 46%);
+}
+
+.glow {
+  position: absolute;
+  left: calc((833 - 620 - var(--ox)) * var(--u));
+  top: calc(470 * var(--u));
+  width: calc(1240 * var(--u));
+  height: calc(620 * var(--u));
+  opacity: 0.5;
+  mix-blend-mode: screen;
+  background: radial-gradient(
+    closest-side,
+    rgb(255 196 120 / 0.55),
+    rgb(247 148 30 / 0.3) 38%,
+    rgb(247 148 30 / 0) 100%
+  );
+}
+
+.letters {
+  position: absolute;
+  top: calc(86.9 * var(--u));
+  font-size: calc(690 * var(--u));
+  line-height: 0.84;
+  white-space: nowrap;
+}
+
+.sh {
+  left: calc((78.75 - var(--ox)) * var(--u));
+}
+
+.p {
+  left: calc((897.01 - var(--ox)) * var(--u));
+}
+
+.glyph {
+  display: inline-block;
+  color: transparent;
+  background-image:
+    linear-gradient(180deg, rgb(247 148 31 / 0) 50%, rgb(247 148 31 / 0.6) 100%),
+    linear-gradient(var(--fg), var(--fg));
+  -webkit-background-clip: text;
+  background-clip: text;
+}
+
+.rocket {
+  position: absolute;
+  top: calc(94.14 * var(--u));
+  left: calc((664.76 - var(--ox)) * var(--u));
+  width: calc(325.19 * var(--u));
+  height: calc(622.11 * var(--u));
+  max-width: none;
+  filter: drop-shadow(calc(-14 * var(--u)) calc(10 * var(--u)) calc(48 * var(--u)) rgb(0 0 0 / 0.55));
+}
+
+.smoke {
+  position: absolute;
+  top: calc(-938 * var(--u));
+  left: calc((-1449 - var(--ox)) * var(--u));
+  width: calc(4581 * var(--u));
+  height: calc(1909 * var(--u));
+  max-width: none;
+  filter: drop-shadow(calc(-14 * var(--u)) calc(10 * var(--u)) calc(48 * var(--u)) rgb(0 0 0 / 0.55));
+}
+
+/* 아래쪽을 바닥색으로 풀어 날짜와 장소가 연기 위에서도 읽히게 한다. */
+.shade {
+  position: absolute;
+  inset: auto 0 0;
+  height: 210px;
+  background: linear-gradient(to top, var(--bg) 0%, rgb(10 10 10 / 0.6) 40%, rgb(10 10 10 / 0));
+}
+
+/*
+ * 왼쪽 위: 로고, 15th, DEMO DAY 한 줄. 표지에서는 DEMO DAY 를 점으로 찍지만,
+ * 미리보기는 손톱만 하게 줄어들어 점이 뭉개진다. 여기서는 채운 글자로 쓴다.
+ */
+.lock {
+  position: absolute;
+  left: var(--edge);
+  top: 44px;
+  display: flex;
+  align-items: baseline;
+  gap: 0.28em;
+  font-size: 44px;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.logo {
+  display: block;
+  width: auto;
+  height: 0.72em;
+}
+
+.nth {
+  color: var(--accent);
+}
+
+.demo {
+  margin-left: 0.08em;
+}
+
+.slogan {
+  position: absolute;
+  right: var(--edge);
+  top: 50px;
+  font-size: 22px;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  line-height: 1.4;
+  color: var(--fg-2);
+}
+
+.date {
+  position: absolute;
+  left: var(--edge);
+  bottom: 44px;
+  display: flex;
+  align-items: baseline;
+  font-size: 100px;
+  line-height: 0.9;
+  text-shadow: 0 2px 28px rgb(0 0 0 / 0.45);
+  white-space: nowrap;
+}
+
+.sat {
+  margin-left: 0.2em;
+  padding: 0.14em 0.26em 0.08em;
+  border-radius: 0.14em;
+  background: var(--accent);
+  font-size: 0.36em;
+  line-height: 1;
+  color: var(--on-accent);
+  transform: translateY(-0.2em);
+}
+
+.meta {
+  position: absolute;
+  right: var(--edge);
+  bottom: 50px;
+  font-size: 30px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+  text-shadow: 0 1px 18px rgb(0 0 0 / 0.6);
+}
+
+.meta > span {
+  margin-left: 0.5em;
+  font-weight: 500;
+  color: var(--fg-2);
+}
