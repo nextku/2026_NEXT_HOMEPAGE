@@ -1,4 +1,5 @@
 import { Alumni } from "@/components/Alumni";
+import { Analytics } from "@/components/Analytics";
 import { Audience } from "@/components/Audience";
 import { Closing } from "@/components/Closing";
 import { Hero } from "@/components/Hero";
@@ -30,6 +31,7 @@ export default function Home() {
         <Closing />
       </main>
       <SiteFooter />
+      <Analytics />
     </>
   );
 }

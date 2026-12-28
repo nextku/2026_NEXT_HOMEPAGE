@@ -201,10 +201,10 @@ export function PhotoDrift({ photos }: { photos: readonly Photo[] }) {
       {/* 마우스로는 끌 수 있다는 것이 눈에 보이지 않는다. 마우스를 쓰는 화면에만 화살표를 둔다. */}
       <div className="mt-5 hidden px-(--gutter) pointer-fine:block">
         <div className="mx-auto flex w-full max-w-[1200px] gap-2">
-          <ArrowButton label="이전 사진" disabled={edge.start} onClick={() => step(-1)}>
+          <ArrowButton label="이전 사진" mark="photo_prev" disabled={edge.start} onClick={() => step(-1)}>
             ←
           </ArrowButton>
-          <ArrowButton label="다음 사진" disabled={edge.end} onClick={() => step(1)}>
+          <ArrowButton label="다음 사진" mark="photo_next" disabled={edge.end} onClick={() => step(1)}>
             →
           </ArrowButton>
         </div>
@@ -215,11 +215,14 @@ export function PhotoDrift({ photos }: { photos: readonly Photo[] }) {
 
 function ArrowButton({
   label,
+  mark,
   disabled,
   onClick,
   children,
 }: {
   label: string;
+  /** 방문 기록에 남는 이름(components/Analytics.tsx) */
+  mark: string;
   disabled: boolean;
   onClick: () => void;
   children: string;
@@ -228,6 +231,7 @@ function ArrowButton({
     <button
       type="button"
       aria-label={label}
+      data-track={mark}
       disabled={disabled}
       onClick={onClick}
       className="squircle grid size-11 place-items-center bg-surface text-[18px] text-fg transition-[opacity,transform] duration-[160ms] ease-(--ease) [--r:14px] hover:brightness-150 active:scale-[0.94] disabled:opacity-35 disabled:hover:brightness-100"

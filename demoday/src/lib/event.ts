@@ -21,10 +21,10 @@ export const EVENT = {
   host: "고려대학교 소프트웨어 창업학회 NEXT",
   contact: "nextku.contact@gmail.com",
   /**
-   * 이벤터스 행사 페이지 주소. 비어 있으면 신청 버튼 대신 "곧 열립니다"를 보여준다.
-   * 주소가 나오면 배포 환경변수 NEXT_PUBLIC_REGISTRATION_URL 에 넣는다(비밀이 아니다).
+   * 참관 신청. 이벤터스의 행사 페이지로 간다(대표가 정한 주소, 2026-12-28).
+   * 비우면 신청 버튼 대신 "추후 안내드립니다" 를 보여준다(신청을 닫을 때 쓴다).
    */
-  registrationUrl: process.env.NEXT_PUBLIC_REGISTRATION_URL ?? "",
+  registrationUrl: "https://event-us.kr/m/143634/66967" as string,
 } as const;
 
 /**

@@ -563,7 +563,12 @@ const HERO_WRITE = {
  * 흐려져 있어서, 위치만 밀면 부드러운 경계가 왼쪽에서 오른쪽으로 지나간다.
  */
 const written = css`
-  -webkit-mask-image: linear-gradient(90deg, #000 0, #000 45.4%, transparent 54.5%);
+  -webkit-mask-image: linear-gradient(
+    90deg,
+    #000 0,
+    #000 45.4%,
+    transparent 54.5%
+  );
   mask-image: linear-gradient(90deg, #000 0, #000 45.4%, transparent 54.5%);
   -webkit-mask-size: 220% 100%;
   mask-size: 220% 100%;
@@ -765,17 +770,28 @@ export const HeroFoot = styled.div`
   }
 `;
 
-export const HeroLink = styled.a`
-  pointer-events: auto;
-  display: block;
-  width: fit-content;
+/**
+ * 링크 두 개(이번 기수 활동, 데모데이 사이트)를 나란히 둔다. 둘 다 왼쪽 축에서
+ * 시작하는 같은 문법의 글자라 무게가 같다. 좁은 화면에서는 한 줄씩 쌓인다.
+ */
+export const HeroLinks = styled.div`
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: clamp(1.8rem, 3vh, 2.4rem) clamp(4rem, 6vw, 8rem);
   max-width: 132rem;
-  color: ${THEME.WHITE};
 
   /* 큰 화면에서 본문 폭(132rem)이 가운데로 모일 때 같이 따라간다 */
   @media (min-width: 152rem) {
     margin-left: calc((100% - 132rem) / 2);
   }
+`;
+
+export const HeroLink = styled.a`
+  pointer-events: auto;
+  display: block;
+  width: fit-content;
+  color: ${THEME.WHITE};
 
   & small {
     display: block;

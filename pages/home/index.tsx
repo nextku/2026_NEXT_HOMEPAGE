@@ -9,7 +9,7 @@ import { useRouter } from "next/router";
 import * as S from "styles/home/style";
 import { Partners } from "constants/partners";
 import { RECRUIT, isRecruiting } from "constants/recruit";
-import { SEASON } from "constants/season";
+import { SEASON, SEASON_DEMODAY } from "constants/season";
 import { ORGANIZATION_LD, WEBSITE_LD } from "constants/seo";
 import Sticky from "components/sticky";
 import SeasonStrip from "components/home/SeasonStrip";
@@ -256,13 +256,37 @@ export default function Main() {
               <h2>고려대학교</h2>
             </S.MainTextLionWrapper>
           </S.MainWrapper>
-          {/* 이번 기수 활동 기록(ACTIVITIES 의 Archive 탭)으로 바로 간다. */}
+          {/*
+              이번 기수 활동 기록(ACTIVITIES 의 Archive 탭)과 데모데이 공개 사이트로
+              바로 간다. 데모데이 사이트는 따로 배포된 앱이라 <a> 로 연다.
+          */}
           <S.HeroFoot>
-            <Link href="/activities/archive" passHref legacyBehavior>
-              <S.HeroLink>
-                <small>{SEASON.term}</small>
+            <S.HeroLinks>
+              <Link href="/activities/archive" passHref legacyBehavior>
+                <S.HeroLink>
+                  <small>{SEASON.term}</small>
+                  <strong>
+                    {SEASON.generation}기 활동 보기
+                    <svg
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2.4"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      aria-hidden="true"
+                    >
+                      <path d="M5 12h13M12.5 6l6 6-6 6" />
+                    </svg>
+                  </strong>
+                </S.HeroLink>
+              </Link>
+              <S.HeroLink href={SEASON_DEMODAY.site}>
+                <small>
+                  {SEASON_DEMODAY.facts.find((f) => f.label === "일시")?.value}
+                </small>
                 <strong>
-                  {SEASON.generation}기 활동 보기
+                  {SEASON.generation}기 데모데이 보기
                   <svg
                     viewBox="0 0 24 24"
                     fill="none"
@@ -276,7 +300,7 @@ export default function Main() {
                   </svg>
                 </strong>
               </S.HeroLink>
-            </Link>
+            </S.HeroLinks>
           </S.HeroFoot>
           {/* 배경 이미지 최적화 */}
           {/*
