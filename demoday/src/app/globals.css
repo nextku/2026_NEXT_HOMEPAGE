@@ -1,0 +1,383 @@
+@import "tailwindcss";
+
+/*
+ * 토큰. 값과 뜻은 DESIGN.md 5 에 있다. 화면은 늘 어둡고 색은 한 벌이다.
+ */
+:root {
+  --bg: #0a0a0a;
+  --surface: #161616;
+  --fg: #ffffff;
+  --fg-2: #d0d0d0;
+  --fg-3: #b5b5b5;
+  --line: rgb(255 255 255 / 0.28);
+  --accent: #f7941e;
+  --on-accent: #111111;
+
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --gutter: clamp(20px, 5vw, 96px);
+  --nav-h: 56px;
+
+  color-scheme: dark;
+}
+
+@media (min-width: 840px) {
+  :root {
+    --nav-h: 72px;
+  }
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-fg: var(--fg);
+  --color-fg-2: var(--fg-2);
+  --color-fg-3: var(--fg-3);
+  --color-line: var(--line);
+  --color-accent: var(--accent);
+  --color-on-accent: var(--on-accent);
+
+  --font-sans:
+    "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo",
+    "Noto Sans KR", sans-serif;
+  --font-display: var(--font-big-shoulders), "Arial Narrow", sans-serif;
+}
+
+html {
+  background: var(--bg);
+  scroll-padding-top: var(--nav-h);
+}
+
+body {
+  background: var(--bg);
+  color: var(--fg);
+  font-family: var(--font-sans);
+  font-size: 16px;
+  line-height: 1.6;
+  word-break: keep-all;
+  overflow-wrap: break-word;
+  -webkit-font-smoothing: antialiased;
+}
+
+:focus-visible {
+  outline: 2px solid var(--fg);
+  outline-offset: 3px;
+}
+
+@layer components {
+  /* 큰 영문과 숫자. opsz 를 끝까지 올려 Display 컷을 쓴다. */
+  .display {
+    font-family: var(--font-display);
+    font-weight: 900;
+    font-variation-settings: "opsz" 72;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0;
+  }
+
+  /* 연속 곡선 모서리. 지원하지 않으면 일반 라운드. */
+  .squircle {
+    border-radius: var(--r, 14px);
+  }
+  @supports (corner-shape: squircle) {
+    .squircle {
+      corner-shape: squircle;
+      border-radius: calc(var(--r, 14px) * 1.6);
+    }
+  }
+
+  /* 참관 신청. 채운 버튼은 화면에 하나만 보인다(DESIGN.md 3). */
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-height: 52px;
+    padding: 0 24px;
+    font-weight: 600;
+    font-size: 17px;
+    line-height: 1;
+    white-space: nowrap;
+    background: var(--accent);
+    color: var(--on-accent);
+    transition:
+      transform 120ms var(--ease),
+      filter 160ms var(--ease),
+      background-color 240ms var(--ease),
+      color 240ms var(--ease);
+  }
+  .btn:active {
+    transform: scale(0.97);
+  }
+  .btn-arrow {
+    display: inline-block;
+    transition: transform 240ms var(--ease);
+  }
+  @media (hover: hover) {
+    .btn:hover {
+      filter: brightness(1.07);
+    }
+    .btn:hover .btn-arrow {
+      transform: translate(2px, -2px);
+    }
+  }
+
+  /* 내비의 신청. 넓은 화면에서는 표지의 버튼이 보이는 동안 글자만이다. */
+  .btn-nav {
+    min-height: 44px;
+    padding: 0 18px;
+    font-size: 15px;
+  }
+  @media (min-width: 840px) {
+    [data-quiet] > .btn-nav {
+      background: transparent;
+      color: var(--fg);
+    }
+  }
+
+  /* 구역 이름표 앞의 주황 점 아홉 개. 점 글자와 같은 전광판의 한 칸이다. */
+  .led {
+    flex: none;
+    width: 15px;
+    height: 15px;
+    background: var(--accent);
+    -webkit-mask: radial-gradient(circle, #000 0 40%, transparent 46%) 0 0 / 5px 5px;
+    mask: radial-gradient(circle, #000 0 40%, transparent 46%) 0 0 / 5px 5px;
+  }
+  @media (min-width: 768px) {
+    .led {
+      width: 18px;
+      height: 18px;
+      -webkit-mask-size: 6px 6px;
+      mask-size: 6px 6px;
+    }
+  }
+
+  /* 흰 한 가지 색 로고(알럼나이). 조금 가라앉혀 두고, 마우스를 올린 것만 밝힌다. */
+  .logo-mono {
+    opacity: 0.82;
+    transition: opacity 240ms var(--ease);
+  }
+  @media (hover: hover) {
+    .group:hover .logo-mono {
+      opacity: 1;
+    }
+  }
+
+  /* 한글 제목. 포스터처럼 굵은 고딕을 좁게 붙여 쓴다. */
+  .head {
+    font-weight: 800;
+    letter-spacing: -0.03em;
+    line-height: 1.28;
+  }
+
+  /*
+   * 점으로 찍은 큰 글자(포스터의 DEMO DAY). 글자 모양은 background-clip, 점은 mask 가 만든다.
+   * 바탕은 세 겹이다: 마우스 곁의 주황 불빛, 지나가는 흰 빛줄기, 조금 어두운 흰 점.
+   */
+  .dots {
+    --dot: max(3px, 0.04em);
+    --mx: -999px;
+    --my: -999px;
+    display: inline-block;
+    color: transparent;
+    background-image:
+      radial-gradient(circle 0.9em at var(--mx) var(--my), var(--accent) 0 35%, transparent 100%),
+      linear-gradient(100deg, transparent 42%, #fff 50%, transparent 58%),
+      linear-gradient(rgb(255 255 255 / 0.86), rgb(255 255 255 / 0.86));
+    background-size:
+      100% 100%,
+      260% 100%,
+      100% 100%;
+    background-position:
+      0 0,
+      0% 0,
+      0 0;
+    background-repeat: no-repeat;
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-mask-image: radial-gradient(circle, #000 0 36%, transparent 44%);
+    mask-image: radial-gradient(circle, #000 0 36%, transparent 44%);
+    -webkit-mask-size: var(--dot) var(--dot);
+    mask-size: var(--dot) var(--dot);
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .dots {
+      animation: dot-sweep 6.5s var(--ease) infinite;
+    }
+    /* 전광판이 켜지듯 왼쪽부터 점이 들어온다. */
+    .dots-boot {
+      animation:
+        dot-on 1000ms steps(24) 250ms backwards,
+        dot-sweep 6.5s var(--ease) 1200ms infinite;
+    }
+    .js [data-reveal] .dots {
+      clip-path: inset(0 100% 0 0);
+      transition: clip-path 1100ms steps(26) 150ms;
+    }
+    .js [data-reveal][data-in] .dots {
+      clip-path: inset(0 0 0 0);
+    }
+    .dots[data-off] {
+      animation-play-state: paused;
+    }
+    /* 켜지는 움직임은 세우지 않는다. 세우면 가려진 채로 멈춰 다시는 보이지 않는다. */
+    .dots-boot[data-off] {
+      animation-play-state: running, paused;
+    }
+  }
+  @keyframes dot-on {
+    from {
+      clip-path: inset(0 100% 0 0);
+    }
+    to {
+      clip-path: inset(0 0 0 0);
+    }
+  }
+  @keyframes dot-sweep {
+    0%,
+    30% {
+      background-position:
+        0 0,
+        0% 0,
+        0 0;
+    }
+    100% {
+      background-position:
+        0 0,
+        100% 0,
+        0 0;
+    }
+  }
+
+  /* 사람 사진. 흑백으로 두고, 올리면(터치 화면은 들어오면) 색이 돌아온다. */
+  .speaker-photo {
+    filter: grayscale(1) contrast(1.04) brightness(0.92);
+    transition:
+      filter 700ms var(--ease),
+      transform 900ms var(--ease);
+  }
+  @media (hover: hover) {
+    .speaker:hover .speaker-photo {
+      filter: none;
+      transform: scale(1.025);
+    }
+  }
+  @media (hover: none) {
+    [data-in] .speaker-photo {
+      filter: none;
+    }
+  }
+
+  /* 팀 로고 칸. 올리면 살짝 기울며 떠오른다. */
+  .team-logo {
+    transition: transform 420ms var(--ease);
+  }
+  @media (hover: hover) {
+    .team:hover .team-logo {
+      transform: translateY(-4px) rotate(-3deg);
+    }
+  }
+
+  /* 가로로 끝없이 흐르는 띠. 같은 묶음을 두 번 놓고 절반만큼 민다. */
+  .marquee {
+    overflow: hidden;
+    -webkit-mask-image: linear-gradient(to right, transparent, #000 7%, #000 93%, transparent);
+    mask-image: linear-gradient(to right, transparent, #000 7%, #000 93%, transparent);
+  }
+  .marquee-track {
+    display: flex;
+    width: max-content;
+    animation: marquee var(--dur, 60s) linear infinite;
+  }
+  .marquee-track[data-rev] {
+    animation-direction: reverse;
+  }
+  .marquee-group {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: var(--gap, 14px);
+    padding-right: var(--gap, 14px);
+  }
+  @media (hover: hover) {
+    .marquee:hover .marquee-track {
+      animation-play-state: paused;
+    }
+  }
+  @keyframes marquee {
+    to {
+      transform: translate3d(-50%, 0, 0);
+    }
+  }
+
+  /* 테두리만 있는 큰 글자(흐르는 띠). */
+  .outline-type {
+    color: transparent;
+    -webkit-text-stroke: 1.5px rgb(255 255 255 / 0.5);
+  }
+
+  /* 타임테이블 위의 하루 띠. 들어올 때 왼쪽부터 차례로 자란다. */
+  .daybar > i {
+    display: block;
+    height: 100%;
+    transform-origin: 0 50%;
+  }
+
+  .soon {
+    font-size: 15px;
+    color: var(--fg-2);
+  }
+
+  /* 화면에 들어올 때 한 번 오른다. 스크립트가 없으면 처음부터 보인다. */
+  @media (prefers-reduced-motion: no-preference) {
+    .js [data-reveal] {
+      opacity: 0;
+      transform: translateY(16px);
+      transition:
+        opacity 700ms var(--ease),
+        transform 700ms var(--ease);
+    }
+    .js [data-reveal][data-in] {
+      opacity: 1;
+      transform: none;
+    }
+  }
+  /* 묶음의 아이들이 차례로 오른다. 묶음 자신은 움직이지 않는다. */
+  @media (prefers-reduced-motion: no-preference) {
+    .js [data-reveal].stagger {
+      opacity: 1;
+      transform: none;
+    }
+    .js [data-reveal].stagger > * > * {
+      opacity: 0;
+      transform: translateY(18px);
+      transition:
+        opacity 650ms var(--ease),
+        transform 650ms var(--ease);
+      transition-delay: calc(var(--n, 0) * 70ms);
+    }
+    .js [data-reveal].stagger[data-in] > * > * {
+      opacity: 1;
+      transform: none;
+    }
+    .js [data-reveal] .daybar > i {
+      transform: scaleX(0);
+      transition: transform 520ms var(--ease);
+      transition-delay: calc(var(--n, 0) * 90ms + 150ms);
+    }
+    .js [data-reveal][data-in] .daybar > i {
+      transform: none;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .speaker-photo,
+    .team-logo {
+      transition: none;
+    }
+    .marquee {
+      overflow-x: auto;
+    }
+    .marquee-track {
+      animation: none;
+    }
+  }
+}

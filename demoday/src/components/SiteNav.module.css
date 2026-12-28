@@ -1,0 +1,77 @@
+.nav {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: calc(var(--nav-h) + env(safe-area-inset-top));
+  padding: env(safe-area-inset-top) var(--gutter) 0;
+  transition: background-color 240ms var(--ease);
+}
+
+/* 내용 위를 지날 때만 바닥색을 깐다. 떠 있는 조작 층이라 흐림을 쓴다. */
+.nav[data-scrolled] {
+  background: color-mix(in srgb, var(--bg) 76%, transparent);
+  -webkit-backdrop-filter: blur(14px) saturate(140%);
+  backdrop-filter: blur(14px) saturate(140%);
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .nav[data-scrolled] {
+    background: var(--bg);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
+.logo {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+
+.logo img {
+  display: block;
+  width: auto;
+  height: 20px;
+}
+
+@media (min-width: 840px) {
+  .logo img {
+    height: 22px;
+  }
+}
+
+.right {
+  display: flex;
+  align-items: center;
+  gap: 28px;
+}
+
+/* 좁은 화면에서는 신청만 남긴다. 구역은 세로로 이어져 있어 스크롤이면 된다. */
+.links {
+  display: none;
+  gap: 28px;
+  font-size: 15px;
+  color: var(--fg-2);
+}
+
+.links a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  transition: color 160ms var(--ease);
+}
+
+@media (hover: hover) {
+  .links a:hover {
+    color: var(--fg);
+  }
+}
+
+@media (min-width: 840px) {
+  .links {
+    display: flex;
+  }
+}
