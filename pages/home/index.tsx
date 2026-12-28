@@ -13,6 +13,7 @@ import { SEASON } from "constants/season";
 import { ORGANIZATION_LD, WEBSITE_LD } from "constants/seo";
 import Sticky from "components/sticky";
 import SeasonStrip from "components/home/SeasonStrip";
+import DemodayCall from "components/home/DemodayCall";
 import WrittenTagline from "components/hero/WrittenTagline";
 import { useScrollLock } from "lib/useScrollLock";
 
@@ -401,6 +402,7 @@ export default function Main() {
           </div>
         </S.Section2>
         <SeasonStrip />
+        <DemodayCall />
         <S.Section2 style={{ background: "black" }}>
           <S.TextWrapper data-aos="fade">
             <span>
