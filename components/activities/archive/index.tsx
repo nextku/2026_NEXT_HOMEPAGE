@@ -1,15 +1,14 @@
 import React, { useEffect, useRef, useState } from "react";
 import Image from "next/image";
-import Link from "next/link";
 import * as A from "styles/activities/shared";
 import * as S from "styles/activities/components/archive/style";
 import CountUp from "components/ui/CountUp";
 import PhotoViewer, { type ViewerPhoto } from "components/ui/PhotoViewer";
 import Speakers from "components/activities/archive/Speakers";
+import Ship from "components/activities/archive/Ship";
 import { useRevealed } from "lib/useRevealed";
 import {
   SEASON,
-  SEASON_DEMODAY,
   PAST_SPEAKERS,
   groupByMonth,
   formatWhen,
@@ -151,22 +150,6 @@ function Index() {
         <S.IndexMarker ref={markerRef} $ready={ready} aria-hidden="true" />
       </S.IndexList>
     </S.Index>
-  );
-}
-
-function Arrow() {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2.2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-    >
-      <path d="M5 12h13M12.5 6l6 6-6 6" />
-    </svg>
   );
 }
 
@@ -334,34 +317,7 @@ export default function Archive() {
 
             <S.Month aria-label={DEMODAY_PERIOD}>
               <S.MonthLabel>{DEMODAY_PERIOD}</S.MonthLabel>
-              <S.Ship id={anchor("now")}>
-                <S.ShipArt>
-                  <Image
-                    src={SEASON_DEMODAY.art.src}
-                    alt={SEASON_DEMODAY.art.alt}
-                    fill
-                    placeholder="blur"
-                    sizes="(max-width: 48rem) 100vw, 620px"
-                  />
-                </S.ShipArt>
-                <S.ShipCopy>
-                  <small>{SEASON_DEMODAY.label}</small>
-                  <strong>{SEASON_DEMODAY.title}</strong>
-                  <p>{SEASON_DEMODAY.tagline}</p>
-                  <dl>
-                    {SEASON_DEMODAY.facts.map(({ label, value }) => (
-                      <div key={label}>
-                        <dt>{label}</dt>
-                        <dd>{value}</dd>
-                      </div>
-                    ))}
-                  </dl>
-                  <Link href="/activities/demoday">
-                    <span>데모데이 소개 보기</span>
-                    <Arrow />
-                  </Link>
-                </S.ShipCopy>
-              </S.Ship>
+              <Ship id={anchor("now")} />
             </S.Month>
           </S.Months>
 

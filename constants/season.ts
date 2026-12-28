@@ -220,18 +220,28 @@ export const SEASON_LOG: SeasonEntry[] = [
 ];
 
 /**
- * 지금 준비하고 있는 것 — 데모데이.
+ * 이번 기수의 데모데이.
  *
- * 확정된 것은 컨셉과 발표 팀 수뿐이다. 일시와 장소는 정해지면 facts 를 고친다.
- * 정해지기 전에는 날짜를 적지 않는다. 한 번 나간 날짜는 바뀌어도 사람들이 기억한다.
+ * 일시와 장소는 확정된 값이다(데모데이 사이트 demoday/src/lib/event.ts 와 같다).
+ * 한 번 나간 날짜는 바뀌어도 사람들이 기억하므로, 바뀌면 두 곳을 같이 고친다.
+ *
+ * 문구는 행사 전에도 후에도 그대로 읽히게 적는다("곧 열립니다" 같은 말을 쓰지
+ * 않는다). 다음 기수의 데모데이가 정해질 때까지 이 자리가 지난 데모데이의
+ * 기록으로 남는다.
  */
 export const SEASON_DEMODAY = {
   label: "NEXT 15기 데모데이",
   title: "출항(Ship)",
   tagline: "만든 것을 세상에 내보내는 사람들의 무대",
+  /**
+   * 데모데이 공개 사이트. 이 앱의 화면이 아니라 따로 배포된 demoday/ 로 넘어간다
+   * (next.config.js 의 rewrites). next/link 가 아니라 <a> 로 연다.
+   */
+  site: "/demoday",
   facts: [
     { label: "발표", value: "15기 6팀" },
-    { label: "일시 · 장소", value: "추후 공개" },
+    { label: "일시", value: "2027.01.23 (토) 12:30" },
+    { label: "장소", value: "디캠프 선릉 6층 이벤트홀" },
   ],
   art: {
     src: shipArt,

@@ -609,7 +609,8 @@ export const ShipCopy = styled.div`
   }
   & dl > div {
     display: grid;
-    grid-template-columns: 8rem minmax(0, 1fr);
+    /* 이름표는 전부 두 글자다. 칸을 좁혀 값(날짜와 시각)이 한 줄에 들어가게 한다. */
+    grid-template-columns: 5.6rem minmax(0, 1fr);
     align-items: baseline;
   }
   & dt {
@@ -629,7 +630,6 @@ export const ShipCopy = styled.div`
     align-items: center;
     gap: 0.6rem;
     min-height: 4.4rem;
-    margin-top: 1.6rem;
     font-size: 1.5rem;
     font-weight: 600;
     letter-spacing: -0.025em;
@@ -656,6 +656,21 @@ export const ShipCopy = styled.div`
   & a:focus-visible {
     outline: 2px solid #f7941e;
     outline-offset: 4px;
+  }
+`;
+
+/**
+ * 데모데이 칸의 링크 둘. 자리가 되면 한 줄에, 좁으면 위아래로 선다.
+ * 먼저 오는 것이 데모데이 사이트다. 뒤의 것은 한 단계 낮춰 적는다.
+ */
+export const ShipLinks = styled.div`
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 2.4rem;
+  margin-top: 1.6rem;
+
+  & a + a {
+    color: rgba(255, 255, 255, 0.72);
   }
 `;
 
