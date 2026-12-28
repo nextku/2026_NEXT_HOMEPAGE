@@ -201,7 +201,7 @@ export default function Cover({
           <S.Scene>
             <S.Words $play={play}>
               <S.Ko>출항</S.Ko>
-              <S.Tagline>{"만든 것을 세상에 내보내는\n사람들의 무대"}</S.Tagline>
+              <S.Tagline>{"세상에 없던 시작,\n새로운 길을 향해"}</S.Tagline>
               <S.EventDate>{dotDateFull(season.eventAt)}</S.EventDate>
               <S.EventTime aria-label={`${weekdayTime(season.eventAt)}, 행사까지 ${count}`}>
                 {weekdayTime(season.eventAt)} · {shown}

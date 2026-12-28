@@ -15,9 +15,9 @@ export function Closing() {
           <div className="mt-8 grid gap-x-12 gap-y-8 md:mt-12 md:grid-cols-[1fr_auto] md:items-end">
             <div>
               <h2 id="closing-title" className="head text-[clamp(28px,4.4vw,56px)]">
-                <time dateTime={EVENT.startsAt}>1월 23일 토요일 12시 30분,</time>
+                <time dateTime={EVENT.startsAt}>1월 23일</time>, 디캠프 선릉에서
                 <br />
-                디캠프 선릉에서 만납니다.
+                세상에 없던 시작을 함께하세요.
               </h2>
               <p className="mt-4 text-[16px] text-fg-2 md:text-[19px]">
                 {VENUE.address} 이벤트홀

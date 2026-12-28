@@ -10,7 +10,7 @@ export function Teams() {
   return (
     <section id="teams" aria-labelledby="teams-title" className="px-(--gutter) py-14 md:py-24">
       <div className="mx-auto max-w-[1200px]">
-        <SectionHead id="teams-title" label="Pitching Teams" title="15기 여섯 팀이 8주 동안 만든 제품을 발표합니다." lead={TEAMS_NOTE} />
+        <SectionHead id="teams-title" label="Pitching Teams" title="15기 여섯 팀이 무대에 오릅니다." lead={TEAMS_NOTE} />
         <Reveal className="stagger mt-10 md:mt-16">
           <ol className="grid gap-x-12 gap-y-9 md:grid-cols-2 md:gap-y-14">
             {TEAMS.map((team, i) => (

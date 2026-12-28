@@ -598,8 +598,8 @@ export const ShipCopy = styled.div`
     letter-spacing: -0.025em;
     color: rgba(255, 255, 255, 0.88);
     word-break: keep-all;
-    /* 자료와 같은 자리에서 끊는다: '…내보내는 / 사람들의 무대' */
-    max-width: 12.5em;
+    /* 쉼표에서 끊는다: '세상에 없던 시작, / 새로운 길을 향해' */
+    max-width: 10.5em;
     text-wrap: balance;
   }
   & dl {

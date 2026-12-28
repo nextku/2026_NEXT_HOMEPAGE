@@ -6,7 +6,7 @@ import { EVENT } from "@/lib/event";
  */
 export function Signup({ nav = false }: { nav?: boolean }) {
   if (!EVENT.registrationUrl) {
-    return <p className="soon">{nav ? "신청 준비 중" : "참관 신청은 곧 열립니다."}</p>;
+    return <p className="soon">{nav ? "신청 준비 중" : "참관 신청은 추후 안내드립니다."}</p>;
   }
   return (
     <a

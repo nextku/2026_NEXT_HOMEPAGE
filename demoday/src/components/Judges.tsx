@@ -19,7 +19,7 @@ export function Judges() {
         <SectionHead
           id="judges-title"
           label="Judges"
-          title="세 분이 여섯 팀의 발표를 심사합니다."
+          title="세 분의 심사위원이 함께합니다."
           lead={REVIEW ? `심사 총평과 시상은 ${REVIEW.time} 에 있습니다.` : undefined}
         />
         <Reveal className="stagger mt-9 md:mt-14">
