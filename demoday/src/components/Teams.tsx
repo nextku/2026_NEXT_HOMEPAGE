@@ -19,8 +19,14 @@ export function Teams() {
                   <div
                     className={`team-logo squircle relative size-[84px] overflow-hidden [--r:18px] md:size-[120px] md:[--r:24px] ${team.light ? "bg-fg" : "bg-surface"}`}
                   >
-                    {/* eslint-disable-next-line @next/next/no-img-element -- 미리 줄여 둔 로고 */}
-                    <img src={asset(team.logo)} alt="" loading="lazy" className="size-full object-cover" />
+                    {team.logo ? (
+                      // eslint-disable-next-line @next/next/no-img-element -- 미리 줄여 둔 로고
+                      <img src={asset(team.logo)} alt="" loading="lazy" className="size-full object-cover" />
+                    ) : (
+                      <span aria-hidden className="grid size-full place-items-center text-[20px] font-bold text-fg-2 md:text-[26px]">
+                        {team.name}
+                      </span>
+                    )}
                   </div>
                   <div>
                     <p className="display text-[16px] leading-none text-fg-3 md:text-[18px]">TEAM 0{i + 1}</p>
