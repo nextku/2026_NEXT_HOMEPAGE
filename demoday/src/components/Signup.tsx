@@ -12,6 +12,7 @@ export function Signup({ nav = false }: { nav?: boolean }) {
     <a
       className={`btn squircle${nav ? " btn-nav" : ""}`}
       href={EVENT.registrationUrl}
+      data-track="signup"
       target="_blank"
       rel="noopener noreferrer"
     >
