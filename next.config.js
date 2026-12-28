@@ -1,3 +1,17 @@
+/*
+ * 데모데이 공개 사이트(이 레포의 demoday/)가 배포된 곳.
+ *
+ * 그 사이트는 Next 16 앱이라 이 앱과 따로 빌드되고 따로 배포된다. 방문자에게는
+ * www.next-ku.com/demoday 한 주소로 보이도록 아래 rewrites 가 요청을 넘긴다.
+ * 배포 주소가 바뀌면 Vercel 환경 변수 DEMODAY_ORIGIN 으로 덮어쓴다.
+ *
+ * 배포별 주소(next-demoday-<해시>-...vercel.app)는 Vercel 로그인으로 막혀 있다.
+ * 누구에게나 열리는 운영 주소만 적는다.
+ */
+const DEMODAY_ORIGIN = (
+    process.env.DEMODAY_ORIGIN || "https://next-demoday.vercel.app"
+).replace(/\/$/, "");
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
     typescript: { ignoreBuildErrors: true },
@@ -97,6 +111,22 @@ const nextConfig = {
                 source: "/activities/components/:path*",
                 destination: "/activities",
                 permanent: true,
+            },
+        ];
+    },
+    async rewrites() {
+        /*
+         * /demoday 와 그 아래 전부(화면, 이미지, 스크립트)를 데모데이 사이트로 넘긴다.
+         * 그쪽은 basePath 가 /demoday 라서 자기 파일도 전부 /demoday 아래에서 찾는다.
+         *
+         * 이 앱에 같은 주소의 화면은 없다. /api/demoday, /members/demoday,
+         * /activities/demoday 는 /demoday 로 시작하지 않으므로 걸리지 않는다.
+         */
+        return [
+            { source: "/demoday", destination: `${DEMODAY_ORIGIN}/demoday` },
+            {
+                source: "/demoday/:path*",
+                destination: `${DEMODAY_ORIGIN}/demoday/:path*`,
             },
         ];
     },

@@ -142,3 +142,18 @@ export const More = styled.div`
   max-width: 132rem;
   margin: clamp(3.2rem, 4vw, 4.8rem) auto 0;
 `;
+
+/**
+ * 사진 띠에 이어지는 구역(홈의 Demo Day). 위 구역의 아래 여백이 이미 있어서
+ * 위 여백은 두지 않는다. 둘이 한 묶음으로 읽힌다.
+ */
+export const Sequel = styled(Wrap)`
+  padding-top: 0;
+`;
+
+/** 제목 아래의 큰 칸 하나. 다른 구역의 본문 폭과 같다. */
+export const Feature = styled.div`
+  width: 100%;
+  max-width: 132rem;
+  margin: clamp(3.2rem, 4vw, 4.8rem) auto 0;
+`;

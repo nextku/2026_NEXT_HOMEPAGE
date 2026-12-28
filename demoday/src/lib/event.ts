@@ -1,0 +1,386 @@
+/**
+ * 행사의 사실. 화면은 전부 여기서 읽는다(DESIGN.md 8).
+ * 출처는 Figma "NEXT 15기"의 표지와 행사 개요다. 거기 없는 사실은 적지 않는다.
+ */
+export const EVENT = {
+  title: "NEXT 15기 데모데이",
+  concept: "출항",
+  tagline: "만든 것을 세상에 내보내는\n사람들의 무대",
+  lead: "15기가 8주 동안 만든 제품을 세상에 내보내는 날입니다.",
+  /** 한국 시간. 남은 시간은 이 값으로 센다. */
+  startsAt: "2027-01-23T12:30:00+09:00",
+  endsAt: "2027-01-23T17:30:00+09:00",
+  dateDisplay: "2027. 01. 23",
+  dateLong: "2027년 1월 23일(토) 12:30 ~ 17:30",
+  dayTime: "토요일 12:30",
+  venue: "디캠프 선릉 6층 이벤트홀",
+  presenting: "15기 6팀",
+  format: "키노트 · 팀 피칭 · VC 심사 · 시상 · 네트워킹",
+  audience: "학회원 · 알럼나이 · 창업가 · 예비 창업자 · VC",
+  scale: "100 ~ 130명",
+  host: "고려대학교 소프트웨어 창업학회 NEXT",
+  contact: "nextku.contact@gmail.com",
+  /**
+   * 이벤터스 행사 페이지 주소. 비어 있으면 신청 버튼 대신 "곧 열립니다"를 보여준다.
+   * 주소가 나오면 배포 환경변수 NEXT_PUBLIC_REGISTRATION_URL 에 넣는다(비밀이 아니다).
+   */
+  registrationUrl: process.env.NEXT_PUBLIC_REGISTRATION_URL ?? "",
+} as const;
+
+/**
+ * 학회의 연락처와 바깥 링크. 푸터가 읽는다.
+ * NEXT 사이트(www.next-ku.com) 푸터와 같은 값이다. 한쪽이 바뀌면 함께 고친다.
+ * 사람 이름과 전화는 대표 한 사람만 적는다(DESIGN.md 7).
+ */
+export const ORG = {
+  home: "https://www.next-ku.com",
+  representative: { name: "이성민", phone: "010-8693-1884" },
+  /** 큰 영문으로 적는 채널. 새 창으로 나간다. */
+  channels: [
+    { label: "Instagram", name: "인스타그램", icon: "instagram", href: "https://www.instagram.com/next_koreauniv/" },
+    { label: "LinkedIn", name: "링크드인", icon: "linkedin", href: "https://www.linkedin.com/company/nextxlikelion/" },
+  ],
+  /** NEXT 사이트의 화면. 같은 사이트로 보고 같은 창에서 연다. */
+  pages: [
+    { label: "학회 홈페이지", href: "https://www.next-ku.com" },
+    { label: "지원 안내", href: "https://www.next-ku.com/join" },
+    { label: "개인정보처리방침", href: "https://www.next-ku.com/privacy" },
+    { label: "이용약관", href: "https://www.next-ku.com/terms" },
+  ],
+} as const;
+
+/** 순서대로 일어나는 다섯 가지. 점 그림과 짝이다. */
+export const PARTS = [
+  { icon: "mic", title: "키노트", detail: "먼저 창업한 두 분이 강연합니다." },
+  {
+    icon: "rocket",
+    title: "팀 피칭",
+    detail: "여섯 팀이 7분 발표하고 7분 질문받습니다.",
+  },
+  {
+    icon: "check",
+    title: "VC 심사",
+    detail: "심사위원단이 심사하고 총평합니다.",
+  },
+  {
+    icon: "trophy",
+    title: "시상",
+    detail: "심사 결과를 발표하고 수상 팀을 시상합니다.",
+  },
+  {
+    icon: "people",
+    title: "네트워킹",
+    detail: "SHIP 부스에서 팀과 참석자가 만납니다.",
+  },
+] as const;
+
+/** 지난 데모데이. 사진은 NEXT 홈페이지(/activities)에 공개된 것이다. */
+export const PAST = [
+  {
+    src: "/past/2026-audience.webp",
+    alt: "발표를 듣는 참석자들",
+    caption: "2026 데모데이",
+  },
+  {
+    src: "/past/2024-pitch.webp",
+    alt: "무대에서 발표하는 학회원",
+    caption: "2024 데모데이",
+  },
+  {
+    src: "/past/2024-group.webp",
+    alt: "행사를 마치고 찍은 단체 사진",
+    caption: "2024 데모데이",
+  },
+  {
+    src: "/past/2026-award.webp",
+    alt: "대상을 받은 팀",
+    caption: "2026 데모데이",
+  },
+  {
+    src: "/past/2024-award.webp",
+    alt: "대상을 받은 팀",
+    caption: "2024 데모데이",
+  },
+] as const;
+
+/**
+ * 키노트 연사. 사진은 Figma "NEXT 15기"에 대표가 넣어 둔 것이다.
+ * 직함은 2026-12-28 에 공개 기사로 확인했다(이태양: 2024년 9월 베이스 각자 대표 선임).
+ */
+export const SPEAKERS = [
+  {
+    name: "이동건",
+    role: "마이리얼트립 대표",
+    note: "2012년 마이리얼트립을 창업했습니다.",
+    photo: "/people/lee-donggeon.webp",
+    focus: "64% 30%",
+  },
+  {
+    name: "이태양",
+    role: "베이스벤처스 대표",
+    note: "토스 공동창업자입니다.",
+    photo: "/people/lee-taeyang.webp",
+    focus: "50% 30%",
+  },
+] as const;
+
+export const KEYNOTE = { time: "13:10 ~ 13:50", topic: "창업 경험" } as const;
+
+/**
+ * 타임테이블. major 는 크게, 나머지는 작게 적는다. detail 이 없는 키노트는 연사를 싣는다.
+ *
+ * 바탕은 Figma "08 프로그램 (안)" 이다. 2026-12-28 대표 결정으로 거기서 달라진 것:
+ * 키노트 연사가 두 분(20분씩)이라 키노트를 60분에서 40분으로 줄였다. 남은 20분은 본 행사가
+ * 일찍 끝나지 않도록 팀 피칭 2부(45분 → 60분, 1부와 같게)와 그 앞 휴식(10분 → 15분)에 돌렸다.
+ * 16:20 이후는 Figma 와 같다.
+ */
+export const SCHEDULE = [
+  {
+    time: "12:30",
+    title: "접수",
+    detail: "참관객 입장, SHIP 부스 관람",
+    major: false,
+    icon: null,
+  },
+  {
+    time: "13:00",
+    title: "오프닝",
+    detail: "학회장 인사, 심사위원 소개",
+    major: false,
+    icon: null,
+  },
+  { time: "13:10", title: "키노트", detail: null, major: true, icon: "mic" },
+  {
+    time: "13:50",
+    title: "휴식",
+    detail: "SHIP 부스 관람",
+    major: false,
+    icon: null,
+  },
+  {
+    time: "14:05",
+    title: "팀 피칭 1부",
+    detail: "3팀. 팀당 발표 7분, 질의응답 7분",
+    major: true,
+    icon: "rocket",
+  },
+  {
+    time: "15:05",
+    title: "휴식",
+    detail: "SHIP 부스 관람",
+    major: false,
+    icon: null,
+  },
+  {
+    time: "15:20",
+    title: "팀 피칭 2부",
+    detail: "3팀. 팀당 발표 7분, 질의응답 7분",
+    major: true,
+    icon: "rocket",
+  },
+  {
+    time: "16:20",
+    title: "심사 집계",
+    detail: "SHIP 부스 관람",
+    major: false,
+    icon: null,
+  },
+  {
+    time: "16:30",
+    title: "심사 총평과 시상",
+    detail: "심사위원 총평, 수상 팀 발표",
+    major: true,
+    icon: "trophy",
+  },
+  {
+    time: "16:55",
+    title: "네트워킹",
+    detail: "SHIP 부스, 참석자 교류. 17:30 종료",
+    major: true,
+    icon: "people",
+  },
+] as const;
+
+export const SCHEDULE_END = "17:30";
+export const SCHEDULE_NOTE = "시간과 순서는 확정 후 다시 안내드립니다.";
+
+/** 참가 팀. 2026-12-15 키노트 연사용 소개 자료 "09 참가 팀" 의 이름, 분야, 소개, 로고. */
+export const TEAMS = [
+  {
+    name: "BeAnswer",
+    field: "해외 GEO 마케팅",
+    pitch: "외국인 고객이 AI 검색에서 국내 매장을 찾도록 콘텐츠를 만들고 최적화합니다.",
+    logo: "/teams/beanswer.webp",
+  },
+  {
+    name: "베토벤",
+    field: "음악 · AI",
+    pitch: "AI로 만든 음원을 프로듀서가 바로 고칠 수 있는 DAW 프로젝트 파일로 바꿔 줍니다.",
+    logo: null,
+  },
+  {
+    name: "비커밍",
+    field: "뷰티 · 헤어",
+    pitch: "미용실에 가기 전, 저장해 둔 디자이너의 작품을 내 사진에 입혀 보고 고르게 합니다.",
+    logo: "/teams/becoming.webp",
+  },
+  {
+    name: "Dedeia",
+    field: "3D 렌더",
+    pitch: "PC방의 빈 좌석 컴퓨터로 마감이 급한 3D 작업자의 렌더를 대신 끝내 줍니다.",
+    logo: "/teams/dedeia.webp",
+  },
+  {
+    name: "Simple Type",
+    field: "패션 · AI 에이전트",
+    pitch: "마음에 드는 옷을 본 순간부터 내 옷장에 오기까지, 그 사이를 없애는 패션 쇼핑 에이전트입니다.",
+    logo: "/teams/simpletype.webp",
+  },
+  {
+    name: "B&B",
+    field: "뷰티 커머스",
+    pitch: "화장품 브랜드 엘아워의 광고 영상과 바이럴 채널을 맡아 판매를 늘리고 수익을 나눕니다.",
+    logo: "/teams/bnb.webp",
+  },
+] as const;
+
+export const TEAMS_NOTE = "팀 이름과 아이템은 데모데이까지 바뀔 수 있습니다.";
+
+/** 참석자. 소개 자료 "04 참석자". */
+export const AUDIENCE = [
+  {
+    who: "15기 학회원과 운영진",
+    detail: "프로덕트를 직접 만들고 발표하는 6팀",
+  },
+  {
+    who: "알럼나이",
+    detail: "250명 이상의 네트워크. 창업자와 현업 개발자, 기획자",
+  },
+  { who: "창업가", detail: "스타트업을 운영하는 현직 창업가" },
+  { who: "예비 창업자", detail: "타 대학 창업학회와 창업에 관심 있는 대학생" },
+  { who: "VC와 심사위원", detail: "심사위원단과 참관 투자자" },
+] as const;
+
+/**
+ * 알럼나이 기업. 소개 자료 "06 알럼나이". 사람 이름은 싣지 않는다.
+ * 로고는 칸 없이 흰 한 가지 색으로 선다. public/alumni 의 파일은 소개 자료의 로고를
+ * 투명 바탕의 흰색으로 바꾼 것이다(조코딩만 그림이라 색만 뺀다: photo).
+ * box 는 글줄 높이를 68 로 볼 때 로고가 차지하는 폭과 높이다.
+ */
+export const ALUMNI = [
+  {
+    name: "Sume",
+    fact: "Founders Inc, 카카오벤처스 등 투자",
+    logo: "/alumni/sume.webp",
+    box: [236, 68],
+    photo: false,
+  },
+  {
+    name: "천명",
+    fact: "시리즈A 50억 원 · 알토스벤처스 주도",
+    logo: "/alumni/chunmyung.webp",
+    box: [131, 68],
+    photo: false,
+  },
+  {
+    name: "탈잉",
+    fact: "누적 투자 190억 원",
+    logo: "/alumni/taling.webp",
+    box: [87, 60],
+    photo: false,
+  },
+  {
+    name: "테르밋",
+    fact: "시드 투자 · 매쉬업벤처스",
+    logo: "/alumni/thermit.webp",
+    box: [296, 68],
+    photo: false,
+  },
+  {
+    name: "어보브테크",
+    fact: "월 매출 1.5억 원 · 크릿벤처스USA 등 투자",
+    logo: "/alumni/abovetech.webp",
+    box: [236, 38],
+    photo: false,
+  },
+  {
+    name: "메셔",
+    fact: "ETHSanFrancisco 2022 공동 우승",
+    logo: "/alumni/mesher.webp",
+    box: [302, 48],
+    photo: false,
+  },
+  {
+    name: "AILO",
+    fact: "시드 투자 · 포스텍홀딩스",
+    logo: "/alumni/ailo.webp",
+    box: [239, 68],
+    photo: false,
+  },
+  {
+    name: "ZD벤처스",
+    fact: "1호 펀드 43.6억 원 · 28곳 투자",
+    logo: "/alumni/zd.webp",
+    box: [159, 68],
+    photo: false,
+  },
+  {
+    name: "조코딩",
+    fact: "프라이머 투자 · 크리에이터 펀드 1호",
+    logo: "/alumni/jocoding.webp",
+    box: [68, 68],
+    photo: true,
+  },
+  {
+    name: "대봉유통",
+    fact: "시드 투자 · 매쉬업벤처스, ZD벤처스",
+    logo: "/alumni/daebong.webp",
+    box: [300, 64],
+    photo: false,
+  },
+  {
+    name: "론프라",
+    fact: "더벤처스 투자 · TIPS 선정",
+    logo: "/alumni/loanfra.webp",
+    box: [258, 56],
+    photo: false,
+  },
+  {
+    name: "스페이스점프",
+    fact: "시드 투자 · 나눔엔젤스",
+    logo: "/alumni/spacejump.webp",
+    box: [307, 46],
+    photo: false,
+  },
+] as const;
+
+/** 파트너. NEXT 홈페이지(constants/partners.ts)에 실린 곳과 같다. */
+export const PARTNERS = [
+  { label: "베이스벤처스", src: "/partners/bass.png" },
+  { label: "퓨처플레이", src: "/partners/futureplay.png" },
+  { label: "매쉬업벤처스", src: "/partners/mashup_ventures.svg" },
+  { label: "디캠프", src: "/partners/dcamp.png" },
+  { label: "어보브테크", src: "/partners/abovetech.webp" },
+  { label: "메셔", src: "/partners/mesher.png" },
+  { label: "논스(nonce)", src: "/partners/nonce.png" },
+  { label: "데스커", src: "/partners/desker.svg" },
+  { label: "스트롱벤처스", src: "/partners/strongventures.png" },
+  { label: "ZUZU", src: "/partners/zuzu.png" },
+  { label: "래티스", src: "/partners/lattice.svg" },
+  { label: "테르밋", src: "/partners/thermit.svg" },
+  { label: "스페이스점프", src: "/partners/spacejump.png" },
+  { label: "Sume", src: "/partners/sume.png" },
+  {
+    label: "고려대 경영대학 스타트업 스테이션",
+    src: "/partners/startupStation.png",
+  },
+  { label: "고려대학교 크림슨창업지원단", src: "/partners/crimson.png" },
+  { label: "고려대학교 산학협력단", src: "/partners/koreaindustry.jpeg" },
+  { label: "고려대 안암동 캠퍼스타운", src: "/partners/campusTown.png" },
+] as const;
+
+/** 오시는 길. 주소는 디캠프 행사 안내(이벤터스)의 표기와 같다. */
+export const VENUE = {
+  address: "서울 강남구 선릉로 551 디캠프 선릉 6층",
+  mapUrl: "https://map.naver.com/p/search/%EB%94%94%EC%BA%A0%ED%94%84%20%EC%84%A0%EB%A6%89",
+} as const;

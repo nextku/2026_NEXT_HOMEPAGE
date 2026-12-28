@@ -30,6 +30,7 @@ const VCS = [
   { name: "Startup Station", src: startupStation, scale: 1.5 },
 ];
 import { DemoItem } from "constants/demo";
+import { SEASON, SEASON_DEMODAY } from "constants/season";
 
 /**
  * 데모데이 탭.
@@ -65,6 +66,23 @@ export default function Demoday() {
             과정에서 받은 투자심사역 분들의 피드백과 알럼나이 분들의 도움과 함께
             학회 이후의 후속 창업 여부를 결정합니다.
           </A.Body>
+          {/* 이번 기수 데모데이의 공개 사이트. 이 앱 밖이라 next/link 가 아닌 a 로 연다. */}
+          <A.Onward href={SEASON_DEMODAY.site}>
+            <span>
+              {SEASON.generation}기 데모데이 {SEASON_DEMODAY.title} 보기
+            </span>
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2.2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M5 12h13M12.5 6l6 6-6 6" />
+            </svg>
+          </A.Onward>
         </A.Copy>
         <A.MediaSlider>
           <SessionSlider

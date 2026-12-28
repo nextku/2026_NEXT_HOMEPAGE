@@ -1,0 +1,26 @@
+.root {
+  display: inline-block;
+}
+
+.row {
+  display: inline-flex;
+  align-items: baseline;
+  white-space: nowrap;
+}
+
+/* 숫자는 Big Shoulders, 단위는 한글 서체로 작게(DESIGN.md 5). */
+.num {
+  font-size: clamp(40px, 4.4cqw, 64px);
+  line-height: 1;
+}
+
+.unit {
+  margin: 0 0.7em 0 0.2em;
+  font-size: 15px;
+  color: var(--fg-2);
+}
+
+.done {
+  font-size: 20px;
+  font-weight: 700;
+}

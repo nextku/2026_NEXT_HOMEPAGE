@@ -267,6 +267,44 @@ export const Body = styled.p`
   }
 `;
 
+/**
+ * 본문 아래에서 다른 화면으로 이어 주는 링크 한 줄. 밝은 바탕용이다.
+ * 버튼 모양을 만들지 않고 밑줄과 화살표로만 링크임을 알린다(홈의 MoreBtn 과 같다).
+ */
+export const Onward = styled.a`
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-height: 4.4rem;
+  margin-top: 1.2rem;
+  font-size: 1.5rem;
+  font-weight: 600;
+  letter-spacing: -0.025em;
+  color: #17150f;
+
+  & span {
+    box-shadow: inset 0 -1px 0 #cfc8bc;
+    transition: box-shadow 0.18s ease;
+  }
+  & svg {
+    width: 1.5rem;
+    height: 1.5rem;
+    transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  @media (any-hover: hover) {
+    &:hover span {
+      box-shadow: inset 0 -1px 0 #f7941e;
+    }
+    &:hover svg {
+      transform: translateX(4px);
+    }
+  }
+  &:focus-visible {
+    outline: 2px solid #f7941e;
+    outline-offset: 4px;
+  }
+`;
 
 /* ------------------------------------------------------------------ */
 /* VC 로고 마퀴                                                         */

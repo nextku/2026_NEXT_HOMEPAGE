@@ -17,6 +17,11 @@ module.exports = {
         "/home",
         "/404",
     ],
+    // /demoday 는 이 앱의 화면이 아니라 넘김 규칙(next.config.js)으로 열리는
+    // 데모데이 사이트다. pages/ 에 없어 자동으로 잡히지 않으므로 직접 넣는다.
+    additionalPaths: async (config) => [
+        await config.transform(config, "/demoday"),
+    ],
     robotsTxtOptions: {
         policies: [
             { userAgent: "*", allow: "/" },
