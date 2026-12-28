@@ -232,7 +232,7 @@ export const SEASON_LOG: SeasonEntry[] = [
 export const SEASON_DEMODAY = {
   label: "NEXT 15기 데모데이",
   title: "출항(Ship)",
-  tagline: "만든 것을 세상에 내보내는 사람들의 무대",
+  tagline: "세상에 없던 시작, 새로운 길을 향해",
   /**
    * 데모데이 공개 사이트. 이 앱의 화면이 아니라 따로 배포된 demoday/ 로 넘어간다
    * (next.config.js 의 rewrites). next/link 가 아니라 <a> 로 연다.

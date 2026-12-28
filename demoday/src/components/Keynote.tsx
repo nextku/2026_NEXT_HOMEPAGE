@@ -11,7 +11,7 @@ export function Keynote() {
         <SectionHead
           id="keynote-title"
           label="Keynote"
-          title="먼저 창업한 두 분이 강연합니다."
+          title="선배 창업가의 창업 이야기"
           lead={`${KEYNOTE.time} · 주제는 ${KEYNOTE.topic}입니다.`}
         />
         <ul className="mt-9 grid gap-4 md:mt-14 md:grid-cols-2 md:gap-6">

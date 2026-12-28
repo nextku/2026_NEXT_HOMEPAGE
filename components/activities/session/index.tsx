@@ -34,8 +34,8 @@ export default function Session() {
   return (
     <A.Section className="mount">
       <A.Intro>
-        <h2>매주 모여서 배웁니다</h2>
-        <p>개발과 창업, 두 축을 나란히 가져갑니다.</p>
+        <h2>개발과 창업을 함께 배웁니다</h2>
+        <p>수요일에는 개발 세션, 토요일에는 창업 세션이 열립니다.</p>
       </A.Intro>
 
       <A.List>

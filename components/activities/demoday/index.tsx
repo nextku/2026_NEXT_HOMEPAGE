@@ -49,8 +49,8 @@ export default function Demoday() {
   return (
     <A.Section className="mount">
       <A.Intro>
-        <h2>만든 것을 심사받습니다</h2>
-        <p>메이저 VC 투자심사역 앞에서 발표하고, 그 다음을 결정합니다.</p>
+        <h2>우리 서비스를 소개합니다</h2>
+        <p>실제 아이템을 들고 메이저 VC 투자심사역과 관객 앞에 섭니다.</p>
       </A.Intro>
 
       <A.Item>

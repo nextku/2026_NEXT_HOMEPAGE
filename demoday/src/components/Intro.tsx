@@ -16,7 +16,7 @@ export function Intro() {
             id="intro-title"
             label="Demo Day"
             title={EVENT.lead}
-            lead="매 기수의 마지막 날, 만든 사람이 직접 무대에 올라 제품을 보여 줍니다."
+            lead="한 기수를 마무리하며, 각 팀이 직접 만든 제품을 소개합니다."
           />
         </div>
       </div>

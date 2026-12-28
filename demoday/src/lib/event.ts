@@ -5,8 +5,8 @@
 export const EVENT = {
   title: "NEXT 15기 데모데이",
   concept: "출항",
-  tagline: "만든 것을 세상에 내보내는\n사람들의 무대",
-  lead: "15기가 8주 동안 만든 제품을 세상에 내보내는 날입니다.",
+  tagline: "세상에 없던 시작,\n새로운 길을 향해",
+  lead: "15기가 8주 동안 만든 제품을 처음 공개합니다.",
   /** 한국 시간. 남은 시간은 이 값으로 센다. */
   startsAt: "2027-01-23T12:30:00+09:00",
   endsAt: "2027-01-23T17:30:00+09:00",
@@ -51,7 +51,7 @@ export const ORG = {
 
 /** 순서대로 일어나는 다섯 가지. 점 그림과 짝이다. */
 export const PARTS = [
-  { icon: "mic", title: "키노트", detail: "먼저 창업한 두 분이 강연합니다." },
+  { icon: "mic", title: "키노트", detail: "선배 창업가의 창업 이야기" },
   {
     icon: "rocket",
     title: "팀 피칭",
@@ -202,7 +202,7 @@ export const SCHEDULE = [
 ] as const;
 
 export const SCHEDULE_END = "17:30";
-export const SCHEDULE_NOTE = "시간과 순서는 확정 후 다시 안내드립니다.";
+export const SCHEDULE_NOTE = "시간과 순서는 현장 상황에 따라 변동될 수 있습니다.";
 
 /**
  * 참가 팀. 2026-12-15 키노트 연사용 소개 자료 "09 참가 팀" 의 이름, 분야, 소개, 로고.
