@@ -28,6 +28,28 @@ export const EVENT = {
 } as const;
 
 /**
+ * 유입 경로별 신청 주소. 이 사이트에 `?utm_source=kakao` 처럼 들어온 사람은 신청 버튼도
+ * 이벤터스의 같은 채널 추적 링크로 나간다. 그래서 사이트 통계의 유입 경로와 이벤터스의
+ * UTM 통계가 같은 채널로 이어진다. 표에 없는 경로와 직접 방문은 EVENT.registrationUrl
+ * (홈페이지 배너)로 나간다. 이벤터스 UTM 설정(2026-12-28)과 짝이라 한쪽을 바꾸면 함께 고친다.
+ */
+export const SIGNUP_BY_SOURCE: Record<string, string> = {
+  kakao: "https://event-us.kr/m/143634/66969",
+  instagram: "https://event-us.kr/m/143634/66966",
+  linkedin: "https://event-us.kr/m/143634/66968",
+  coldmail: "https://event-us.kr/m/143634/66970",
+};
+
+/** 같은 채널을 다르게 적은 것. */
+export const SOURCE_ALIAS: Record<string, string> = {
+  kakaotalk: "kakao",
+  insta: "instagram",
+  ig: "instagram",
+  mail: "coldmail",
+  email: "coldmail",
+};
+
+/**
  * 학회의 연락처와 바깥 링크. 푸터가 읽는다.
  * NEXT 사이트(www.next-ku.com) 푸터와 같은 값이다. 한쪽이 바뀌면 함께 고친다.
  * 사람 이름과 전화는 대표 한 사람만 적는다(DESIGN.md 7).
