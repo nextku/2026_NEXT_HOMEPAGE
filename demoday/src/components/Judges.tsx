@@ -11,6 +11,8 @@ import { SectionHead } from "./SectionHead";
  */
 const em = (n: number) => `${n / 68}em`;
 const REVIEW = SCHEDULE.find((row) => row.title.startsWith("심사 총평"));
+/** 제목에 쓰는 인원. 다섯 분을 넘기면 숫자로 적는다. */
+const COUNT = ["", "한", "두", "세", "네", "다섯"][JUDGES.length] ?? `${JUDGES.length}`;
 
 export function Judges() {
   return (
@@ -19,11 +21,12 @@ export function Judges() {
         <SectionHead
           id="judges-title"
           label="Judges"
-          title="세 분의 심사위원이 함께합니다."
+          title={`${COUNT} 분의 심사위원이 함께합니다.`}
           lead={REVIEW ? `심사 총평과 시상은 ${REVIEW.time} 에 있습니다.` : undefined}
         />
         <Reveal className="stagger mt-9 md:mt-14">
-          <ul className="grid gap-y-7 md:grid-cols-3 md:gap-x-10">
+          {/* 네 분이라 중간 폭에서는 두 줄, 넓은 화면에서는 한 줄이다. */}
+          <ul className="grid gap-y-7 md:grid-cols-2 md:gap-x-10 md:gap-y-14 lg:grid-cols-4 lg:gap-x-8">
             {JUDGES.map((judge, i) => (
               <li
                 key={judge.name}
@@ -34,7 +37,7 @@ export function Judges() {
                   <p aria-hidden className="display text-[16px] leading-none text-fg-3 md:text-[18px]">
                     JUDGE 0{i + 1}
                   </p>
-                  <h3 className="head mt-1.5 text-[clamp(40px,6.2vw,76px)] leading-[1.1]">{judge.name}</h3>
+                  <h3 className="head mt-1.5 text-[clamp(40px,5.6vw,72px)] leading-[1.1]">{judge.name}</h3>
                   <p className="mt-1 text-[18px] font-bold text-fg-2 md:mt-2 md:text-[22px]">{judge.org}</p>
                 </div>
                 {/* 글줄 하나의 높이(1em)에 로고를 세운다. 알럼나이 구역과 같은 방식이다. */}
