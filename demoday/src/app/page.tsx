@@ -3,6 +3,7 @@ import { Audience } from "@/components/Audience";
 import { Closing } from "@/components/Closing";
 import { Hero } from "@/components/Hero";
 import { Intro } from "@/components/Intro";
+import { Judges } from "@/components/Judges";
 import { Keynote } from "@/components/Keynote";
 import { Partners } from "@/components/Partners";
 import { SiteFooter } from "@/components/SiteFooter";
@@ -22,6 +23,7 @@ export default function Home() {
         <Keynote />
         <Timetable />
         <Teams />
+        <Judges />
         <Audience />
         <Alumni />
         <Partners />
