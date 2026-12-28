@@ -1,3 +1,4 @@
+import { asset } from "@/lib/asset";
 import { EVENT, VENUE } from "@/lib/event";
 import { DotWord } from "./DotWord";
 import { Reveal } from "./Reveal";
@@ -15,9 +16,9 @@ export function Closing() {
           <div className="mt-8 grid gap-x-12 gap-y-8 md:mt-12 md:grid-cols-[1fr_auto] md:items-end">
             <div>
               <h2 id="closing-title" className="head text-[clamp(28px,4.4vw,56px)]">
-                <time dateTime={EVENT.startsAt}>1월 23일 토요일 12시 30분,</time>
+                <time dateTime={EVENT.startsAt}>1월 23일</time>, 디캠프 선릉에서
                 <br />
-                디캠프 선릉에서 만납니다.
+                세상에 없던 시작을 함께하세요.
               </h2>
               <p className="mt-4 text-[16px] text-fg-2 md:text-[19px]">
                 {VENUE.address} 이벤트홀
@@ -30,6 +31,17 @@ export function Closing() {
                   지도 열기<span aria-hidden>&nbsp;↗</span>
                   <span className="sr-only">(네이버 지도, 새 창)</span>
                 </a>
+              </p>
+              <p className="mt-5 flex items-center gap-3 text-[15px] font-semibold text-fg-2 md:mt-6 md:gap-4 md:text-[17px]">
+                {VENUE.sponsorLabel}
+                {/* eslint-disable-next-line @next/next/no-img-element -- 디캠프 공식 로고 파일을 그대로 싣는다 */}
+                <img
+                  src={asset(VENUE.sponsorLogo)}
+                  alt={VENUE.sponsorName}
+                  width={489}
+                  height={120}
+                  className="h-[32px] w-auto md:h-[40px]"
+                />
               </p>
             </div>
             <Signup />

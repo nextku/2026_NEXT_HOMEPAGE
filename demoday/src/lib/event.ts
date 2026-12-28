@@ -5,8 +5,8 @@
 export const EVENT = {
   title: "NEXT 15기 데모데이",
   concept: "출항",
-  tagline: "만든 것을 세상에 내보내는\n사람들의 무대",
-  lead: "15기가 8주 동안 만든 제품을 세상에 내보내는 날입니다.",
+  tagline: "세상에 없던 시작,\n새로운 길을 향해",
+  lead: "15기가 8주 동안 만든 제품을 처음 공개합니다.",
   /** 한국 시간. 남은 시간은 이 값으로 센다. */
   startsAt: "2027-01-23T12:30:00+09:00",
   endsAt: "2027-01-23T17:30:00+09:00",
@@ -51,7 +51,7 @@ export const ORG = {
 
 /** 순서대로 일어나는 다섯 가지. 점 그림과 짝이다. */
 export const PARTS = [
-  { icon: "mic", title: "키노트", detail: "먼저 창업한 두 분이 강연합니다." },
+  { icon: "mic", title: "키노트", detail: "선배 창업가의 창업 이야기" },
   {
     icon: "rocket",
     title: "팀 피칭",
@@ -202,7 +202,7 @@ export const SCHEDULE = [
 ] as const;
 
 export const SCHEDULE_END = "17:30";
-export const SCHEDULE_NOTE = "시간과 순서는 확정 후 다시 안내드립니다.";
+export const SCHEDULE_NOTE = "시간과 순서는 현장 상황에 따라 변동될 수 있습니다.";
 
 /**
  * 참가 팀. 2026-12-15 키노트 연사용 소개 자료 "09 참가 팀" 의 이름, 분야, 소개, 로고.
@@ -383,12 +383,16 @@ export const ALUMNI = [
  * 파트너. NEXT 홈페이지(constants/partners.ts)에 실린 곳과 같다.
  * 디캠프 로고는 디캠프가 준 공식 파일(dcamp_Logo_RGB_Orange.svg)을 그대로 쓴다.
  * 색, 비율, 모양을 바꾸지 않는다(디캠프 요청).
+ * `caption` 은 로고와 함께 적어야 하는 말이다. 디캠프는 로고만 따로 싣지 못하고
+ * "공간후원" 을 붙여야 한다(디캠프 대관 가이드라인 2026.04, 홍보물 제작 가이드).
  */
-export const PARTNERS = [
+export type Partner = { label: string; src: string; caption?: string };
+
+export const PARTNERS: readonly Partner[] = [
   { label: "베이스벤처스", src: "/partners/bass.png" },
   { label: "퓨처플레이", src: "/partners/futureplay.png" },
   { label: "매쉬업벤처스", src: "/partners/mashup_ventures.svg" },
-  { label: "디캠프", src: "/partners/dcamp.svg" },
+  { label: "디캠프", src: "/partners/dcamp.svg", caption: "공간후원" },
   { label: "어보브테크", src: "/partners/abovetech.webp" },
   { label: "메셔", src: "/partners/mesher.png" },
   { label: "논스(nonce)", src: "/partners/nonce.png" },
@@ -406,10 +410,16 @@ export const PARTNERS = [
   { label: "고려대학교 크림슨창업지원단", src: "/partners/crimson.png" },
   { label: "고려대학교 산학협력단", src: "/partners/koreaindustry.jpeg" },
   { label: "고려대 안암동 캠퍼스타운", src: "/partners/campusTown.png" },
-] as const;
+];
 
-/** 오시는 길. 주소는 디캠프 행사 안내(이벤터스)의 표기와 같다. */
+/**
+ * 오시는 길. 주소는 디캠프 행사 안내(이벤터스)의 표기와 같다.
+ * `sponsorLogo` 는 어두운 바탕용 공식 파일(dcamp_Logo_RGB_White.svg)이고 고치지 않는다.
+ */
 export const VENUE = {
+  sponsorLabel: "공간후원",
+  sponsorName: "디캠프",
+  sponsorLogo: "/partners/dcamp-white.svg",
   address: "서울 강남구 선릉로 551 디캠프 선릉 6층",
   mapUrl: "https://map.naver.com/p/search/%EB%94%94%EC%BA%A0%ED%94%84%20%EC%84%A0%EB%A6%89",
 } as const;

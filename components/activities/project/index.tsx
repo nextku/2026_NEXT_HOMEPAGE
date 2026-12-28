@@ -78,8 +78,8 @@ export default function Project() {
   return (
     <A.Section className="mount">
       <A.Intro>
-        <h2>배운 것을 바로 씁니다</h2>
-        <p>한 학기 동안 네 번, 실제로 만들고 내놓습니다.</p>
+        <h2>실전 스타트업 프로젝트</h2>
+        <p>한 학기 동안 네 번, 직접 서비스를 만들어 봅니다.</p>
       </A.Intro>
 
       <A.List>

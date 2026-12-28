@@ -30,7 +30,7 @@ export function Timetable() {
         <SectionHead
           id="program-title"
           label="Program"
-          title="12시 30분에 열고 17시 30분에 마칩니다."
+          title="타임테이블"
           lead={SCHEDULE_NOTE}
         />
 
