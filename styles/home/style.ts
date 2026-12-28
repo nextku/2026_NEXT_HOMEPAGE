@@ -771,19 +771,130 @@ export const HeroFoot = styled.div`
 `;
 
 /**
- * 링크 두 개(이번 기수 활동, 데모데이 사이트)를 나란히 둔다. 둘 다 왼쪽 축에서
- * 시작하는 같은 문법의 글자라 무게가 같다. 좁은 화면에서는 한 줄씩 쌓인다.
+ * 표지 아래의 한 줄: 왼쪽에 이번 기수 활동 링크, 오른쪽에 데모데이 참관 신청.
+ * 좁은 화면에서는 왼쪽 축에 한 줄씩 쌓인다.
  */
 export const HeroLinks = styled.div`
   display: flex;
   flex-wrap: wrap;
   align-items: flex-end;
+  justify-content: space-between;
   gap: clamp(1.8rem, 3vh, 2.4rem) clamp(4rem, 6vw, 8rem);
   max-width: 132rem;
 
   /* 큰 화면에서 본문 폭(132rem)이 가운데로 모일 때 같이 따라간다 */
   @media (min-width: 152rem) {
     margin-left: calc((100% - 132rem) / 2);
+  }
+`;
+
+/**
+ * 데모데이 참관 신청. 탑승권 한 장이다(이번 데모데이의 이름이 '출항').
+ *
+ * 처음에는 옆의 활동 링크와 같은 문법의 글자 링크로 두었는데, 둘이 같은 무게라
+ * 데모데이가 눈에 들어오지 않았다(2026-12-28 대표 검토). 이 화면에서 지금 가장
+ * 알리고 싶은 것이라 주황으로 채운 하나뿐인 버튼으로 둔다.
+ *
+ * 왼쪽 쪽지에 날짜, 뜯는 선, 오른쪽에 할 일. 선 위아래의 반원 홈은 마스크로 판다.
+ */
+export const HeroTicket = styled.a`
+  --stub: 9.2rem;
+  --notch: 0.7rem;
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: stretch;
+  min-height: 6rem;
+  color: #111111;
+  background: ${THEME.ORANGE};
+  border-radius: 1.4rem;
+  -webkit-mask-image:
+    radial-gradient(
+      circle var(--notch) at var(--stub) 0,
+      transparent 96%,
+      #000
+    ),
+    radial-gradient(
+      circle var(--notch) at var(--stub) 100%,
+      transparent 96%,
+      #000
+    );
+  -webkit-mask-composite: source-in;
+  mask-image:
+    radial-gradient(
+      circle var(--notch) at var(--stub) 0,
+      transparent 96%,
+      #000
+    ),
+    radial-gradient(
+      circle var(--notch) at var(--stub) 100%,
+      transparent 96%,
+      #000
+    );
+  mask-composite: intersect;
+  transition:
+    transform 0.12s cubic-bezier(0.22, 1, 0.36, 1),
+    filter 0.16s cubic-bezier(0.22, 1, 0.36, 1);
+
+  & > span {
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    width: var(--stub);
+    padding-left: 1.8rem;
+    border-right: 0.15rem dashed rgba(17, 17, 17, 0.42);
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+  }
+  & > span b {
+    font-size: 2.2rem;
+    font-weight: 800;
+    letter-spacing: -0.03em;
+  }
+  & > span i {
+    margin-top: 0.5rem;
+    font-size: 1.2rem;
+    font-style: normal;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+  }
+  & > strong {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.8rem;
+    padding: 0 2.2rem 0 2rem;
+    font-size: clamp(1.8rem, 2vw, 2rem);
+    font-weight: 800;
+    letter-spacing: -0.03em;
+    white-space: nowrap;
+  }
+  & svg {
+    width: 0.9em;
+    height: 0.9em;
+    transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  &:active {
+    transform: scale(0.97);
+  }
+  @media (any-hover: hover) {
+    &:hover {
+      filter: brightness(1.07);
+    }
+    &:hover svg {
+      transform: translateX(5px);
+    }
+  }
+  /* 마스크가 바깥 윤곽선을 잘라내므로 안쪽에 그린다 */
+  &:focus-visible {
+    outline: 0.3rem solid #111111;
+    outline-offset: -0.6rem;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+    & svg {
+      transition: none;
+    }
   }
 `;
 
