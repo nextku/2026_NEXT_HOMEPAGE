@@ -63,6 +63,11 @@ body {
   outline-offset: 3px;
 }
 
+/* 내비로 도착한 구역은 초점만 받고 윤곽선은 그리지 않는다(lib/glide.ts). */
+section[tabindex="-1"]:focus {
+  outline: none;
+}
+
 @layer components {
   /* 큰 영문과 숫자. opsz 를 끝까지 올려 Display 컷을 쓴다. */
   .display {

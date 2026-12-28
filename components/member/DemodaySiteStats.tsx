@@ -109,6 +109,8 @@ const DETAIL: Record<string, string> = {
   keynote: "키노트로",
   program: "타임테이블로",
   teams: "참가 팀으로",
+  judges: "심사위원으로",
+  visit: "오시는 길로",
 };
 
 const say = (dict: Record<string, string>, v: string | null) =>
