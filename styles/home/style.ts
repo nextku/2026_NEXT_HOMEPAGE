@@ -742,9 +742,22 @@ export const HeroFoot = styled.div`
   left: 0;
   right: 0;
   bottom: 0;
-  /* 아래 섹션과 같은 좌우 여백 */
+  /*
+   * 좁은 화면(햄버거 메뉴)에서는 좌우 여백이 가운데 로고 글자의 왼쪽 끝과 맞는다.
+   */
   padding: 0 clamp(2.4rem, 8vw, 10rem)
     max(clamp(2.8rem, 6vh, 5.6rem), env(safe-area-inset-bottom));
+  /*
+   * 상단 내비가 보이는 폭부터는 내비(styles/components/header 의 NavBarContainer)와
+   * 같은 여백을 쓴다. 전에는 본문 폭(132rem)에 맞춰 두었는데, 넓은 화면에서 왼쪽
+   * 링크는 가장자리에 붙고 오른쪽 버튼은 화면 안쪽에 떠서 한쪽으로 쏠려 보였다
+   * (2026-12-28 대표 검토). 이 화면에서 눈에 보이는 축은 내비뿐이므로, 로고 아래에
+   * 링크, 메뉴 끝 아래에 버튼이 오게 네 귀퉁이를 맞춘다.
+   */
+  @media (min-width: 821px) {
+    padding-left: clamp(2.4rem, 5vw, 6.8rem);
+    padding-right: clamp(2.4rem, 5vw, 6.8rem);
+  }
   /*
    * 사진 아래쪽은 불꽃이라 밝다. 그 위에 흰 글자를 그냥 두면 읽히지 않는다.
    * 아래로 갈수록 어두워지게 깔아 글자를 받치고, 검은 다음 섹션으로 이어지게 한다.
@@ -780,12 +793,6 @@ export const HeroLinks = styled.div`
   align-items: flex-end;
   justify-content: space-between;
   gap: clamp(1.8rem, 3vh, 2.4rem) clamp(4rem, 6vw, 8rem);
-  max-width: 132rem;
-
-  /* 큰 화면에서 본문 폭(132rem)이 가운데로 모일 때 같이 따라간다 */
-  @media (min-width: 152rem) {
-    margin-left: calc((100% - 132rem) / 2);
-  }
 `;
 
 /**
@@ -874,6 +881,14 @@ export const HeroTicket = styled.a`
     transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
   }
 
+  /*
+   * 전역 규칙(GlobalStyle 의 a:hover, a:active)이 링크 글자를 주황으로 바꾼다.
+   * 이 버튼은 바탕이 주황이라 글자가 사라지므로 글자색을 지킨다.
+   */
+  &&&:hover,
+  &&&:active {
+    color: #111111;
+  }
   &:active {
     transform: scale(0.97);
   }
@@ -903,6 +918,15 @@ export const HeroLink = styled.a`
   display: block;
   width: fit-content;
   color: ${THEME.WHITE};
+
+  /*
+   * 옆에 버튼이 나란히 놓이는 폭에서는 큰 글자 줄의 가운데를 버튼 가운데에 맞춘다.
+   * 아래 끝을 맞추면 글자가 버튼보다 내려앉아 두 줄이 따로 놀았다.
+   * (버튼 높이 6rem - 글자 줄 높이) / 2 만큼 올린다.
+   */
+  @media (min-width: 640px) {
+    margin-bottom: calc((6rem - clamp(2.2rem, 2.8vw, 3rem) * 1.25) / 2);
+  }
 
   & small {
     display: block;
