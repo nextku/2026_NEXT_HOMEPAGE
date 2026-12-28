@@ -1,0 +1,554 @@
+/*
+ * 표지. Figma "01 표지"(1920 x 1080)를 시안의 1px(--u) 배수로 옮긴다.
+ * 그림판의 기준점은 시안의 y=148(가는 줄 아래)이고, 치수는 NEXT 홈페이지의
+ * /members/demoday 표지와 같다. 폭이 바뀌어도 로켓이 SH 와 P 사이에 선다.
+ *
+ * 스크롤 값은 Hero.tsx 가 두 변수로 적는다.
+ *   --p     표지를 지나간 정도, 0 ~ 1
+ *   --lift  로켓이 떠난 정도, 0 ~ 1 (--p 를 뒤로 갈수록 빨라지게 굽힌 값)
+ */
+
+.hero {
+  --p: 0;
+  --lift: 0;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  /* 넓은 화면에서 그림판의 끝이 곧 표지의 끝이다. 덮개가 끝줄을 다 덮도록 2px 남긴다. */
+  padding-bottom: 2px;
+  color: var(--fg);
+}
+
+/* 시안의 폭(1920)까지만 커진다. 좁은 화면은 시안의 왼쪽 1250u 만 잘라 SHIP 이 폭을 채운다. */
+.canvas {
+  position: relative;
+  container-type: inline-size;
+  max-width: 1920px;
+  margin: 0 auto;
+  padding-top: var(--nav-h);
+  --u: calc(100cqw / 1250);
+  --ox: 40;
+  --pad: 20px;
+  --mask-from: 18%;
+  --mask-to: 50%;
+}
+
+.scene {
+  position: relative;
+}
+
+/* ── 글줄 ─────────────────────────────────────────────────────────────── */
+
+.words {
+  position: relative;
+  z-index: 5;
+  padding: 14px var(--pad) 0;
+}
+
+/* 포스터의 잠금 구성: 학회 이름, NEXT 로고와 15th 한 줄, 점으로 찍은 DEMO DAY. */
+.org {
+  font-size: clamp(13px, 2.3cqw, 18px);
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.title {
+  display: grid;
+  justify-items: start;
+  margin-top: 10px;
+}
+
+/* 로고의 높이를 15th 의 대문자 높이에 맞추고 글줄 바닥에 같이 세운다. */
+.lock {
+  display: flex;
+  align-items: baseline;
+  gap: 0.3em;
+  margin-bottom: 0.14em;
+  font-size: 9.4cqw;
+  line-height: 0.95;
+}
+
+.lockLogo {
+  display: block;
+  width: auto;
+  height: 0.72em;
+}
+
+/* 주황 글자는 여기 한 곳뿐이다. 로고 안의 주황 로켓과 짝을 이룬다. */
+.nth {
+  color: var(--accent);
+}
+
+.demo {
+  font-size: calc((100cqw - 2 * var(--pad)) / 3.72);
+  line-height: 0.88;
+  white-space: nowrap;
+}
+
+.tagline {
+  margin-top: 14px;
+  font-size: clamp(15px, 2.6cqw, 20px);
+  line-height: 1.55;
+  color: var(--fg-2);
+}
+
+.tagline > span {
+  display: block;
+}
+
+/* 날짜와 장소. 좁은 화면에서는 포스터처럼 그림 아래에 놓인다. */
+.when {
+  position: relative;
+  z-index: 4;
+  margin-top: calc(-70 * var(--u));
+  padding: 0 var(--pad);
+}
+
+.date {
+  display: flex;
+  align-items: baseline;
+  gap: 0.14em;
+  font-size: min(16.4cqw, 84px);
+  line-height: 0.9;
+  white-space: nowrap;
+}
+
+/* 요일은 주황 글자가 아니라 주황으로 채운 딱지다. */
+.sat {
+  margin-left: 0.18em;
+  padding: 0.14em 0.26em 0.08em;
+  border-radius: 0.14em;
+  background: var(--accent);
+  font-size: 0.36em;
+  line-height: 1;
+  color: var(--on-accent);
+  transform: translateY(-0.2em);
+}
+
+.meta {
+  margin-top: 10px;
+  font-size: clamp(17px, 3cqw, 24px);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.meta > span {
+  margin-left: 0.5em;
+  font-weight: 500;
+  color: var(--fg-2);
+}
+
+/* 좁은 화면의 신청은 위쪽 내비에 늘 있다. */
+.cta {
+  display: none;
+}
+
+/* ── 그림판 ───────────────────────────────────────────────────────────── */
+
+.stage {
+  position: relative;
+}
+
+.art {
+  position: relative;
+  aspect-ratio: 1250 / 932;
+  /* 사진과 연기는 그림판보다 아래로 39u 더 길다. 아래쪽만 잘라 낸다(위로는 글줄 뒤까지 올라간다). */
+  clip-path: inset(-200vh -100vw 0 -100vw);
+}
+
+/* 발사 사진(로켓을 지운 전면). 위쪽을 풀어 바닥의 별이 비치게 한다. */
+.photo {
+  position: absolute;
+  z-index: -1;
+  top: calc(-938 * var(--u));
+  left: calc((-1448 - var(--ox)) * var(--u));
+  width: calc(4581 * var(--u));
+  height: calc(1909 * var(--u));
+  max-width: none;
+  pointer-events: none;
+  user-select: none;
+  mask-image: linear-gradient(to bottom, transparent var(--mask-from), #000 var(--mask-to));
+}
+
+/* 불빛. 로켓 아래에서 큰 글자의 아랫부분까지 번진다. 떠날수록 밝아진다. */
+.glow {
+  position: absolute;
+  z-index: 0;
+  left: calc((833 - 620 - var(--ox)) * var(--u));
+  top: calc(470 * var(--u));
+  width: calc(1240 * var(--u));
+  height: calc(620 * var(--u));
+  opacity: calc(0.42 + var(--p) * 0.5);
+  mix-blend-mode: screen;
+  pointer-events: none;
+}
+
+.glow > i {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    closest-side,
+    rgb(255 196 120 / 0.55),
+    rgb(247 148 30 / 0.3) 38%,
+    rgb(247 148 30 / 0) 100%
+  );
+  animation: flicker 2.6s linear infinite;
+}
+
+/* SH 와 P 가 놓이는 자리. I 는 로켓이다. */
+.letters {
+  position: absolute;
+  top: calc(86.9 * var(--u));
+  left: calc((var(--at) - var(--ox)) * var(--u));
+  font-size: calc(690 * var(--u));
+  line-height: 0.84;
+  white-space: nowrap;
+  user-select: none;
+}
+
+/* 글자 하나가 마우스를 받는 자리. 올라가는 것은 안쪽 조각이다. */
+.letter {
+  display: inline-block;
+}
+
+.glyph {
+  display: inline-block;
+  color: transparent;
+  background-image:
+    linear-gradient(180deg, rgb(247 148 31 / 0) 50%, rgb(247 148 31 / 0.6) 100%),
+    linear-gradient(var(--fg), var(--fg));
+  -webkit-background-clip: text;
+  background-clip: text;
+  transition: transform 520ms var(--ease);
+  animation: rise 800ms var(--ease) calc(var(--i) * 100ms) backwards;
+}
+
+/* 로켓. 따로 오려 낸 조각이라 혼자 떠난다. */
+.rocket {
+  position: absolute;
+  z-index: 1;
+  top: calc(94.14 * var(--u));
+  left: calc((664.76 - var(--ox)) * var(--u));
+  width: calc(325.19 * var(--u));
+  height: calc(622.11 * var(--u));
+  pointer-events: none;
+  transform: translate3d(0, calc(var(--lift) * -760 * var(--u)), 0);
+  will-change: transform;
+}
+
+/* 로켓이 마우스를 받는 자리. 조각의 네모는 양옆 글자를 덮으므로 가운데만 받는다. */
+.rocketHit {
+  position: absolute;
+  inset: 0 20% 8%;
+  pointer-events: auto;
+}
+
+.rocketBody {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  user-select: none;
+  filter: drop-shadow(calc(-14 * var(--u)) calc(10 * var(--u)) calc(48 * var(--u)) rgb(0 0 0 / 0.55));
+  transition: transform 520ms var(--ease);
+  animation: rocketIn 900ms var(--ease) 260ms backwards;
+}
+
+/* 불기둥. 로켓 아래에 붙어서, 떠난 만큼 발사대 쪽으로 늘어난다. */
+.plume {
+  position: absolute;
+  left: 24%;
+  right: 24%;
+  top: 90%;
+  height: calc(760 * var(--u));
+  transform-origin: 50% 0;
+  transform: scaleY(var(--lift));
+  opacity: min(1, calc(var(--lift) * 8));
+  background: linear-gradient(
+    to bottom,
+    rgb(255 250 236 / 0.95),
+    rgb(255 214 140 / 0.8) 16%,
+    rgb(247 148 30 / 0.45) 52%,
+    rgb(247 148 30 / 0)
+  );
+  border-radius: 46% 46% 50% 50% / 4% 4% 40% 40%;
+  filter: blur(calc(9 * var(--u)));
+}
+
+/* 연기(컷아웃). 전면 사진과 같은 치수로 겹치고 큰 글자와 로켓 앞에 선다. 떠날수록 퍼진다. */
+.smoke {
+  position: absolute;
+  z-index: 2;
+  top: calc(-938 * var(--u));
+  left: calc((-1449 - var(--ox)) * var(--u));
+  width: calc(4581 * var(--u));
+  height: calc(1909 * var(--u));
+  transform-origin: 49.7% 100%;
+  transform: scale(calc(1 + var(--p) * 0.16));
+  pointer-events: none;
+}
+
+.smoke > img {
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  user-select: none;
+  transform-origin: 49.7% 100%;
+  filter: drop-shadow(calc(-14 * var(--u)) calc(10 * var(--u)) calc(48 * var(--u)) rgb(0 0 0 / 0.55));
+  animation: billow 8s ease-in-out infinite alternate;
+}
+
+/* 그림판의 아래 끝을 바닥색으로 푼다. 사진이 잘린 선이 보이지 않게. */
+.shade {
+  position: absolute;
+  z-index: 3;
+  /*
+   * 그림판의 높이는 화면 폭에서 나와 소수점으로 끝난다. 그 반 픽셀 줄에서 사진과 연기가 겹마다
+   * 따로 잘려 밝은 실선으로 남는다. 그래서 이 덮개는 그림판 밖(.stage)에서 2px 더 내려 덮는다.
+   */
+  inset: auto -100vw -2px;
+  height: calc(150 * var(--u) + 2px);
+  background: linear-gradient(to top, var(--bg) 4px, rgb(10 10 10 / 0));
+  pointer-events: none;
+}
+
+/* ── 아래 띠: 남은 시간과 사실 ────────────────────────────────────────── */
+
+.strip {
+  position: relative;
+  z-index: 4;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 20px 16px;
+  padding: 28px var(--pad) 40px;
+  font-weight: 600;
+  font-size: 15px;
+  line-height: 1.45;
+}
+
+.strip dt {
+  font-size: 13px;
+  color: var(--fg-3);
+  margin-bottom: 2px;
+}
+
+.count {
+  grid-column: 1 / -1;
+}
+
+.wideOnly {
+  display: none;
+}
+
+.soonRow {
+  grid-column: 1 / -1;
+}
+
+/* ── 올림: 마우스를 올린 글자와 로켓만 ────────────────────────────────── */
+
+@media (hover: hover) {
+  .letter:hover > .glyph,
+  .rocketHit:hover ~ .rocketBody {
+    transform: translateY(calc(-34 * var(--u)));
+  }
+}
+
+/* 표지가 화면 밖이면 루프를 세운다. */
+.hero[data-off] .glow > i,
+.hero[data-off] .smoke > img {
+  animation-play-state: paused;
+}
+
+@keyframes rise {
+  from {
+    transform: translateY(6%);
+    opacity: 0;
+  }
+}
+
+@keyframes rocketIn {
+  from {
+    transform: translateY(5%);
+    opacity: 0;
+  }
+}
+
+@keyframes wordsRise {
+  from {
+    transform: translateY(14px);
+    opacity: 0;
+  }
+}
+
+/* 고르지 않게 흔들리는 불빛. 6% 안에서만. */
+@keyframes flicker {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  13% {
+    opacity: 0.95;
+  }
+  27% {
+    opacity: 0.99;
+  }
+  41% {
+    opacity: 0.94;
+  }
+  58% {
+    opacity: 1;
+  }
+  74% {
+    opacity: 0.96;
+  }
+  88% {
+    opacity: 0.98;
+  }
+}
+
+@keyframes billow {
+  to {
+    transform: scale(1.012);
+  }
+}
+
+.words > *,
+.when > * {
+  animation: wordsRise 700ms var(--ease) backwards;
+}
+.when > :nth-child(1) {
+  animation-delay: 240ms;
+}
+.when > :nth-child(2) {
+  animation-delay: 300ms;
+}
+.when > :nth-child(3) {
+  animation-delay: 360ms;
+}
+.words > :nth-child(2) {
+  animation-delay: 70ms;
+}
+.words > :nth-child(3) {
+  animation-delay: 140ms;
+}
+.words > :nth-child(4) {
+  animation-delay: 200ms;
+}
+.words > :nth-child(5) {
+  animation-delay: 260ms;
+}
+
+/* ── 넓은 화면 ────────────────────────────────────────────────────────── */
+
+@media (min-width: 840px) {
+  .canvas {
+    --u: calc(100cqw / 1920);
+    --ox: 0;
+    --pad: max(calc(96 * var(--u)), 28px);
+    --mask-from: 47%;
+    --mask-to: 66%;
+  }
+
+  .art {
+    aspect-ratio: 1920 / 932;
+  }
+
+  .words {
+    position: absolute;
+    top: calc(40 * var(--u));
+    left: calc(1277 * var(--u));
+    width: calc(547 * var(--u));
+    padding: 0;
+  }
+
+  .org {
+    font-size: max(calc(22 * var(--u)), 13px);
+  }
+
+  .title {
+    margin-top: calc(14 * var(--u));
+  }
+
+  .lock {
+    font-size: calc(58 * var(--u));
+  }
+
+  .demo {
+    font-size: calc(147 * var(--u));
+  }
+
+  .tagline {
+    margin-top: calc(22 * var(--u));
+    font-size: max(calc(26 * var(--u)), 14px);
+  }
+
+  .when {
+    position: absolute;
+    top: calc(430 * var(--u));
+    left: calc(1277 * var(--u));
+    margin: 0;
+    padding: 0;
+  }
+
+  .date {
+    margin-left: calc(-4 * var(--u));
+    font-size: calc(104 * var(--u));
+  }
+
+  .meta {
+    margin-top: calc(12 * var(--u));
+    font-size: max(calc(28 * var(--u)), 15px);
+  }
+
+  .cta {
+    display: block;
+    margin-top: max(calc(40 * var(--u)), 22px);
+  }
+
+  .shade {
+    height: calc(260 * var(--u));
+    background: linear-gradient(to top, var(--bg), rgb(10 10 10 / 0.72) 34%, rgb(10 10 10 / 0));
+  }
+
+  .strip {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    display: flex;
+    align-items: flex-end;
+    gap: max(calc(56 * var(--u)), 24px);
+    padding: 0 var(--pad) max(calc(34 * var(--u)), 20px);
+    font-size: clamp(14px, calc(22 * var(--u)), 20px);
+  }
+
+  .strip dt {
+    font-size: clamp(12.5px, calc(18 * var(--u)), 16px);
+    margin-bottom: max(calc(4 * var(--u)), 2px);
+  }
+
+  .count {
+    margin-right: auto;
+  }
+
+  .wideOnly {
+    display: block;
+  }
+
+  .soonRow {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .glyph,
+  .rocketBody,
+  .words > *,
+  .when > *,
+  .glow > i,
+  .smoke > img {
+    animation: none;
+    transition: none;
+  }
+}
