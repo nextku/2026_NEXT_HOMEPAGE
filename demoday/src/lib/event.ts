@@ -383,12 +383,16 @@ export const ALUMNI = [
  * 파트너. NEXT 홈페이지(constants/partners.ts)에 실린 곳과 같다.
  * 디캠프 로고는 디캠프가 준 공식 파일(dcamp_Logo_RGB_Orange.svg)을 그대로 쓴다.
  * 색, 비율, 모양을 바꾸지 않는다(디캠프 요청).
+ * `caption` 은 로고와 함께 적어야 하는 말이다. 디캠프는 로고만 따로 싣지 못하고
+ * "공간후원" 을 붙여야 한다(디캠프 대관 가이드라인 2026.04, 홍보물 제작 가이드).
  */
-export const PARTNERS = [
+export type Partner = { label: string; src: string; caption?: string };
+
+export const PARTNERS: readonly Partner[] = [
   { label: "베이스벤처스", src: "/partners/bass.png" },
   { label: "퓨처플레이", src: "/partners/futureplay.png" },
   { label: "매쉬업벤처스", src: "/partners/mashup_ventures.svg" },
-  { label: "디캠프", src: "/partners/dcamp.svg" },
+  { label: "디캠프", src: "/partners/dcamp.svg", caption: "공간후원" },
   { label: "어보브테크", src: "/partners/abovetech.webp" },
   { label: "메셔", src: "/partners/mesher.png" },
   { label: "논스(nonce)", src: "/partners/nonce.png" },
@@ -406,10 +410,16 @@ export const PARTNERS = [
   { label: "고려대학교 크림슨창업지원단", src: "/partners/crimson.png" },
   { label: "고려대학교 산학협력단", src: "/partners/koreaindustry.jpeg" },
   { label: "고려대 안암동 캠퍼스타운", src: "/partners/campusTown.png" },
-] as const;
+];
 
-/** 오시는 길. 주소는 디캠프 행사 안내(이벤터스)의 표기와 같다. */
+/**
+ * 오시는 길. 주소는 디캠프 행사 안내(이벤터스)의 표기와 같다.
+ * `sponsorLogo` 는 어두운 바탕용 공식 파일(dcamp_Logo_RGB_White.svg)이고 고치지 않는다.
+ */
 export const VENUE = {
+  sponsorLabel: "공간후원",
+  sponsorName: "디캠프",
+  sponsorLogo: "/partners/dcamp-white.svg",
   address: "서울 강남구 선릉로 551 디캠프 선릉 6층",
   mapUrl: "https://map.naver.com/p/search/%EB%94%94%EC%BA%A0%ED%94%84%20%EC%84%A0%EB%A6%89",
 } as const;

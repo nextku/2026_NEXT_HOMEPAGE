@@ -1,3 +1,4 @@
+import { asset } from "@/lib/asset";
 import { EVENT, VENUE } from "@/lib/event";
 import { DotWord } from "./DotWord";
 import { Reveal } from "./Reveal";
@@ -30,6 +31,17 @@ export function Closing() {
                   지도 열기<span aria-hidden>&nbsp;↗</span>
                   <span className="sr-only">(네이버 지도, 새 창)</span>
                 </a>
+              </p>
+              <p className="mt-5 flex items-center gap-3 text-[15px] font-semibold text-fg-2 md:mt-6 md:gap-4 md:text-[17px]">
+                {VENUE.sponsorLabel}
+                {/* eslint-disable-next-line @next/next/no-img-element -- 디캠프 공식 로고 파일을 그대로 싣는다 */}
+                <img
+                  src={asset(VENUE.sponsorLogo)}
+                  alt={VENUE.sponsorName}
+                  width={489}
+                  height={120}
+                  className="h-[32px] w-auto md:h-[40px]"
+                />
               </p>
             </div>
             <Signup />
