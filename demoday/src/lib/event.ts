@@ -403,13 +403,15 @@ export const ALUMNI = [
 ] as const;
 
 /**
- * 파트너. NEXT 홈페이지(constants/partners.ts)에 실린 곳과 같다.
+ * 파트너. NEXT 홈페이지(constants/partners.ts)에 실린 곳에, 이번 데모데이를 함께하는 더핵을 더했다
+ * (2026-12-29, 대표가 로고를 보내 줌). 더핵 로고는 받은 그림(320px)을 같은 좌표로 옮겨 그린 SVG 다.
  * 디캠프 로고는 디캠프가 준 공식 파일(dcamp_Logo_RGB_Orange.svg)을 그대로 쓴다.
  * 색, 비율, 모양을 바꾸지 않는다(디캠프 요청).
  * `caption` 은 로고와 함께 적어야 하는 말이다. 디캠프는 로고만 따로 싣지 못하고
  * "공간후원" 을 붙여야 한다(디캠프 대관 가이드라인 2026.04, 홍보물 제작 가이드).
+ * `wide` 는 가로로 아주 긴 로고다. 칸 안에서 폭을 조금 더 준다.
  */
-export type Partner = { label: string; src: string; caption?: string };
+export type Partner = { label: string; src: string; caption?: string; wide?: boolean };
 
 export const PARTNERS: readonly Partner[] = [
   { label: "베이스벤처스", src: "/partners/bass.png" },
@@ -426,6 +428,7 @@ export const PARTNERS: readonly Partner[] = [
   { label: "테르밋", src: "/partners/thermit.svg" },
   { label: "스페이스점프", src: "/partners/spacejump.png" },
   { label: "Sume", src: "/partners/sume.png" },
+  { label: "더핵(The Hack)", src: "/partners/thehack.svg", wide: true },
   {
     label: "고려대 경영대학 스타트업 스테이션",
     src: "/partners/startupStation.png",
