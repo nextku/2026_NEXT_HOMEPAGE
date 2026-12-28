@@ -255,25 +255,100 @@
   animation: rocketIn 900ms var(--ease) 260ms backwards;
 }
 
-/* 불기둥. 로켓 아래에 붙어서, 떠난 만큼 발사대 쪽으로 늘어난다. */
-.plume {
+/*
+ * 배기. 로켓에 붙어 함께 오르고, 떠난 만큼 발사대까지 이어진다.
+ *
+ * 전에는 흐린 띠 하나를 로켓 아래에 늘였다. 로켓 조각에 붙어 온 불꽃이 띠 위에서 끊기고,
+ * 조각에 딸려 온 밤하늘 조각과 뒤 사진의 지운 자국이 그 사이로 드러나 가운데가 비어 보였다
+ * (2026-12-28 대표 검토). 지금은 실제 발사처럼 세 겹이다.
+ *
+ *   .trail  연기 기둥. 부스터마다 한 줄기. 노즐에서 좁게 시작해 아래로 갈수록 퍼지고, 발사대의
+ *           연기까지 늘 닿는다. 두 줄기 사이로는 하늘이 보인다(실제 발사 사진처럼).
+ *           로켓과 함께 오를 뿐 따로 움직이지 않는다(아래쪽은 앞의 연기 조각이 가린다).
+ *   .flame  불꽃. 양쪽 부스터에서 한 줄기씩, 흰 심에서 주황으로 풀린다. 떠나면서 길어진다.
+ *   .glare  노즐의 빛. 로켓 앞에서 두 노즐을 덮는다.
+ *
+ * --x 는 부스터 노즐의 가로 자리(로켓 조각 폭의 %). 조각이 바뀌면 다시 잰다.
+ */
+.exhaust,
+.glare {
   position: absolute;
-  left: 24%;
-  right: 24%;
-  top: 90%;
-  height: calc(760 * var(--u));
-  transform-origin: 50% 0;
-  transform: scaleY(var(--lift));
-  opacity: min(1, calc(var(--lift) * 8));
+  inset: 0;
+  pointer-events: none;
+  transition: transform 520ms var(--ease);
+  animation: rocketIn 900ms var(--ease) 260ms backwards;
+}
+
+.trail,
+.flame {
+  position: absolute;
+  top: 88.2%;
+}
+
+.trail {
+  left: calc(var(--x) - 24%);
+  width: 48%;
+  height: calc(860 * var(--u));
+}
+
+/*
+ * 가장자리를 구름처럼 흩는 필터는 Hero.tsx 가 요소에 직접 건다. 스타일시트의 url(#id) 는
+ * 문서가 아니라 스타일시트 주소에서 찾기 때문에 여기 적으면 걸리지 않는다.
+ * 화면 폭에 따라 거친 정도가 다른 두 벌을 두고 하나만 보인다.
+ */
+.trail > i {
+  position: absolute;
+  inset: 0;
   background: linear-gradient(
     to bottom,
-    rgb(255 250 236 / 0.95),
-    rgb(255 214 140 / 0.8) 16%,
-    rgb(247 148 30 / 0.45) 52%,
+    rgb(255 248 232 / 0.98),
+    rgb(255 236 208 / 0.96) 14%,
+    rgb(244 224 204 / 0.94) 40%,
+    rgb(232 214 198 / 0.92)
+  );
+  /* 노즐을 나오자마자 벌어지고, 그 뒤로는 천천히 퍼진다. */
+  clip-path: polygon(33% 0, 67% 0, 80% 14%, 90% 45%, 98% 100%, 2% 100%, 10% 45%, 20% 14%);
+  /* 노즐에 닿는 끝은 풀어서 시작한다. 잘린 선이 보이지 않게. */
+  mask-image: linear-gradient(to bottom, transparent, #000 calc(46 * var(--u)));
+}
+
+.trail > i + i {
+  display: none;
+}
+
+.flame {
+  left: calc(var(--x) - 10%);
+  width: 20%;
+  height: calc(520 * var(--u));
+  transform-origin: 50% 0;
+  transform: scaleY(min(1, calc(0.2 + var(--lift) * 1.7)));
+  will-change: transform;
+}
+
+.flame > i {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    to bottom,
+    rgb(255 254 248),
+    rgb(255 246 214) 22%,
+    rgb(255 222 150 / 0.96) 46%,
+    rgb(255 178 84 / 0.7) 72%,
     rgb(247 148 30 / 0)
   );
-  border-radius: 46% 46% 50% 50% / 4% 4% 40% 40%;
-  filter: blur(calc(9 * var(--u)));
+  clip-path: polygon(20% 0, 80% 0, 100% 100%, 0 100%);
+  mask-image: linear-gradient(to right, transparent, #000 30%, #000 70%, transparent);
+  filter: blur(calc(3 * var(--u)));
+  animation: burn 1.1s linear infinite;
+}
+
+.glare {
+  inset: 76% 8% 2%;
+  background:
+    radial-gradient(ellipse 15% 44% at 20.8% 58%, rgb(255 253 244 / 0.96), rgb(255 232 180 / 0.55) 55%, transparent),
+    radial-gradient(ellipse 15% 44% at 73.3% 58%, rgb(255 253 244 / 0.96), rgb(255 232 180 / 0.55) 55%, transparent);
+  mix-blend-mode: screen;
+  opacity: min(1, calc(0.5 + var(--lift) * 2.5));
 }
 
 /* 연기(컷아웃). 전면 사진과 같은 치수로 겹치고 큰 글자와 로켓 앞에 선다. 떠날수록 퍼진다. */
@@ -295,8 +370,22 @@
   max-width: none;
   user-select: none;
   transform-origin: 49.7% 100%;
-  filter: drop-shadow(calc(-14 * var(--u)) calc(10 * var(--u)) calc(48 * var(--u)) rgb(0 0 0 / 0.55));
   animation: billow 8s ease-in-out infinite alternate;
+}
+
+/*
+ * 연기의 그림자. 같은 조각을 검게 흐려 글자 위, 로켓 뒤에 깐다.
+ * 전에는 연기 조각에 drop-shadow 로 걸었는데, 그림자가 두 불기둥 사이 틈으로 떨어져
+ * 뒤에 있는 배기를 회색으로 덮었다(2026-12-28 확인).
+ */
+.smokeShadow {
+  z-index: 0;
+  opacity: 0.55;
+}
+
+.smokeShadow > img {
+  translate: calc(-14 * var(--u)) calc(10 * var(--u));
+  filter: brightness(0) blur(calc(24 * var(--u)));
 }
 
 /* 그림판의 아래 끝을 바닥색으로 푼다. 사진이 잘린 선이 보이지 않게. */
@@ -349,13 +438,16 @@
 
 @media (hover: hover) {
   .letter:hover > .glyph,
-  .rocketHit:hover ~ .rocketBody {
+  .rocketHit:hover ~ .exhaust,
+  .rocketHit:hover ~ .rocketBody,
+  .rocketHit:hover ~ .glare {
     transform: translateY(calc(-34 * var(--u)));
   }
 }
 
 /* 표지가 화면 밖이면 루프를 세운다. */
 .hero[data-off] .glow > i,
+.hero[data-off] .flame > i,
 .hero[data-off] .smoke > img {
   animation-play-state: paused;
 }
@@ -407,6 +499,29 @@
   }
 }
 
+/* 불꽃의 떨림. 밝기만 불규칙하게 흔든다. */
+@keyframes burn {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  9% {
+    opacity: 0.9;
+  }
+  23% {
+    opacity: 0.97;
+  }
+  41% {
+    opacity: 0.86;
+  }
+  58% {
+    opacity: 0.98;
+  }
+  76% {
+    opacity: 0.91;
+  }
+}
+
 @keyframes billow {
   to {
     transform: scale(1.012);
@@ -448,6 +563,14 @@
     --pad: max(calc(96 * var(--u)), 28px);
     --mask-from: 47%;
     --mask-to: 66%;
+  }
+
+  .trail > i {
+    display: none;
+  }
+
+  .trail > i + i {
+    display: block;
   }
 
   .art {
@@ -544,6 +667,9 @@
 @media (prefers-reduced-motion: reduce) {
   .glyph,
   .rocketBody,
+  .exhaust,
+  .glare,
+  .flame > i,
   .words > *,
   .when > *,
   .glow > i,

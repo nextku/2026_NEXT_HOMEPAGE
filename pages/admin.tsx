@@ -8,6 +8,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { CountUp } from "components/demoday/ui/Motion";
 import DailyChart from "components/member/DailyChart";
 import Generations from "components/member/Generations";
+import DemodaySiteStats from "components/member/DemodaySiteStats";
 import HomecomingStats from "components/member/HomecomingStats";
 import LiveNow from "components/member/LiveNow";
 import StatsSkeleton from "components/member/StatsSkeleton";
@@ -48,6 +49,7 @@ type Tab =
   | "generations"
   | "roster"
   | "stats"
+  | "demoday"
   | "homecoming";
 
 /*
@@ -206,6 +208,7 @@ export default function Admin() {
     { key: "roster", label: "명단 등록", group: 1 },
     { key: "generations", label: "기수", group: 1 },
     { key: "stats", label: "방문 통계", group: 2 },
+    { key: "demoday", label: "데모데이 사이트 통계", group: 2 },
     { key: "homecoming", label: "홈커밍 통계", group: 2 },
   ];
 
@@ -299,6 +302,8 @@ export default function Admin() {
                 <RosterForm onSaved={load} />
               ) : tab === "stats" ? (
                 <Stats />
+              ) : tab === "demoday" ? (
+                <DemodaySiteStats />
               ) : tab === "homecoming" ? (
                 <HomecomingStats />
               ) : (

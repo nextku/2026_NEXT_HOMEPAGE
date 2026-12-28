@@ -21,11 +21,33 @@ export const EVENT = {
   host: "고려대학교 소프트웨어 창업학회 NEXT",
   contact: "nextku.contact@gmail.com",
   /**
-   * 이벤터스 행사 페이지 주소. 비어 있으면 신청 버튼 대신 "곧 열립니다"를 보여준다.
-   * 주소가 나오면 배포 환경변수 NEXT_PUBLIC_REGISTRATION_URL 에 넣는다(비밀이 아니다).
+   * 참관 신청. 이벤터스의 행사 페이지로 간다(대표가 정한 주소, 2026-12-28).
+   * 비우면 신청 버튼 대신 "추후 안내드립니다" 를 보여준다(신청을 닫을 때 쓴다).
    */
-  registrationUrl: process.env.NEXT_PUBLIC_REGISTRATION_URL ?? "",
+  registrationUrl: "https://event-us.kr/m/143634/66967" as string,
 } as const;
+
+/**
+ * 유입 경로별 신청 주소. 이 사이트에 `?utm_source=kakao` 처럼 들어온 사람은 신청 버튼도
+ * 이벤터스의 같은 채널 추적 링크로 나간다. 그래서 사이트 통계의 유입 경로와 이벤터스의
+ * UTM 통계가 같은 채널로 이어진다. 표에 없는 경로와 직접 방문은 EVENT.registrationUrl
+ * (홈페이지 배너)로 나간다. 이벤터스 UTM 설정(2026-12-28)과 짝이라 한쪽을 바꾸면 함께 고친다.
+ */
+export const SIGNUP_BY_SOURCE: Record<string, string> = {
+  kakao: "https://event-us.kr/m/143634/66969",
+  instagram: "https://event-us.kr/m/143634/66966",
+  linkedin: "https://event-us.kr/m/143634/66968",
+  coldmail: "https://event-us.kr/m/143634/66970",
+};
+
+/** 같은 채널을 다르게 적은 것. */
+export const SOURCE_ALIAS: Record<string, string> = {
+  kakaotalk: "kakao",
+  insta: "instagram",
+  ig: "instagram",
+  mail: "coldmail",
+  email: "coldmail",
+};
 
 /**
  * 학회의 연락처와 바깥 링크. 푸터가 읽는다.
@@ -260,15 +282,16 @@ export const TEAMS = [
 export const TEAMS_NOTE = "팀 이름과 아이템은 데모데이까지 바뀔 수 있습니다.";
 
 /**
- * 심사위원. 2026-12-28 대표가 알려 준 세 분이다.
+ * 심사위원. 2026-12-28 대표가 알려 준 네 분이다(박형우 심사역은 같은 날 수락, 14기에도 심사).
  * 직함은 확인 전이라 소속만 적는다(DESIGN.md 7: 확인된 직함만).
  * 로고는 알럼나이 구역과 같은 흰 한 가지 색이다. box 는 글줄 높이를 68 로 볼 때의 폭과 높이다.
- * 매쉬업벤처스 로고는 파트너 구역의 파일에서 색만 흰색으로 바꾼 것이다.
+ * 매쉬업벤처스와 스트롱벤처스 로고는 파트너 구역의 파일에서 색만 흰색으로 바꾼 것이다.
  */
 export const JUDGES = [
   { name: "김하경", org: "ZD벤처스", logo: "/alumni/zd.webp", box: [159, 68] },
   { name: "김재민", org: "매쉬업벤처스", logo: "/judges/mashup-ventures.svg", box: [224, 50] },
   { name: "최주원", org: "어보브테크", logo: "/alumni/abovetech.webp", box: [236, 38] },
+  { name: "박형우", org: "스트롱벤처스", logo: "/judges/strong-ventures.webp", box: [250, 55] },
 ] as const;
 
 /** 참석자. 소개 자료 "04 참석자". */
