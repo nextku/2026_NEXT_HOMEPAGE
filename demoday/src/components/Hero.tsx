@@ -19,6 +19,14 @@ import s from "./Hero.module.css";
 const at = (x: number) => ({ "--at": x }) as CSSProperties;
 const nth = (i: number) => ({ "--i": i }) as CSSProperties;
 
+/** 연기 기둥의 가장자리를 흩는 필터. 문서 안의 필터를 가리키므로 스타일시트가 아니라 요소에 직접 건다. */
+const rough = (size: "sm" | "lg"): CSSProperties => ({
+  filter: `url(#exhaust-rough-${size}) blur(calc(4 * var(--u)))`,
+});
+
+/** 양쪽 부스터 노즐의 가로 자리. 로켓 조각(public/ship/body.webp) 폭의 % 다. */
+const BOOSTERS = [25.5, 69.6];
+
 export function Hero() {
   const ref = useRef<HTMLElement>(null);
 
@@ -92,6 +100,17 @@ export function Hero() {
 
           {/* 그림이다. 읽는 프로그램에는 위의 제목이 같은 말을 한다. */}
           <div className={s.stage} aria-hidden>
+            {/* 연기 기둥의 가장자리를 구름처럼 흩는 필터. 좁은 화면용과 넓은 화면용 두 벌이다(Hero.module.css 의 .trail). */}
+            <svg width="0" height="0" className="absolute">
+              <filter id="exhaust-rough-sm" x="-40%" y="-4%" width="180%" height="108%">
+                <feTurbulence type="fractalNoise" baseFrequency="0.085 0.03" numOctaves="3" seed="7" />
+                <feDisplacementMap in="SourceGraphic" scale="14" xChannelSelector="R" yChannelSelector="G" />
+              </filter>
+              <filter id="exhaust-rough-lg" x="-40%" y="-4%" width="180%" height="108%">
+                <feTurbulence type="fractalNoise" baseFrequency="0.05 0.018" numOctaves="3" seed="7" />
+                <feDisplacementMap in="SourceGraphic" scale="26" xChannelSelector="R" yChannelSelector="G" />
+              </filter>
+            </svg>
             <div className={s.art}>
               {/* eslint-disable-next-line @next/next/no-img-element -- 시안 치수대로 놓는 세 겹 사진이라 next/image 의 크기 계산을 쓰지 않는다 */}
               <img className={s.photo} src={asset("/ship/launch.webp")} alt="" draggable={false} fetchPriority="high" />
@@ -117,11 +136,30 @@ export function Hero() {
                   </span>
                 </span>
               </span>
+              {/* 연기의 그림자. 글자 위, 로켓 뒤에 둔다. 연기 조각에 직접 걸면 불기둥 사이로 떨어져 배기를 덮는다. */}
+              <div className={`${s.smoke} ${s.smokeShadow}`}>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={asset("/ship/smoke.webp")} alt="" draggable={false} />
+              </div>
               <div className={s.rocket}>
-                <div className={s.plume} />
                 <div className={s.rocketHit} />
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img className={s.rocketBody} src={asset("/ship/body.webp")} alt="" draggable={false} />
+                {/* 배기는 로켓 조각 앞에 선다. 뒤에 두면 조각의 그림자가 연기를 어둡게 덮는다. */}
+                <div className={s.exhaust}>
+                  {BOOSTERS.map((x) => (
+                    <span key={x} className={s.trail} style={{ "--x": `${x}%` } as CSSProperties}>
+                      <i style={rough("sm")} />
+                      <i style={rough("lg")} />
+                    </span>
+                  ))}
+                  {BOOSTERS.map((x) => (
+                    <span key={x} className={s.flame} style={{ "--x": `${x}%` } as CSSProperties}>
+                      <i />
+                    </span>
+                  ))}
+                </div>
+                <div className={s.glare} />
               </div>
               <div className={s.smoke}>
                 {/* eslint-disable-next-line @next/next/no-img-element */}

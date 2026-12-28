@@ -238,6 +238,8 @@ export const SEASON_DEMODAY = {
    * (next.config.js 의 rewrites). next/link 가 아니라 <a> 로 연다.
    */
   site: "/demoday",
+  /** 홈 표지의 참관 신청 버튼(탑승권)에 적는 날짜. 아래 일시와 같은 날이다. */
+  ticket: { date: "01.23", day: "SAT" },
   facts: [
     { label: "발표", value: "15기 6팀" },
     { label: "일시", value: "2027.01.23 (토) 12:30" },
