@@ -13,8 +13,9 @@ import dcamp from "public/images/partners/dcamp.png";
 import mashup from "public/images/partners/mashup_ventures.svg";
 import crimson from "public/images/partners/crimson.png";
 import startupStation from "public/images/partners/startupStation.png";
+import thehack from "public/images/partners/thehack.svg";
 
-/** 데모데이 심사와 후속 투자 논의에 참여하는 투자사들. */
+/** 데모데이 심사와 후속 투자 논의에 참여하는 투자사, 그리고 데모데이를 함께하는 파트너. */
 const VCS = [
   { name: "BASS Investment", src: bass },
   { name: "FuturePlay", src: futureplay },
@@ -28,6 +29,8 @@ const VCS = [
   { name: "Mashup Ventures", src: mashup },
   { name: "Crimson", src: crimson },
   { name: "Startup Station", src: startupStation, scale: 1.5 },
+  /* 가로가 세로의 열 배인 글자 로고라 폭에 갇혀 선이 가늘어진다 */
+  { name: "The Hack", src: thehack, scale: 1.35 },
 ];
 import { DemoItem } from "constants/demo";
 import { SEASON, SEASON_DEMODAY } from "constants/season";
