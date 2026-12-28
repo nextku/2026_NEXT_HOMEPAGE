@@ -35,7 +35,9 @@ export function Partners() {
                   src={asset(partner.src)}
                   alt={partner.label}
                   loading="lazy"
-                  className="max-h-[42px] max-w-[112px] object-contain md:max-h-[56px] md:max-w-[150px]"
+                  className={`max-h-[42px] object-contain md:max-h-[56px] ${
+                    partner.wide ? "w-[130px] md:w-[174px]" : "max-w-[112px] md:max-w-[150px]"
+                  }`}
                 />
               </span>
             ))}
