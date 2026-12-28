@@ -24,6 +24,7 @@ import lattice from "public/images/partners/lattice.svg";
 import thermit from "public/images/partners/thermit.svg";
 import spacejump from "public/images/partners/spacejump.png";
 import sume from "public/images/partners/sume.png";
+import thehack from "public/images/partners/thehack.svg";
 
 /*
  * name 은 파일을 가리키는 이름이고 label 은 화면과 검색엔진에 읽히는 이름이다.
@@ -50,6 +51,7 @@ export const Partners = [
   { name: "thermit", label: "테르밋", src: thermit },
   { name: "spacejump", label: "스페이스점프", src: spacejump },
   { name: "sume", label: "Sume", src: sume },
+  { name: "thehack", label: "더핵(The Hack)", src: thehack },
   {
     name: "startupStation",
     label: "고려대 경영대학 스타트업 스테이션",
