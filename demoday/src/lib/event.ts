@@ -246,6 +246,16 @@ export const TEAMS = [
 
 export const TEAMS_NOTE = "팀 이름과 아이템은 데모데이까지 바뀔 수 있습니다.";
 
+/**
+ * 심사위원. 2026-12-28 대표가 알려 준 세 분이다.
+ * 직함은 확인 전이라 소속만 적는다(DESIGN.md 7: 확인된 직함만).
+ */
+export const JUDGES = [
+  { name: "김하경", org: "ZD벤처스" },
+  { name: "김재민", org: "매쉬업벤처스" },
+  { name: "최주원", org: "어보브테크" },
+] as const;
+
 /** 참석자. 소개 자료 "04 참석자". */
 export const AUDIENCE = [
   {
