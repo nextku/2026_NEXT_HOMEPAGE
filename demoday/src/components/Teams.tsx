@@ -16,15 +16,11 @@ export function Teams() {
             {TEAMS.map((team, i) => (
               <li key={team.name} className="team" style={{ "--n": i } as CSSProperties}>
                 <div className="grid grid-cols-[84px_1fr] gap-x-5 md:grid-cols-[120px_1fr] md:gap-x-7">
-                  <div className="team-logo squircle relative size-[84px] overflow-hidden bg-surface [--r:18px] md:size-[120px] md:[--r:24px]">
-                    {team.logo ? (
-                      // eslint-disable-next-line @next/next/no-img-element -- 미리 줄여 둔 로고
-                      <img src={asset(team.logo)} alt="" loading="lazy" className="size-full object-cover" />
-                    ) : (
-                      <span aria-hidden className="grid size-full place-items-center text-[20px] font-bold text-fg-2 md:text-[26px]">
-                        {team.name}
-                      </span>
-                    )}
+                  <div
+                    className={`team-logo squircle relative size-[84px] overflow-hidden [--r:18px] md:size-[120px] md:[--r:24px] ${team.light ? "bg-fg" : "bg-surface"}`}
+                  >
+                    {/* eslint-disable-next-line @next/next/no-img-element -- 미리 줄여 둔 로고 */}
+                    <img src={asset(team.logo)} alt="" loading="lazy" className="size-full object-cover" />
                   </div>
                   <div>
                     <p className="display text-[16px] leading-none text-fg-3 md:text-[18px]">TEAM 0{i + 1}</p>
