@@ -128,11 +128,13 @@ export const PAST = [
 /**
  * 키노트 연사. 사진은 Figma "NEXT 15기"에 대표가 넣어 둔 것이다.
  * 직함은 2026-12-28 에 공개 기사로 확인했다(이태양: 2024년 9월 베이스 각자 대표 선임).
+ * aside 는 직함 뒤에 괄호로 붙는 이력이다(홍보글 표기와 같다). note 는 카드에만 나오는 한 줄 소개.
  */
 export const SPEAKERS = [
   {
     name: "이동건",
     role: "마이리얼트립 대표",
+    aside: "",
     note: "2012년 마이리얼트립을 창업했습니다.",
     photo: "/people/lee-donggeon.webp",
     focus: "64% 30%",
@@ -140,7 +142,8 @@ export const SPEAKERS = [
   {
     name: "이태양",
     role: "베이스벤처스 대표",
-    note: "토스 공동창업자입니다.",
+    aside: "토스 공동창업자",
+    note: "",
     photo: "/people/lee-taeyang.webp",
     focus: "50% 30%",
   },
