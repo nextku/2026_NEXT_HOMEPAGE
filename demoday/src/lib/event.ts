@@ -236,55 +236,45 @@ export const SCHEDULE_NOTE = "시간과 순서는 현장 상황에 따라 변동
  * TaaS 로고는 2026-12-28 에 대표가 보내 준 파일이다.
  * 팀 4 는 이름을 Dedeia 에서 JETFarm(제트팜)으로 바꿨다(2026-12-29, 대표가 전한 이름, 분야, 소개, 로고).
  * JETFarm 로고는 받은 파일의 검은 바탕을 그대로 두고 칸 크기에 맞춰 줄이기만 했다.
+ * 아이템(분야, 한 줄 설명)은 사이트에 싣지 않는다(2026-12-29 대표가 정함). 화면에서만 숨기면 페이지
+ * 소스에 남으므로 여기에도 두지 않는다.
  * light: 로고가 바탕이 투명한 어두운 색이라 어두운 칸에서 보이지 않을 때 칸을 밝게 한다.
  * 로고 자체는 고치지 않는다.
  */
 export const TEAMS = [
   {
     name: "BeAnswer",
-    field: "해외 GEO 마케팅",
-    pitch: "외국인 고객이 AI 검색에서 국내 매장을 찾도록 콘텐츠를 만들고 최적화합니다.",
     logo: "/teams/beanswer.webp",
     light: false,
   },
   {
     name: "베토벤",
-    field: "음악 · AI",
-    pitch: "AI로 만든 음원을 프로듀서가 바로 고칠 수 있는 DAW 프로젝트 파일로 바꿔 줍니다.",
     logo: "/teams/beethoven.webp",
     light: false,
   },
   {
     name: "TaaS",
-    field: "패션 · AI 쇼핑 상담",
-    pitch: "팬이 옷을 살 때마다 좋아하는 크리에이터의 안목을 빌릴 수 있는 AI 쇼핑 상담 구독 서비스입니다.",
     logo: "/teams/taas.webp",
     light: false,
   },
   {
     name: "JETFarm",
-    field: "블렌더 렌더팜",
-    pitch: "PC방의 빈 좌석 컴퓨터로, 마감이 급한 3D 작업자의 블렌더 렌더를 대신 끝내 줍니다.",
     logo: "/teams/jetfarm.webp",
     light: false,
   },
   {
     name: "Simple Type",
-    field: "패션 · AI 에이전트",
-    pitch: "마음에 드는 옷을 본 순간부터 내 옷장에 오기까지, 그 사이를 없애는 패션 쇼핑 에이전트입니다.",
     logo: "/teams/simpletype.webp",
     light: false,
   },
   {
     name: "B&B",
-    field: "뷰티 커머스",
-    pitch: "화장품 브랜드 엘아워의 광고 영상과 바이럴 채널을 맡아 판매를 늘리고 수익을 나눕니다.",
     logo: "/teams/bnb.webp",
     light: false,
   },
 ] as const;
 
-export const TEAMS_NOTE = "팀 이름과 아이템은 데모데이까지 바뀔 수 있습니다.";
+export const TEAMS_NOTE = "팀 이름은 데모데이까지 바뀔 수 있습니다.";
 
 /**
  * 심사위원. 2026-12-28 대표가 알려 준 네 분이다(박형우 심사역은 같은 날 수락, 14기에도 심사).
