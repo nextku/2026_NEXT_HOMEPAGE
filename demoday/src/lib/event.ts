@@ -446,12 +446,14 @@ export const PARTNERS: readonly Partner[] = [
 /**
  * 오시는 길. 주소와 지도 링크는 네이버 지도의 dcamp 장소 공유에서 왔다(2026-12-29, 대표가 보내 줌).
  * 네이버 지도의 장소 표기는 2층이지만 행사는 6층 이벤트홀에서 열린다.
+ * 건물 이름(새롬빌딩)은 적지 않는다. 디캠프가 홍보물에 건물 명칭을 쓰지 말고 "디캠프 선릉"으로
+ * 적어 달라고 했다(대관 승인 메일 2026-12-01).
  * `sponsorLogo` 는 어두운 바탕용 공식 파일(dcamp_Logo_RGB_White.svg)이고 고치지 않는다.
  */
 export const VENUE = {
   sponsorLabel: "공간후원",
   sponsorName: "디캠프",
   sponsorLogo: "/partners/dcamp-white.svg",
-  address: "서울 강남구 선릉로 551 새롬빌딩 6층",
+  address: "서울 강남구 선릉로 551, 디캠프 선릉 6층",
   mapUrl: "https://naver.me/xbKVs8wL",
 } as const;
