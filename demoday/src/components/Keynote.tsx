@@ -41,8 +41,18 @@ export function Keynote() {
                   </p>
                   <figcaption className="absolute inset-x-0 bottom-0 p-6 md:p-9">
                     <p className="head text-[clamp(44px,6.4vw,76px)] leading-[1.1]">{speaker.name}</p>
-                    <p className="mt-2 text-[19px] font-bold text-fg md:text-[24px]">{speaker.role}</p>
-                    <p className="mt-0.5 text-[15px] text-fg-2 md:text-[17px]">{speaker.note}</p>
+                    {/* 직함과 괄호 이력은 각각 한 덩어리로 줄이 바뀐다. 좁은 화면에서는 이력이 아랫줄로 내려간다. */}
+                    <p className="mt-2 flex flex-wrap items-baseline gap-x-2 text-[19px] font-bold text-fg md:text-[24px]">
+                      <span className="whitespace-nowrap">{speaker.role}</span>
+                      {speaker.aside ? (
+                        <span className="text-[15px] font-normal whitespace-nowrap text-fg-2 md:text-[17px]">
+                          ({speaker.aside})
+                        </span>
+                      ) : null}
+                    </p>
+                    {speaker.note ? (
+                      <p className="mt-0.5 text-[15px] text-fg-2 md:text-[17px]">{speaker.note}</p>
+                    ) : null}
                   </figcaption>
                 </figure>
               </Reveal>

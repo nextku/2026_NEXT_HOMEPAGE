@@ -90,7 +90,7 @@ export function Timetable() {
                       </p>
                     ) : (
                       // 키노트는 설명 대신 연사 두 분의 얼굴, 이름, 직책만 싣는다.
-                      <ul className="mt-3 flex flex-col gap-3 sm:flex-row sm:gap-9 md:mt-4">
+                      <ul className="mt-3 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:gap-x-9 sm:gap-y-3 md:mt-4">
                         {SPEAKERS.map((speaker) => (
                           <li key={speaker.name} className="flex items-center gap-3 md:gap-3.5">
                             <span className="block size-11 flex-none overflow-hidden rounded-full md:size-14">
@@ -108,7 +108,16 @@ export function Timetable() {
                             </span>
                             <p className="leading-[1.3]">
                               <span className="block text-[17px] font-bold text-fg md:text-[20px]">{speaker.name}</span>
-                              <span className="block text-[14px] text-fg-2 md:text-[16px]">{speaker.role}</span>
+                              {/* 괄호 이력은 한 덩어리로 줄이 바뀐다(좁은 화면에서 낱말 가운데가 끊기지 않게). */}
+                              <span className="block text-[14px] text-fg-2 md:text-[16px]">
+                                <span className="inline-block whitespace-nowrap">{speaker.role}</span>
+                                {speaker.aside ? (
+                                  <>
+                                    {" "}
+                                    <span className="inline-block whitespace-nowrap">({speaker.aside})</span>
+                                  </>
+                                ) : null}
+                              </span>
                             </p>
                           </li>
                         ))}
