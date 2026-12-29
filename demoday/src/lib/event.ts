@@ -234,6 +234,8 @@ export const SCHEDULE_NOTE = "시간과 순서는 현장 상황에 따라 변동
  * 베토벤 로고는 2026-12-28 에 팀이 보내 준 파일이다.
  * 팀 3 은 아이템을 바꿔 TaaS(서비스 이름 Selon)가 됐다(2026-12-28, 트래커의 팀 소개 기준. 예전 이름은 비커밍).
  * TaaS 로고는 2026-12-28 에 대표가 보내 준 파일이다.
+ * 팀 4 는 이름을 Dedeia 에서 JETFarm(제트팜)으로 바꿨다(2026-12-29, 대표가 전한 이름, 분야, 소개, 로고).
+ * JETFarm 로고는 받은 파일의 검은 바탕을 그대로 두고 칸 크기에 맞춰 줄이기만 했다.
  * light: 로고가 바탕이 투명한 어두운 색이라 어두운 칸에서 보이지 않을 때 칸을 밝게 한다.
  * 로고 자체는 고치지 않는다.
  */
@@ -260,10 +262,10 @@ export const TEAMS = [
     light: false,
   },
   {
-    name: "Dedeia",
-    field: "3D 렌더",
-    pitch: "PC방의 빈 좌석 컴퓨터로 마감이 급한 3D 작업자의 렌더를 대신 끝내 줍니다.",
-    logo: "/teams/dedeia.webp",
+    name: "JETFarm",
+    field: "블렌더 렌더팜",
+    pitch: "PC방의 빈 좌석 컴퓨터로, 마감이 급한 3D 작업자의 블렌더 렌더를 대신 끝내 줍니다.",
+    logo: "/teams/jetfarm.webp",
     light: false,
   },
   {
