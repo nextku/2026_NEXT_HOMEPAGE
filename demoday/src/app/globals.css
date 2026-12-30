@@ -167,6 +167,33 @@ section[tabindex="-1"]:focus {
     }
   }
 
+  /* 자주 묻는 질문. 접힌 질문은 주황 더하기, 펴진 질문은 빼기. */
+  .faq > summary {
+    list-style: none;
+  }
+  .faq > summary::-webkit-details-marker {
+    display: none;
+  }
+  .faq-mark {
+    flex: none;
+    width: 16px;
+    height: 16px;
+    margin-top: 6px;
+    background:
+      linear-gradient(var(--accent), var(--accent)) center / 100% 2px no-repeat,
+      linear-gradient(var(--accent), var(--accent)) center / 2px 100% no-repeat;
+  }
+  .faq[open] .faq-mark {
+    background: linear-gradient(var(--accent), var(--accent)) center / 100% 2px no-repeat;
+  }
+  @media (min-width: 768px) {
+    .faq-mark {
+      width: 20px;
+      height: 20px;
+      margin-top: 8px;
+    }
+  }
+
   /* 한글 제목. 포스터처럼 굵은 고딕을 좁게 붙여 쓴다. */
   .head {
     font-weight: 800;

@@ -19,14 +19,20 @@ const bigShoulders = Big_Shoulders({
 const SITE_ORIGIN = "https://www.next-ku.com";
 const SITE_PATH = process.env.NEXT_PUBLIC_BASE_PATH || "/";
 
+/** 검색 결과에 뜨는 제목과 설명. 어느 학회의 행사인지와 언제, 어디서, 누가, 얼마인지를 담는다. */
+const searchTitle = "NEXT 15기 데모데이 출항(SHIP) | 고려대 창업학회";
+const searchDescription =
+  "2027년 1월 23일(토) 12:30, 디캠프 선릉. 고려대 소프트웨어 창업학회 NEXT의 여섯 창업팀이 제품을 발표하는 대학생 스타트업 데모데이입니다. 이동건 마이리얼트립 대표, 이태양 토스 공동창업자 키노트. 참관 무료, 1월 22일까지 신청.";
+
+/** 메신저와 SNS 의 공유 미리보기 문구. */
 const title = "NEXT 15기 데모데이 출항(SHIP) · 2027년 1월 23일";
 const description =
   "고려대학교 소프트웨어 창업학회 NEXT 15기 여섯 팀이 8주 동안 만든 제품을 발표합니다. 2027년 1월 23일(토) 12:30, 디캠프 선릉 6층 이벤트홀.";
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_ORIGIN),
-  title,
-  description,
+  title: searchTitle,
+  description: searchDescription,
   alternates: { canonical: SITE_PATH },
   openGraph: {
     type: "website",

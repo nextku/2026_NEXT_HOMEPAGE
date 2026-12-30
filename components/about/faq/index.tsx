@@ -4,6 +4,7 @@ import Link from "next/link";
 import * as A from "styles/activities/shared";
 import * as S from "styles/about/components/faq/style";
 import { FAQ_GROUPS } from "constants/faq";
+import { SEASON_DEMODAY } from "constants/season";
 import { useActiveAnchor } from "lib/useActiveAnchor";
 
 /**
@@ -28,6 +29,14 @@ function Answer({ text }: { text: string }) {
       {parts.map((part, i) => {
         const link = part.match(/^\[([^\]]+)\]\((\/[^)]*)\)$/);
         if (!link) return <React.Fragment key={i}>{part}</React.Fragment>;
+        // 데모데이 사이트는 이 앱 밖이라 next/link 가 아닌 a 로 연다.
+        if (link[2] === SEASON_DEMODAY.site) {
+          return (
+            <a key={i} href={link[2]}>
+              {link[1]}
+            </a>
+          );
+        }
         return (
           <Link key={i} href={link[2]}>
             {link[1]}
