@@ -23,6 +23,7 @@ import speaker2 from "public/images/activities/season15/speaker-2.jpg";
 import speaker3 from "public/images/activities/season15/speaker-3.jpg";
 import speaker4 from "public/images/activities/season15/speaker-4.jpg";
 import speaker5 from "public/images/activities/season15/speaker-5.jpg";
+import speaker6 from "public/images/activities/season15/speaker-6.jpg";
 import speaker7 from "public/images/activities/season15/speaker-7.jpg";
 import speaker1b from "public/images/activities/season15/speaker-1b.jpg";
 import speaker1c from "public/images/activities/season15/speaker-1c.jpg";
@@ -33,6 +34,8 @@ import speaker4b from "public/images/activities/season15/speaker-4b.jpg";
 import speaker4c from "public/images/activities/season15/speaker-4c.jpg";
 import speaker5b from "public/images/activities/season15/speaker-5b.jpg";
 import speaker5c from "public/images/activities/season15/speaker-5c.jpg";
+import speaker6b from "public/images/activities/season15/speaker-6b.jpg";
+import speaker6c from "public/images/activities/season15/speaker-6c.jpg";
 import speaker7b from "public/images/activities/season15/speaker-7b.jpg";
 import speaker7c from "public/images/activities/season15/speaker-7c.jpg";
 
@@ -339,6 +342,21 @@ export const SEASON_SPEAKERS: SeasonSpeaker[] = [
       { src: speaker5c, alt: "강연을 듣는 학회원들" },
     ],
     logo: logo("co-optimizerai", "OptimizerAI", 160, 160),
+  },
+  {
+    no: "06",
+    org: "Fastrepl(Char)",
+    name: "정지헌",
+    role: "대표",
+    when: "11.28",
+    topic:
+      "Stop Going Global. 실리콘밸리의 창업 환경, 글로벌 진출의 현실, 나에게 맞는 선택",
+    photos: [
+      { src: speaker6, alt: "강연하는 Fastrepl(Char) 정지헌 대표" },
+      { src: speaker6b, alt: "마이크를 들고 이야기하는 정지헌 대표" },
+      { src: speaker6c, alt: "강연을 듣는 학회원들" },
+    ],
+    logo: logo("co-char", "Char", 160, 160),
   },
   {
     no: "07",
