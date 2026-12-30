@@ -364,8 +364,8 @@ export default function Main() {
               이런 문장을 그대로 가져다 쓴다. 연도는 ABOUT 의 연혁·인사말과 같다.
             */}
             <S.Origin data-aos="fade">
-              2013년 멋쟁이사자처럼 고려대에서 시작해 2018년 NEXT로
-              출범했습니다. {SEASON.term} 현재 {SEASON.generation}기가 활동하고
+              2014년 멋쟁이사자처럼 고려대에서 시작해, 2018년 NEXT로 이름을
+              바꾸며 창업학회가 됐습니다. {SEASON.term} 현재 {SEASON.generation}기가 활동하고
               있습니다.
             </S.Origin>
           </div>
