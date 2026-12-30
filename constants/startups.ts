@@ -84,7 +84,7 @@ export const Startups: Startup[] = [
     },
     {
         name: "abovetech", label: "어보브테크", src: abovetech,
-        fact: "7기 최주원 공동대표, 크릿벤처스USA 시드 투자",
+        fact: "크릿벤처스USA 시드 투자",
         article: { press: "벤처스퀘어", date: "2025.7", url: "https://www.venturesquare.net/993234" },
     },
     {
@@ -120,7 +120,7 @@ export const Startups: Startup[] = [
     },
     {
         name: "corona", label: "코로나 알리미", src: corona,
-        fact: "7기 최주원 등 고려대생 4명이 개발, 실시간 검색어 1위",
+        fact: "고려대생 4명이 개발, 실시간 검색어 1위",
         article: { press: "고대신문", date: "2020.3", url: "http://www.kunews.ac.kr/news/articleView.html?idxno=31265" },
     },
     {
