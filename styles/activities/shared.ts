@@ -690,16 +690,66 @@ export const LogoGrid = styled.div`
 /** 로고와 그 아래 이름. 이름은 로고보다 눈에 띄지 않게 작고 연하게 둔다. */
 export const LogoFigure = styled.figure`
   margin: 0;
+  /* 글의 줄 수가 달라도 로고는 한 줄에 맞춘다. */
+  align-self: start;
 
   & figcaption {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
     margin-top: 1.2rem;
     font-size: 1.35rem;
-    font-weight: 600;
     letter-spacing: -0.02em;
-    line-height: 1.4;
+    line-height: 1.5;
     text-align: center;
-    color: #8d877f;
+    color: #6b655c;
     word-break: keep-all;
+  }
+  & strong {
+    font-size: 1.5rem;
+    font-weight: 700;
+    color: #17150f;
+  }
+  & strong + span {
+    margin-top: 0.4rem;
+    text-wrap: balance;
+  }
+  /* 보이는 글은 작아도 손가락으로 누를 자리는 44px 을 준다. 폰에서는 rem 이 줄어 px 로 적는다. */
+  & a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    color: #6b655c;
+  }
+  & a span {
+    box-shadow: inset 0 -1px 0 #cfc8bc;
+  }
+  @media (any-hover: hover) {
+    & a:hover span {
+      color: #17150f;
+      box-shadow: inset 0 -1px 0 #f7941e;
+    }
+  }
+  & a:focus-visible {
+    outline: 2px solid #f7941e;
+    outline-offset: 2px;
+  }
+`;
+
+/**
+ * 화면에 들어올 때 한 번 오르는 로고. 배출한 회사와 제품(/about/achievement)에서만 쓴다.
+ * 줄마다 왼쪽부터 60ms 차이로 오른다. $order 는 다섯 칸 기준의 자리다.
+ */
+export const LogoFigureReveal = styled(LogoFigure)<{
+  $shown: boolean;
+  $order: number;
+}>`
+  @media (prefers-reduced-motion: no-preference) {
+    opacity: ${({ $shown }) => ($shown ? 1 : 0)};
+    transform: ${({ $shown }) => ($shown ? "none" : "translateY(16px)")};
+    transition: opacity 600ms cubic-bezier(0.22, 1, 0.36, 1),
+      transform 600ms cubic-bezier(0.22, 1, 0.36, 1);
+    transition-delay: ${({ $order }) => $order * 60}ms;
   }
 `;
 
