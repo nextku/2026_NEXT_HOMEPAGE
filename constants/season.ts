@@ -23,6 +23,7 @@ import speaker2 from "public/images/activities/season15/speaker-2.jpg";
 import speaker3 from "public/images/activities/season15/speaker-3.jpg";
 import speaker4 from "public/images/activities/season15/speaker-4.jpg";
 import speaker5 from "public/images/activities/season15/speaker-5.jpg";
+import speaker7 from "public/images/activities/season15/speaker-7.jpg";
 import speaker1b from "public/images/activities/season15/speaker-1b.jpg";
 import speaker1c from "public/images/activities/season15/speaker-1c.jpg";
 import speaker2c from "public/images/activities/season15/speaker-2c.jpg";
@@ -32,6 +33,8 @@ import speaker4b from "public/images/activities/season15/speaker-4b.jpg";
 import speaker4c from "public/images/activities/season15/speaker-4c.jpg";
 import speaker5b from "public/images/activities/season15/speaker-5b.jpg";
 import speaker5c from "public/images/activities/season15/speaker-5c.jpg";
+import speaker7b from "public/images/activities/season15/speaker-7b.jpg";
+import speaker7c from "public/images/activities/season15/speaker-7c.jpg";
 
 import shipArt from "public/images/activities/season15/ship.jpg";
 
@@ -336,6 +339,21 @@ export const SEASON_SPEAKERS: SeasonSpeaker[] = [
       { src: speaker5c, alt: "강연을 듣는 학회원들" },
     ],
     logo: logo("co-optimizerai", "OptimizerAI", 160, 160),
+  },
+  {
+    no: "07",
+    org: "EO",
+    name: "김중철",
+    role: "한국사업총괄",
+    when: "12.26",
+    topic:
+      "초기 스타트업의 시장 진입과 사업 검증. GTM 전략, 초기 고객 확보, B2B 영업 사례",
+    photos: [
+      { src: speaker7, alt: "강연하는 EO 김중철 한국사업총괄" },
+      { src: speaker7b, alt: "시장 검증과 GTM을 다룬 강연을 듣는 학회원들" },
+      { src: speaker7c, alt: "2023년 NEXT 강연 사진을 보여주는 김중철 한국사업총괄" },
+    ],
+    logo: logo("co-eo", "EO", 160, 160),
   },
 ];
 
