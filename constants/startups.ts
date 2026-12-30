@@ -131,7 +131,11 @@ export const Startups: Startup[] = [
         name: "sugang", label: "수강신청 알리미", src: sugang,
         fact: "과목별 잔여석 안내, 누적 조회 332만 회(2023년 기준)",
     },
-    { name: "lucktime", label: "lucktime", src: lucktime },
+    {
+        // 만든 사람과 지금 운영하는 사람은 15기 대표가 알려 주었다(2026-12-30).
+        name: "lucktime", label: "lucktime", src: lucktime,
+        fact: "12기 임도현·송하영이 만들고 지금은 송하영이 운영",
+    },
     { name: "yeongoring", label: "연고링", src: yeongoring },
     { name: "timebomb", label: "Timebomb", src: timebomb },
     { name: "petmorning", label: "펫모닝", src: petmorning },
