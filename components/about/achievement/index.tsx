@@ -8,7 +8,7 @@ import { useRevealed } from "lib/useRevealed";
 /** 로고 하나. 화면에 들어올 때 한 번 오른다. 이미 본 것은 다시 움직이지 않는다. */
 function StartupFigure({ item, order }: { item: Startup; order: number }) {
   const { ref, shown } = useRevealed<HTMLElement>();
-  const { label, src, fact, article } = item;
+  const { label, src, fact, article, site } = item;
 
   return (
     <A.LogoFigureReveal ref={ref} $shown={shown} $order={order}>
@@ -34,6 +34,16 @@ function StartupFigure({ item, order }: { item: Startup; order: number }) {
             <span>
               {article.press} {article.date}
             </span>
+          </a>
+        )}
+        {site && (
+          <a
+            href={site.url}
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label={`${label} 사이트 (새 창)`}
+          >
+            <span>{site.label}</span>
           </a>
         )}
       </figcaption>

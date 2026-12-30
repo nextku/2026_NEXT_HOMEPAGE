@@ -41,6 +41,8 @@ export type Startup = {
     src: StaticImageData;
     fact?: string;
     article?: { press: string; date: string; url: string };
+    /** 기사 대신 거는 제품 사이트. label 은 화면에 보이는 주소다. */
+    site?: { label: string; url: string };
 };
 
 export const Startups: Startup[] = [
@@ -132,9 +134,8 @@ export const Startups: Startup[] = [
         fact: "과목별 잔여석 안내, 누적 조회 332만 회(2023년 기준)",
     },
     {
-        // 만든 사람과 지금 운영하는 사람은 15기 대표가 알려 주었다(2026-12-30).
         name: "lucktime", label: "lucktime", src: lucktime,
-        fact: "12기 임도현·송하영이 만들고 지금은 송하영이 운영",
+        site: { label: "luckti.me", url: "https://www.luckti.me/" },
     },
     { name: "yeongoring", label: "연고링", src: yeongoring },
     { name: "timebomb", label: "Timebomb", src: timebomb },
