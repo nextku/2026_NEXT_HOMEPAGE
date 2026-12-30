@@ -41,6 +41,8 @@ export type Startup = {
     src: StaticImageData;
     fact?: string;
     article?: { press: string; date: string; url: string };
+    /** 기사 대신 거는 제품 사이트. label 은 화면에 보이는 주소다. */
+    site?: { label: string; url: string };
 };
 
 export const Startups: Startup[] = [
@@ -131,7 +133,10 @@ export const Startups: Startup[] = [
         name: "sugang", label: "수강신청 알리미", src: sugang,
         fact: "과목별 잔여석 안내, 누적 조회 332만 회(2023년 기준)",
     },
-    { name: "lucktime", label: "lucktime", src: lucktime },
+    {
+        name: "lucktime", label: "lucktime", src: lucktime,
+        site: { label: "luckti.me", url: "https://www.luckti.me/" },
+    },
     { name: "yeongoring", label: "연고링", src: yeongoring },
     { name: "timebomb", label: "Timebomb", src: timebomb },
     { name: "petmorning", label: "펫모닝", src: petmorning },
