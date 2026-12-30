@@ -2,6 +2,8 @@ import { Alumni } from "@/components/Alumni";
 import { Analytics } from "@/components/Analytics";
 import { Audience } from "@/components/Audience";
 import { Closing } from "@/components/Closing";
+import { EventData } from "@/components/EventData";
+import { Faq } from "@/components/Faq";
 import { Hero } from "@/components/Hero";
 import { Intro } from "@/components/Intro";
 import { Judges } from "@/components/Judges";
@@ -16,6 +18,7 @@ import { Timetable } from "@/components/Timetable";
 export default function Home() {
   return (
     <>
+      <EventData />
       <StarField />
       <SiteNav />
       <main id="top" className="relative z-1">
@@ -28,6 +31,7 @@ export default function Home() {
         <Audience />
         <Alumni />
         <Partners />
+        <Faq />
         <Closing />
       </main>
       <SiteFooter />
