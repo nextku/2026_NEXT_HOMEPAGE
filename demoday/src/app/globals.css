@@ -179,12 +179,64 @@ section[tabindex="-1"]:focus {
     width: 16px;
     height: 16px;
     margin-top: 6px;
-    background:
-      linear-gradient(var(--accent), var(--accent)) center / 100% 2px no-repeat,
-      linear-gradient(var(--accent), var(--accent)) center / 2px 100% no-repeat;
+    position: relative;
   }
-  .faq[open] .faq-mark {
-    background: linear-gradient(var(--accent), var(--accent)) center / 100% 2px no-repeat;
+  /* 두 줄로 더하기를 만든다. 펴지면 세로 줄만 한 번 더 돌아 가로 줄에 겹친다. */
+  .faq-mark::before,
+  .faq-mark::after {
+    content: "";
+    position: absolute;
+    inset: calc(50% - 1px) 0;
+    background: var(--accent);
+  }
+  .faq-mark::after {
+    transform: rotate(90deg);
+  }
+  .faq[open] .faq-mark::before {
+    transform: rotate(180deg);
+  }
+  .faq[open] .faq-mark::after {
+    transform: rotate(180deg);
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .faq-mark::before,
+    .faq-mark::after {
+      transition: transform 360ms var(--ease);
+    }
+    .faq h3 {
+      transition: transform 240ms var(--ease);
+    }
+    /* 답의 자리. 접히는 동안에도 글이 보이도록 content-visibility 를 끝에서 바꾼다. */
+    .faq::details-content {
+      display: grid;
+      grid-template-rows: 0fr;
+      transition:
+        grid-template-rows 360ms var(--ease),
+        content-visibility 360ms allow-discrete;
+    }
+    .faq[open]::details-content {
+      grid-template-rows: 1fr;
+    }
+    .faq-answer {
+      min-height: 0;
+      overflow: hidden;
+    }
+    .faq-answer > p {
+      opacity: 0;
+      transform: translateY(-8px);
+      transition:
+        opacity 360ms var(--ease),
+        transform 360ms var(--ease);
+    }
+    .faq[open] .faq-answer > p {
+      opacity: 1;
+      transform: none;
+    }
+  }
+  @media (hover: hover) and (prefers-reduced-motion: no-preference) {
+    .faq > summary:hover h3 {
+      transform: translateX(6px);
+    }
   }
   @media (min-width: 768px) {
     .faq-mark {
