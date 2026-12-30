@@ -32,6 +32,9 @@ export function Closing() {
                   <span className="sr-only">(네이버 지도, 새 창)</span>
                 </a>
               </p>
+              {EVENT.registrationUrl ? (
+                <p className="mt-1 text-[16px] text-fg-2 md:text-[19px]">{EVENT.registrationNote}</p>
+              ) : null}
               <p className="mt-5 flex items-center gap-3 text-[15px] font-semibold text-fg-2 md:mt-6 md:gap-4 md:text-[17px]">
                 {VENUE.sponsorLabel}
                 {/* eslint-disable-next-line @next/next/no-img-element -- 디캠프 공식 로고 파일을 그대로 싣는다 */}
