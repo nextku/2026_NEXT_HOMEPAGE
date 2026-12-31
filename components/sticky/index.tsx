@@ -47,6 +47,16 @@ export default function Sticky() {
                             다양한 스타트업이 만들어졌으며, IT 업계 전반에 많은 Alumni들이 진출해 있습니다.
                         </span>
                     </p>
+                    {/*
+                      아래 로고는 그림이라 검색엔진과 AI 검색이 회사 이름을 잘 읽지 못한다.
+                      대표적인 회사는 글자로도 적는다. 기수가 확인된 알럼나이의 회사만 쓴다.
+                    */}
+                    <p>
+                        <span data-aos="fade">
+                            Sume, 지디벤처스(ZDVC), 조코딩, 천명, 바카티오, 스페이스점프, 테르밋, 어보브테크는 NEXT
+                            알럼나이가 창업했거나 초기부터 함께한 회사입니다.
+                        </span>
+                    </p>
                 </S.TextWrapper>
                 <Slick></Slick>
                 <div

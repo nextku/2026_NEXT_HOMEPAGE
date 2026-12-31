@@ -129,7 +129,7 @@ export default function Main() {
         <meta
           key="description"
           name="description"
-          content="고려대학교 소프트웨어 창업학회 NEXT 공식 웹사이트입니다. 다양한 전공과 경험을 가진 대학생들이 모여 소프트웨어·IT 창업으로 세상의 문제를 해결합니다. 학회 소개와 활동, 신입 부원 모집을 안내하며 학회원은 구글 계정으로 로그인해 채용·투자·행사 정보를 확인할 수 있습니다."
+          content="고려대학교 소프트웨어 창업학회 NEXT 공식 웹사이트입니다. 2014년에 시작한 대학생 창업학회로, Sume·지디벤처스(ZDVC)·조코딩·천명·스페이스점프를 창업한 사람들이 NEXT 출신입니다. 학회 소개와 활동, 신입 부원 모집을 안내하며 학회원은 구글 계정으로 로그인해 채용·투자·행사 정보를 확인할 수 있습니다."
         />
         <meta
           name="google-site-verification"
@@ -386,12 +386,12 @@ export default function Main() {
             <S.LottieWrapper data-aos="zoom-in" data-aos-delay="300">
               <ProjectLottie />
               <h2>Project</h2>
-              <p>팀별 실전 서비스 개발</p>
+              <p>팀별 실전 제품 개발</p>
             </S.LottieWrapper>
             <S.LottieWrapper data-aos="zoom-in" data-aos-delay="500">
               <DemodayLottie />
               <h2>Demoday</h2>
-              <p>서비스 검증 및 평가</p>
+              <p>제품 발표와 심사</p>
             </S.LottieWrapper>
             <S.ArrowBG></S.ArrowBG>
           </S.LottieContainer>
