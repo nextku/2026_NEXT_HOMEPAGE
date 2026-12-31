@@ -129,7 +129,7 @@ export default function Main() {
         <meta
           key="description"
           name="description"
-          content="고려대학교 소프트웨어 창업학회 NEXT 공식 웹사이트입니다. 다양한 전공과 경험을 가진 학생들이 모여 소프트웨어·IT 창업으로 세상의 문제를 해결합니다. 학회 소개와 활동, 신입 부원 모집을 안내하며 학회원은 구글 계정으로 로그인해 채용·투자·행사 정보를 확인할 수 있습니다."
+          content="고려대학교 소프트웨어 창업학회 NEXT 공식 웹사이트입니다. 다양한 전공과 경험을 가진 대학생들이 모여 소프트웨어·IT 창업으로 세상의 문제를 해결합니다. 학회 소개와 활동, 신입 부원 모집을 안내하며 학회원은 구글 계정으로 로그인해 채용·투자·행사 정보를 확인할 수 있습니다."
         />
         <meta
           name="google-site-verification"
@@ -353,7 +353,7 @@ export default function Main() {
               <S.NextInlineLogo src={Logo.src} alt="NEXT" />는
             </p>
             <p style={{ marginTop: "10rem" }} data-aos="fade">
-              다양한 전공과 경험을 가진 사람들이 모여
+              다양한 전공과 경험을 가진 대학생들이 모여
               <br />
               함께 <b>소프트웨어/ IT 창업</b>을 통해
               <br />
